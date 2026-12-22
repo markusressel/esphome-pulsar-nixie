@@ -1,0 +1,5 @@
+# The backups contain the Wi-Fi password and the maker's closed firmware: they stay local.
+/backups/*
+!/backups/README.md
+/secrets.yaml
+/.esphome/
