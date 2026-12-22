@@ -1,10 +1,20 @@
-# Stage 1: only the network, to find out whether the ESP32-C3 SuperMini stays connected. It drives no pins.
-# Run it on a bare SuperMini, not in the clock: the state of the tube drivers is undefined without the tube driver code.
+# The clock: tubes, dots, LEDs, sensor, real-time clock. The pins come from the original firmware, see docs/original-firmware.md.
 
 esphome:
   name: nixiepixel
   friendly_name: NixiePixel
   min_version: 2026.9.0
+  on_boot:
+    # after the I2C bus is up: shows the time before the network is there
+    priority: -100
+    then:
+      - ds1307.read_time:
+          id: rtc_time
+
+external_components:
+  - source:
+      type: local
+      path: components
 
 esp32:
   variant: esp32c3
@@ -20,7 +30,13 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    # with the key of the API
+    encryption:
+    on_begin:
+      # writing the flash can halt the tube task, and a halted tube stays lit
+      - lambda: id(tubes).stop();
+    on_error:
+      - button.press: restart_button
 
 wifi:
   ssid: !secret wifi_ssid
@@ -30,17 +46,114 @@ wifi:
   # some SuperMini boards have a poor antenna circuit and are more stable with less power
   output_power: 8.5dB
   power_save_mode: none
-  # the original firmware never comes back once it lost the connection
+  # the original firmware does not come back once it lost the connection
   reboot_timeout: 10min
 
 debug:
   update_interval: 60s
 
+nixie_tubes:
+  id: tubes
+  data_pin: GPIO0
+  clock_pin: GPIO1
+  latch_pin:
+    number: GPIO2
+    ignore_strapping_warning: true
+  # The original firmware sets them as outputs and never writes them, so they are low. Their purpose is unknown.
+  low_pins:
+    - GPIO5
+    - GPIO6
+
+select:
+  - platform: template
+    id: tubes_select
+    name: Tubes
+    icon: mdi:clock-digital
+    options: ["off", "dimmed", "full"]
+    # dark until somebody switches them on: the first start on new hardware must be safe
+    initial_option: "off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          id(tubes).set_level(x == "full"     ? nixie_tubes::Level::FULL
+                              : x == "dimmed" ? nixie_tubes::Level::DIMMED
+                                              : nixie_tubes::Level::OFF);
+
+output:
+  - platform: ledc
+    id: dots_1
+    pin: GPIO7
+    frequency: 1000Hz
+  - platform: ledc
+    id: dots_2
+    pin: GPIO10
+    frequency: 1000Hz
+
+i2c:
+  sda:
+    number: GPIO8
+    ignore_strapping_warning: true
+  scl: GPIO4
+  scan: true
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Berlin
+    on_time_sync:
+      - ds1307.write_time:
+          id: rtc_time
+  # the DS3231 has the same time registers as the DS1307
+  - platform: ds1307
+    id: rtc_time
+    timezone: Europe/Berlin
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (now.is_valid()) {
+            id(tubes).set_time(now.hour, now.minute, now.second);
+          } else {
+            id(tubes).clear();
+          }
+          // on in every other second, with the brightness of the original firmware (64 of 1023 when dimmed)
+          const auto level = id(tubes).get_level();
+          const bool on = now.is_valid() && now.second % 2 == 0 && level != nixie_tubes::Level::OFF;
+          const float brightness = !on ? 0.0f : level == nixie_tubes::Level::DIMMED ? 0.0625f : 1.0f;
+          id(dots_1).set_level(brightness);
+          id(dots_2).set_level(brightness);
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: backlight
+    name: Backlight
+    chipset: WS2812
+    channel_colors: GRB
+    pin: GPIO3
+    num_leds: 12
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - addressable_rainbow:
+
 button:
   - platform: restart
+    id: restart_button
     name: Restart
 
 sensor:
+  - platform: bme280_i2c
+    address: 0x76
+    temperature:
+      name: Temperature
+    humidity:
+      name: Humidity
+    pressure:
+      name: Pressure
+    update_interval: 60s
   - platform: wifi_signal
     name: Wi-Fi Signal
     update_interval: 60s

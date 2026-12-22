@@ -12,11 +12,23 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 ## Status
 
-1. [ ] Backup of the original flash (`just backup`)
-2. [ ] Stage 1, network only (`nixiepixel.yaml`): does a bare SuperMini stay connected?
-3. [ ] Pin assignment, from the backup and confirmed with a multimeter
-4. [ ] Tube driver, first tested with the high voltage off
-5. [ ] Clock features: time, dimming, LEDs, sensor, cathode protection
+1. [x] Backup of the original flash (`backups/2026-10-21_original`, firmware 1.2.0, and the update files of 1.4.0)
+2. [x] Pin assignment, from the disassembly: [docs/original-firmware.md](docs/original-firmware.md)
+3. [x] Firmware: tubes (off, dimmed, full), dots, LEDs, sensor, real-time clock. Compiles, the tube driver is tested on the PC.
+4. [ ] First start on the clock
+5. [ ] Cathode protection, buzzer, digit effects
+
+## First start
+
+The tubes are off after the first start. Go on only when a step looks right:
+
+1. `just flash`. Tubes and dots must stay dark.
+2. The log must show two I2C devices, `0x68` (clock) and `0x76` (sensor). Otherwise swap `sda` and `scl`.
+3. Backlight on: red must be red, otherwise change `channel_colors`.
+4. Tubes on "dimmed": exactly one digit per tube, and the right time. Otherwise unplug at once.
+5. Tubes on "full".
+
+Back to the original: `just restore-original`, then update to 1.4.0 in its web interface.
 
 ## Hardware
 
@@ -31,12 +43,13 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 | Top right | Converter with trimmer, probably the high voltage | likely |
 | Q1-Q6, Q9-Q14 | Six identical pairs, one high-side switch per tube | likely |
 | Q7, Q8 | Separator dots | likely |
-| U5-U8 | Digit drivers, maybe shift registers and ULN2003 | guess |
+| U5-U8 | Two 8 bit shift registers and the drivers for the digits | likely |
 
 ## Usage
 
 ```shell
 just backup                               # only reads
 cp secrets.example.yaml secrets.yaml      # and fill it in
+just test
 just compile
 ```

@@ -3,3 +3,4 @@
 !/backups/README.md
 /secrets.yaml
 /.esphome/
+__pycache__/
