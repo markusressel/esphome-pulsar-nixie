@@ -67,6 +67,18 @@ TEST(Effect, FlipInSequence) {
   EXPECT_EQ(play(Effect::FLIP_SEQUENCE, true).duration, 600);
 }
 
+TEST(Effect, DurationMatchesThePictures) {
+  for (int i = 0; i < 5; i++)
+    EXPECT_EQ(effect_duration(static_cast<Effect>(i)), play(static_cast<Effect>(i), true).duration) << i;
+}
+
+TEST(NumberDigits, AreOnTheRight) {
+  EXPECT_EQ(number_digits(1013, 2), (Digits{_, _, 1, 0, 1, 3}));
+  EXPECT_EQ(number_digits(5, 2), (Digits{_, _, _, _, 0, 5}));
+  EXPECT_EQ(number_digits(0, 2), (Digits{_, _, _, _, 0, 0}));
+  EXPECT_EQ(number_digits(1234567, 2), (Digits{2, 3, 4, 5, 6, 7}));
+}
+
 TEST(Animation, StartsDark) { EXPECT_EQ(Animation().update(0), all_tubes(BLANK)); }
 
 TEST(Animation, OnlyANewTargetStartsAnEffect) {
@@ -92,15 +104,52 @@ TEST(Animation, ANewTargetReplacesARunningEffect) {
   EXPECT_FALSE(animation.is_running());
 }
 
-TEST(WakeFrame, RollsAndSettlesFromTheLeft) {
-  EXPECT_EQ(wake_frame(FROM, 0), (Digits{0, _, _, _, _, _}));
-  EXPECT_EQ(wake_frame(FROM, 250), (Digits{5, 8, 1, _, _, _}));
-  EXPECT_EQ(wake_frame(FROM, 749), (Digits{4, 7, 0, 3, 6, 9}));
-  EXPECT_EQ(wake_frame(FROM, 750), (Digits{1, 8, 1, 4, 7, 0}));
-  EXPECT_EQ(wake_frame(FROM, WAKE_MS - 1), (Digits{1, 2, 3, 4, 5, 4}));
-  EXPECT_EQ(wake_frame(FROM, WAKE_MS), FROM);
-  // nothing to show while the time is not known
-  EXPECT_EQ(wake_frame(all_tubes(BLANK), 700), all_tubes(BLANK));
+TEST(SwitchAnimation, Roll) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ROLL, FROM, elapsed); };
+  EXPECT_EQ(frame(0), (Digits{0, _, _, _, _, _}));
+  EXPECT_EQ(frame(250), (Digits{5, 8, 1, _, _, _}));
+  EXPECT_EQ(frame(749), (Digits{4, 7, 0, 3, 6, 9}));
+  EXPECT_EQ(frame(750), (Digits{1, 8, 1, 4, 7, 0}));
+  EXPECT_EQ(frame(1499), (Digits{1, 2, 3, 4, 5, 4}));
+}
+
+TEST(SwitchAnimation, OneByOne) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ONE_BY_ONE, FROM, elapsed); };
+  EXPECT_EQ(frame(149), all_tubes(BLANK));
+  EXPECT_EQ(frame(150), (Digits{1, _, _, _, _, _}));
+  EXPECT_EQ(frame(899), (Digits{1, 2, 3, 4, 5, _}));
+}
+
+TEST(SwitchAnimation, Center) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::CENTER, FROM, elapsed); };
+  EXPECT_EQ(frame(299), all_tubes(BLANK));
+  EXPECT_EQ(frame(300), (Digits{_, _, 3, 4, _, _}));
+  EXPECT_EQ(frame(600), (Digits{_, 2, 3, 4, 5, _}));
+}
+
+TEST(SwitchAnimation, Count) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::COUNT, {0, 9, 3, 4, 5, 6}, elapsed); };
+  EXPECT_EQ(frame(0), all_tubes(0));
+  EXPECT_EQ(frame(450), (Digits{0, 4, 3, 4, 4, 4}));
+  EXPECT_EQ(frame(899), (Digits{0, 8, 3, 4, 5, 6}));
+}
+
+TEST(SwitchAnimation, Slide) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::SLIDE, FROM, elapsed); };
+  EXPECT_EQ(frame(0), all_tubes(BLANK));
+  EXPECT_EQ(frame(150), (Digits{_, _, _, _, _, 1}));
+  EXPECT_EQ(frame(899), (Digits{_, 1, 2, 3, 4, 5}));
+}
+
+TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
+  for (int i = 0; i < 6; i++) {
+    const auto animation = static_cast<SwitchAnimation>(i);
+    const uint32_t duration = switch_duration(animation);
+    EXPECT_EQ(switch_frame(animation, FROM, duration), FROM) << i;
+    for (uint32_t elapsed = 0; elapsed < duration; elapsed += 50)
+      EXPECT_EQ(switch_frame(animation, all_tubes(BLANK), elapsed), all_tubes(BLANK)) << i;
+  }
+  EXPECT_EQ(switch_frame(SwitchAnimation::FADE, FROM, 0), FROM);
 }
 
 TEST(DisplayEffect, RunsAsOftenAsChosen) {

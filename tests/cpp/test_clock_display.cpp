@@ -9,7 +9,7 @@ constexpr LitTimes all_lit(uint16_t lit_us) { return {lit_us, lit_us, lit_us, li
 /// Switched on, after the animation
 ClockDisplay awake_display() {
   ClockDisplay display;
-  display.set_awake(true, 0U - WAKE_MS);
+  display.set_awake(true, 0U - 1500);
   display.get_picture(0);
   return display;
 }
@@ -20,7 +20,7 @@ TEST(ClockDisplay, IsDarkAtFirst) {
   EXPECT_EQ(picture.digits, all_tubes(BLANK));
   EXPECT_EQ(picture.lit_us, all_lit(0));
   EXPECT_EQ(picture.only_tube, TUBE_COUNT);
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
 }
 
 TEST(ClockDisplay, ShowsTheTime) {
@@ -34,7 +34,7 @@ TEST(ClockDisplay, ShowsTheTime) {
 
   display.clear(1000);
   EXPECT_EQ(display.get_picture(1000).digits, all_tubes(BLANK));
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
 }
 
 TEST(ClockDisplay, EvensOutTheTubes) {
@@ -51,14 +51,14 @@ TEST(ClockDisplay, DotsBlinkWithTheirOwnBrightness) {
   ClockDisplay display = awake_display();
   display.set_brightness(0.5f);
   display.set_time(12, 0, 2, 0);
-  EXPECT_FLOAT_EQ(display.get_dots_level(), 0.55f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(3000), 0.55f);
   display.set_dots_scale(0.5f);
-  EXPECT_FLOAT_EQ(display.get_dots_level(), 0.275f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(3000), 0.275f);
   display.set_time(12, 0, 3, 1000);
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
   display.set_time(12, 0, 4, 2000);
   display.set_brightness(0.0f);
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
 }
 
 TEST(ClockDisplay, FlipsTheChangedDigits) {
@@ -72,11 +72,20 @@ TEST(ClockDisplay, FlipsTheChangedDigits) {
   EXPECT_FALSE(display.is_animating());
 }
 
+TEST(ClockDisplay, StartsAnEffectOnlyOncePerSecond) {
+  ClockDisplay display = awake_display();
+  display.set_time(12, 0, 1, 0);
+  display.set_digit_effect(Effect::FLIP_ALL);
+  display.set_time(12, 0, 2, 1000);
+  display.set_time(12, 0, 2, 1300);
+  EXPECT_EQ(display.get_picture(1360).digits, (Digits{1, 2, 0, 0, 0, 7}));
+}
+
 TEST(ClockDisplay, MovesTheWholeDisplayAtTheInterval) {
   ClockDisplay display = awake_display();
   display.set_digit_effect(Effect::FLIP_ALL);
   display.set_display_effect(Effect::SHIFT_LEFT);
-  display.set_display_effect_interval(1);
+  display.set_display_interval(1);
   display.set_time(12, 34, 29, 0);
   display.get_picture(900);
   display.set_time(12, 34, 30, 1000);
@@ -97,10 +106,10 @@ TEST(ClockDisplay, CalibratesWithTheSameDigitAndSteadyDots) {
   EXPECT_TRUE(display.is_calibrating());
   EXPECT_EQ(display.get_picture(0).digits, all_tubes(8));
   EXPECT_EQ(display.get_picture(0).lit_us[0], 500);
-  EXPECT_EQ(display.get_dots_level(), 1.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 1.0f);
   display.set_calibrating(false);
   EXPECT_EQ(display.get_picture(0).digits, (Digits{1, 2, 0, 0, 0, 1}));
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
 }
 
 TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
@@ -115,7 +124,7 @@ TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
   EXPECT_EQ(picture.only_tube, TUBE_COUNT);
   display.set_awake(true, 3000);
   display.set_brightness(1.0f);
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
 
   display.start_protection(4, 6, 60000, 0);
   picture = display.get_picture(3000);
@@ -129,27 +138,52 @@ TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
 TEST(ClockDisplay, WakesUpAndFallsAsleep) {
   ClockDisplay display;
   const Digits time{1, 2, 3, 4, 5, 0};
+  display.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
+  display.set_sleep_animation(SwitchAnimation::COUNT);
   display.set_time(12, 34, 50, 0);
   display.set_awake(true, 0);
   display.set_brightness(1.0f);
-  EXPECT_EQ(display.get_picture(250).digits, wake_frame(time, 250));
+  EXPECT_EQ(display.get_picture(200).digits, (Digits{1, BLANK, BLANK, BLANK, BLANK, BLANK}));
   EXPECT_TRUE(display.is_animating());
-  EXPECT_EQ(display.get_picture(WAKE_MS).digits, time);
+  EXPECT_EQ(display.get_picture(900).digits, time);
   EXPECT_FALSE(display.is_animating());
 
-  // backwards, with the brightness from before although the light fades
+  // backwards and with its own fade, whatever the light does meanwhile
   display.set_awake(false, 10000);
-  display.set_brightness(0.3f);
+  display.set_brightness(0.9f);
   display.set_awake(false, 10100);
   EXPECT_EQ(display.get_picture(10000).digits, time);
-  EXPECT_EQ(display.get_picture(10800).digits, wake_frame(time, 700));
-  EXPECT_EQ(display.get_picture(10800).lit_us, all_lit(SLOT_US));
-  EXPECT_GT(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_picture(10000).lit_us, all_lit(SLOT_US));
+  EXPECT_FLOAT_EQ(display.get_dots_level(10000), 1.0f);
+  EXPECT_EQ(display.get_picture(10500).digits, time);
+  EXPECT_EQ(display.get_picture(10500).lit_us, all_lit(250));
+  EXPECT_FLOAT_EQ(display.get_dots_level(10500), 0.25f);
+  EXPECT_EQ(display.get_picture(10800).digits, (Digits{1, 2, 2, 2, 2, 0}));
+  EXPECT_EQ(display.get_picture(10999).lit_us, all_lit(MIN_LIT_US));
   EXPECT_TRUE(display.is_animating());
   // dark afterwards, also when the light still fades
-  EXPECT_EQ(display.get_picture(10000 + WAKE_MS).lit_us, all_lit(0));
-  EXPECT_EQ(display.get_dots_level(), 0.0f);
+  EXPECT_EQ(display.get_picture(11000).lit_us, all_lit(0));
+  EXPECT_EQ(display.get_dots_level(11000), 0.0f);
   EXPECT_FALSE(display.is_animating());
+}
+
+TEST(ClockDisplay, OnlyGetsDarkerWhileFallingAsleep) {
+  for (uint32_t wake_time : {100, 700, 1400, 5000}) {
+    ClockDisplay display;
+    display.set_time(12, 34, 50, 0);
+    display.set_awake(true, 0);
+    display.set_brightness(0.8f);
+    uint16_t last = display.get_picture(wake_time).lit_us[0];
+    display.set_awake(false, wake_time);
+    // no jump at the start, also when it was still waking up
+    EXPECT_EQ(display.get_picture(wake_time).lit_us[0], last);
+    for (uint32_t t = 0; t <= 1500; t += 10) {
+      const uint16_t lit = display.get_picture(wake_time + t).lit_us[0];
+      EXPECT_LE(lit, last);
+      last = lit;
+    }
+    EXPECT_EQ(last, 0);
+  }
 }
 
 TEST(ClockDisplay, TurnsAroundInTheMiddleOfTheAnimation) {
@@ -158,11 +192,87 @@ TEST(ClockDisplay, TurnsAroundInTheMiddleOfTheAnimation) {
   display.set_brightness(1.0f);
   display.set_time(12, 34, 50, 0);
   display.set_awake(false, 1000);
-  const Digits before = display.get_picture(1400).digits;
-  EXPECT_EQ(before, wake_frame(time, 1100));
-  display.set_awake(true, 1400);
-  EXPECT_EQ(display.get_picture(1400).digits, before);
-  EXPECT_EQ(display.get_picture(1800).digits, time);
+  const Digits before = display.get_picture(1750).digits;
+  EXPECT_EQ(before, switch_frame(SwitchAnimation::ROLL, time, 750));
+  display.set_awake(true, 1750);
+  EXPECT_EQ(display.get_picture(1750).digits, before);
+  EXPECT_EQ(display.get_picture(2500).digits, time);
+}
+
+TEST(ClockDisplay, IsDarkAfterFallingAsleepWithoutAPictureInBetween) {
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_awake(false, 0);
+  EXPECT_TRUE(display.is_lit(1499));
+  EXPECT_FALSE(display.is_lit(1500));
+  display.start_protection(0, 0, 1000, 1500);
+  EXPECT_TRUE(display.is_lit(1500));
+}
+
+TEST(ClockDisplay, ShowsPressureAndHumidity) {
+  constexpr uint8_t _ = BLANK;
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_pressure_unit(PressureUnit::MBAR);
+  display.set_pressure(1013.4f);
+  display.set_show_humidity(true);
+  display.set_humidity(34.6f);
+  display.set_time(12, 34, 29, 0);
+  display.set_time(12, 34, 30, 1000);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{_, _, 1, 0, 1, 3}));
+  // the dots are off, except to calibrate them
+  EXPECT_EQ(display.get_dots_level(1000), 0.0f);
+  display.set_calibrating(true);
+  EXPECT_EQ(display.get_dots_level(1000), 1.0f);
+  display.set_calibrating(false);
+  // the time goes on meanwhile
+  display.set_time(12, 34, 31, 2000);
+  EXPECT_EQ(display.get_picture(2999).digits, (Digits{_, _, 1, 0, 1, 3}));
+  EXPECT_EQ(display.get_picture(3000).digits, (Digits{_, _, _, _, 3, 5}));
+  display.set_time(12, 34, 34, 4999);
+  EXPECT_EQ(display.get_picture(4999).digits, (Digits{_, _, _, _, 3, 5}));
+  EXPECT_EQ(display.get_picture(5000).digits, (Digits{1, 2, 3, 4, 3, 4}));
+  EXPECT_EQ(display.get_dots_level(5000), 1.0f);
+}
+
+TEST(ClockDisplay, ShowsValuesWithTheNixieEffect) {
+  constexpr uint8_t _ = BLANK;
+  ClockDisplay display = awake_display();
+  display.set_display_effect(Effect::SHIFT_LEFT);
+  display.set_show_humidity(true);
+  display.set_humidity(50.0f);
+  display.set_time(12, 34, 29, 0);
+  display.get_picture(700);
+  display.set_time(12, 34, 30, 1000);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 3, 4, 2, 9, _}));
+  EXPECT_EQ(display.get_picture(1600).digits, (Digits{_, _, _, _, 5, 0}));
+  EXPECT_EQ(display.get_picture(3599).digits, (Digits{_, _, _, _, 5, 0}));
+  EXPECT_EQ(display.get_picture(3600).digits, (Digits{_, _, _, 5, 0, _}));
+  EXPECT_EQ(display.get_picture(4200).digits, (Digits{1, 2, 3, 4, 3, 0}));
+
+  // the time gets lost while a value is shown
+  display.set_time(12, 35, 0, 31000);
+  EXPECT_EQ(display.get_picture(32000).digits, (Digits{_, _, _, _, 5, 0}));
+  display.clear(32000);
+  EXPECT_EQ(display.get_picture(32000).digits, all_tubes(BLANK));
+  EXPECT_EQ(display.get_picture(40000).digits, all_tubes(BLANK));
+}
+
+TEST(ClockDisplay, ConvertsThePressureAndLeavesOutUnknownValues) {
+  constexpr uint8_t _ = BLANK;
+  auto shown = [](PressureUnit unit, float pressure) {
+    ClockDisplay display = awake_display();
+    display.set_pressure_unit(unit);
+    display.set_pressure(pressure);
+    display.set_show_humidity(true);  // but it is not known
+    display.set_time(1, 1, 30, 0);
+    return display.get_picture(0).digits;
+  };
+  const Digits time{0, 1, 0, 1, 3, 0};
+  EXPECT_EQ(shown(PressureUnit::MMHG, 1013.25f), (Digits{_, _, _, 7, 6, 0}));
+  EXPECT_EQ(shown(PressureUnit::INHG, 1013.25f), (Digits{_, _, _, _, 3, 0}));
+  EXPECT_EQ(shown(PressureUnit::OFF, 1013.25f), time);
+  EXPECT_EQ(shown(PressureUnit::MBAR, NAN), time);
 }
 
 TEST(HourBeep, OncePerHour) {

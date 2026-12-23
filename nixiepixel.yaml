@@ -53,6 +53,9 @@ wifi:
   power_save_mode: none
   # the original firmware does not come back once it lost the connection
   reboot_timeout: 10min
+  on_disconnect:
+    - lambda: id(wifi_disconnects)++;
+    - component.update: wifi_disconnects_sensor
 
 debug:
   update_interval: 60s
@@ -73,6 +76,10 @@ nixie_tubes:
     - number: GPIO20
       allow_other_uses: true
 
+globals:
+  - id: wifi_disconnects
+    type: int
+
 script:
   - id: beep
     then:
@@ -90,6 +97,16 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
+  - platform: template
+    name: Show Humidity
+    icon: mdi:water-percent
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_show_humidity(true);
+    turn_off_action:
+      - lambda: id(tubes).set_show_humidity(false);
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Cathode Protection
@@ -124,11 +141,11 @@ switch:
 number:
   - platform: template
     name: Tube 1 Brightness
+    min_value: 20
     <<: &tube_brightness
       icon: mdi:brightness-6
       entity_category: config
       unit_of_measurement: "%"
-      min_value: 20
       max_value: 100
       step: 1
       initial_value: 100
@@ -138,26 +155,31 @@ number:
       - lambda: id(tubes).set_tube_scale(0, x / 100);
   - platform: template
     name: Tube 2 Brightness
+    min_value: 20
     <<: *tube_brightness
     on_value:
       - lambda: id(tubes).set_tube_scale(1, x / 100);
   - platform: template
     name: Tube 3 Brightness
+    min_value: 20
     <<: *tube_brightness
     on_value:
       - lambda: id(tubes).set_tube_scale(2, x / 100);
   - platform: template
     name: Tube 4 Brightness
+    min_value: 20
     <<: *tube_brightness
     on_value:
       - lambda: id(tubes).set_tube_scale(3, x / 100);
   - platform: template
     name: Tube 5 Brightness
+    min_value: 20
     <<: *tube_brightness
     on_value:
       - lambda: id(tubes).set_tube_scale(4, x / 100);
   - platform: template
     name: Tube 6 Brightness
+    min_value: 20
     <<: *tube_brightness
     on_value:
       - lambda: id(tubes).set_tube_scale(5, x / 100);
@@ -195,7 +217,8 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
   - platform: template
-    name: Nixie Effect Interval
+    # for the nixie effect, the pressure and the humidity
+    name: Show Every
     icon: mdi:timer-refresh
     entity_category: config
     options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
@@ -203,7 +226,39 @@ select:
     restore_value: true
     optimistic: true
     on_value:
-      - lambda: id(tubes).set_display_effect_interval(i);
+      - lambda: id(tubes).set_display_interval(i);
+  - platform: template
+    name: Show Pressure
+    icon: mdi:gauge
+    entity_category: config
+    options: ["Off", mbar, mmHg, inHg]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_pressure_unit(static_cast<nixie_tubes::PressureUnit>(i));
+  # both in the order of the enum
+  - platform: template
+    name: Wake Animation
+    icon: mdi:weather-sunset-up
+    entity_category: config
+    options: [Fade, Roll, One by one, From the center, Count up, Slide in]
+    initial_option: Roll
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_wake_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
+  - platform: template
+    name: Sleep Animation
+    icon: mdi:weather-sunset-down
+    entity_category: config
+    options: [Fade, Roll, One by one, To the center, Count down, Slide out]
+    initial_option: Roll
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_sleep_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
   - platform: template
     id: protection_tube
     name: Cathode Protection Tube
@@ -289,8 +344,8 @@ interval:
           } else {
             id(tubes).clear(millis());
           }
-          id(dots_1).set_level(id(tubes).get_dots_level());
-          id(dots_2).set_level(id(tubes).get_dots_level());
+          id(dots_1).set_level(id(tubes).get_dots_level(millis()));
+          id(dots_2).set_level(id(tubes).get_dots_level(millis()));
 
 light:
   - platform: monochromatic
@@ -317,6 +372,7 @@ button:
   - platform: restart
     id: restart_button
     name: Restart
+    entity_category: diagnostic
 
 sensor:
   - platform: bme280_i2c
@@ -325,16 +381,71 @@ sensor:
       name: Temperature
     humidity:
       name: Humidity
+      on_value:
+        - lambda: id(tubes).set_humidity(x);
     pressure:
       name: Pressure
+      on_value:
+        - lambda: id(tubes).set_pressure(x);
     update_interval: 60s
+  # Diagnostics, mainly to find out why the Wi-Fi drops
   - platform: wifi_signal
     name: Wi-Fi Signal
     update_interval: 60s
+  - platform: template
+    id: wifi_disconnects_sensor
+    # since the start
+    name: Wi-Fi Disconnects
+    icon: mdi:wifi-alert
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(wifi_disconnects);
   - platform: uptime
     name: Uptime
+  - platform: internal_temperature
+    name: Chip Temperature
+    entity_category: diagnostic
+    update_interval: 60s
+  - platform: debug
+    free:
+      name: Free Memory
+    min_free:
+      name: Lowest Free Memory
+    block:
+      name: Largest Free Memory Block
+    loop_time:
+      name: Loop Time
+  # the wear of the tubes, kept over restarts
+  - platform: duty_time
+    name: Tubes Lit Time
+    icon: mdi:clock-digital
+    entity_category: diagnostic
+    lambda: return id(tubes).is_lit(millis());
+    restore: true
+    # every update is written to the flash
+    update_interval: 15min
+    unit_of_measurement: h
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.000277778
+
+binary_sensor:
+  - platform: status
+    name: Status
 
 text_sensor:
   - platform: debug
     reset_reason:
       name: Reset Reason
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+    ssid:
+      name: Wi-Fi Network
+    bssid:
+      # which access point
+      name: Wi-Fi BSSID
+  - platform: version
+    name: Firmware

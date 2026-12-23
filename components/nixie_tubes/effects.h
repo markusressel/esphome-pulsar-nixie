@@ -11,11 +11,36 @@ namespace esphome::nixie_tubes {
 
 constexpr Digits all_tubes(uint8_t digit) { return {digit, digit, digit, digit, digit, digit}; }
 
+/// A number on the right, with at least `min_digits` digits
+constexpr Digits number_digits(uint32_t value, uint8_t min_digits) {
+  Digits out = all_tubes(BLANK);
+  for (uint8_t i = 0; i < TUBE_COUNT && (i < min_digits || value > 0); i++) {
+    out[TUBE_COUNT - 1 - i] = value % 10;
+    value /= 10;
+  }
+  return out;
+}
+
 enum class Effect : uint8_t { NONE, SHIFT_LEFT, SHIFT_RIGHT, FLIP_ALL, FLIP_SEQUENCE };
 
 constexpr uint32_t SHIFT_STEP_MS = 100;
 constexpr uint32_t FLIP_ALL_STEP_MS = 50;
 constexpr uint32_t FLIP_SEQUENCE_STEP_MS = 10;
+
+/// How long an effect takes on all tubes
+constexpr uint32_t effect_duration(Effect effect) {
+  switch (effect) {
+    case Effect::SHIFT_LEFT:
+    case Effect::SHIFT_RIGHT:
+      return TUBE_COUNT * SHIFT_STEP_MS;
+    case Effect::FLIP_ALL:
+      return 10 * FLIP_ALL_STEP_MS;
+    case Effect::FLIP_SEQUENCE:
+      return TUBE_COUNT * 10 * FLIP_SEQUENCE_STEP_MS;
+    default:
+      return 0;
+  }
+}
 
 /// The picture `elapsed` ms after the effect started. Returns true when it is over (the picture is `to` then).
 /// The flips run through 0-9: on every tube, or without `every_tube` only where the digit changes.
@@ -101,24 +126,75 @@ class Animation {
   uint32_t start_{0};
 };
 
-constexpr uint32_t WAKE_MS = 1500;
+/// How the tubes wake up. Falling asleep is the same backwards. The brightness fades in addition to it.
+enum class SwitchAnimation : uint8_t {
+  FADE,        // only the brightness changes
+  ROLL,        // the tubes start from the left, roll through the digits and settle in the same order
+  ONE_BY_ONE,  // the tubes appear from the left
+  CENTER,      // the tubes appear in pairs from the center
+  COUNT,       // every tube counts from 0 to its digit
+  SLIDE,       // the digits come in from the right
+};
 
-/// Waking up: the tubes start one after the other from the left, roll through the digits and settle in the same order.
-/// Falling asleep is the same backwards.
-inline Digits wake_frame(const Digits &digits, uint32_t elapsed) {
-  Digits out;
+constexpr uint32_t switch_duration(SwitchAnimation animation) {
+  switch (animation) {
+    case SwitchAnimation::ROLL:
+      return 1500;
+    case SwitchAnimation::ONE_BY_ONE:
+      return TUBE_COUNT * 150;
+    case SwitchAnimation::CENTER:
+      return TUBE_COUNT / 2 * 300;
+    case SwitchAnimation::SLIDE:
+      return TUBE_COUNT * 150;
+    default:
+      return 1000;
+  }
+}
+
+/// The picture `elapsed` ms after the tubes started to wake up. From switch_duration() on it is `digits`.
+inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint32_t elapsed) {
+  if (elapsed >= switch_duration(animation))
+    return digits;
+  Digits out = digits;
   for (uint32_t i = 0; i < TUBE_COUNT; i++) {
-    const uint32_t start = i * 100, settled = WAKE_MS - (TUBE_COUNT - 1 - i) * 150;
-    if (elapsed >= settled || digits[i] > 9) {
-      out[i] = digits[i];
-    } else {
-      out[i] = elapsed < start ? BLANK : (elapsed / 50 + i * 3) % 10;
+    // nothing to animate on a dark tube
+    if (digits[i] > 9)
+      continue;
+    switch (animation) {
+      case SwitchAnimation::ROLL:
+        if (elapsed < i * 100) {
+          out[i] = BLANK;
+        } else if (elapsed < 750 + i * 150) {
+          out[i] = (elapsed / 50 + i * 3) % 10;
+        }
+        break;
+      case SwitchAnimation::ONE_BY_ONE:
+        if (elapsed < (i + 1) * 150)
+          out[i] = BLANK;
+        break;
+      case SwitchAnimation::CENTER: {
+        const uint32_t distance = i < TUBE_COUNT / 2 ? TUBE_COUNT / 2 - 1 - i : i - TUBE_COUNT / 2;
+        if (elapsed < (distance + 1) * 300)
+          out[i] = BLANK;
+        break;
+      }
+      case SwitchAnimation::COUNT:
+        if (elapsed / 100 < digits[i])
+          out[i] = elapsed / 100;
+        break;
+      case SwitchAnimation::SLIDE: {
+        const uint32_t missing = TUBE_COUNT - elapsed / 150;
+        out[i] = i < missing ? BLANK : digits[i - missing];
+        break;
+      }
+      default:
+        break;
     }
   }
   return out;
 }
 
-/// When the effect for the whole display runs: the option of "Show every" (30 s, 1, 2, 5, 10, 20, 30 min)
+/// When the whole display changes, for the effect and the values of the sensor: the option of "Show every" (30 s, 1, 2, 5, 10, 20, 30 min)
 constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second) {
   constexpr uint8_t MINUTES[] = {0, 1, 2, 5, 10, 20, 30};
   if (option == 0)

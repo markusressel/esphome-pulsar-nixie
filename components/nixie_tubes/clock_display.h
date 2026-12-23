@@ -1,9 +1,13 @@
 #pragma once
 
+#include <cmath>
+
 #include "effects.h"
 
 // Decides what the clock shows. No hardware access: NixieTubes only passes the result on to the timer.
 namespace esphome::nixie_tubes {
+
+enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
 
 struct Picture {
   Digits digits;
@@ -19,31 +23,46 @@ class ClockDisplay {
     const uint8_t values[] = {hour, minute, second};
     for (uint8_t i = 0; i < TUBE_COUNT; i++)
       digits[i] = i % 2 == 0 ? values[i / 2] / 10 : values[i / 2] % 10;
-    const bool whole_display =
-        this->display_effect_ != Effect::NONE && display_effect_due(this->display_effect_interval_, minute, second);
-    this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now);
     this->dots_on_ = second % 2 == 0;
+    if (digits == this->time_)
+      return;
+    this->time_ = digits;
+    // the time comes back by itself after the values
+    if (this->value_ != Value::NONE)
+      return;
+    const bool due = display_effect_due(this->display_interval_, minute, second);
+    if (due && this->show_value_after_(Value::NONE, now))
+      return;
+    const bool whole_display = due && this->display_effect_ != Effect::NONE;
+    this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now);
   }
   /// The time is not known
   void clear(uint32_t now) {
-    this->animation_.show(all_tubes(BLANK), Effect::NONE, false, now);
+    this->time_ = all_tubes(BLANK);
+    this->value_ = Value::NONE;
+    this->animation_.show(this->time_, Effect::NONE, false, now);
     this->dots_on_ = false;
   }
 
   /// From 0 (off) to 1
   void set_brightness(float brightness) { this->lit_us_ = lit_time(brightness); }
-  /// Switches the tubes on or off with an animation. Call it before set_brightness(): while they fall asleep, they keep
-  /// the brightness they had.
+  /// Switches the tubes on or off with an animation. Call it before set_brightness(): falling asleep fades from the
+  /// brightness the tubes had.
   void set_awake(bool awake, uint32_t now) {
     if (awake == this->awake_)
       return;
+    const uint16_t lit_us = this->get_lit_time_(now);
     // turning around in the middle of the other animation continues from there
-    const uint32_t done = this->is_changing_(now) ? WAKE_MS - (now - this->change_start_) : 0;
-    this->change_start_ = now - done;
-    this->changing_ = true;
+    const float left = this->get_switch_time_left_(now);
     this->awake_ = awake;
-    this->sleep_lit_us_ = this->lit_us_;
+    const uint32_t duration = switch_duration(this->get_switch_animation_());
+    this->switch_start_ = now - static_cast<uint32_t>(left * duration);
+    this->switching_ = true;
+    this->sleep_lit_us_ = lit_us;
+    this->sleep_time_left_ = 1.0f - left;
   }
+  void set_wake_animation(SwitchAnimation animation) { this->wake_animation_ = animation; }
+  void set_sleep_animation(SwitchAnimation animation) { this->sleep_animation_ = animation; }
   /// Makes a tube darker than the others, from 0 to 1. Evens out differences between the tubes.
   void set_tube_scale(uint8_t tube, float scale) {
     if (tube < TUBE_COUNT)
@@ -54,10 +73,16 @@ class ClockDisplay {
 
   /// Every time the time changes, on the digits that change
   void set_digit_effect(Effect effect) { this->digit_effect_ = effect; }
-  /// Now and then, on the whole display
+  /// On the whole display, when it is due and before and after the values
   void set_display_effect(Effect effect) { this->display_effect_ = effect; }
   /// How often: see display_effect_due()
-  void set_display_effect_interval(uint8_t option) { this->display_effect_interval_ = option; }
+  void set_display_interval(uint8_t option) { this->display_interval_ = option; }
+
+  /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
+  void set_pressure_unit(PressureUnit unit) { this->pressure_unit_ = unit; }
+  void set_pressure(float hectopascal) { this->pressure_ = hectopascal; }
+  void set_show_humidity(bool show) { this->show_humidity_ = show; }
+  void set_humidity(float percent) { this->humidity_ = percent; }
 
   /// Shows the same digit on all tubes and the dots all the time, to compare their brightness.
   void set_calibrating(bool calibrating) { this->calibrating_ = calibrating; }
@@ -71,6 +96,11 @@ class ClockDisplay {
   bool is_protecting() const { return this->protection_.is_active(); }
 
   Picture get_picture(uint32_t now) {
+    if (this->value_ != Value::NONE && now - this->value_start_ >= effect_duration(this->display_effect_) + VALUE_MS &&
+        !this->show_value_after_(this->value_, now)) {
+      this->value_ = Value::NONE;
+      this->animation_.show(this->time_, this->display_effect_, true, now);
+    }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
@@ -80,42 +110,91 @@ class ClockDisplay {
     }
     if (this->calibrating_)
       picture.digits = all_tubes(CALIBRATION_DIGIT);
-    uint16_t lit_us = this->awake_ ? this->lit_us_ : 0;
-    this->changing_ = this->is_changing_(now);
-    if (this->changing_) {
-      const uint32_t elapsed = now - this->change_start_;
-      picture.digits = wake_frame(picture.digits, this->awake_ ? elapsed : WAKE_MS - elapsed);
-      if (!this->awake_)
-        lit_us = this->sleep_lit_us_;
-    }
+    const uint32_t duration = switch_duration(this->get_switch_animation_()), elapsed = now - this->switch_start_;
+    if (elapsed >= duration)
+      this->switching_ = false;
+    if (this->switching_)
+      picture.digits = switch_frame(this->get_switch_animation_(), picture.digits, this->awake_ ? elapsed : duration - elapsed);
+    const uint16_t lit_us = this->get_lit_time_(now);
     for (uint8_t i = 0; i < TUBE_COUNT; i++)
       picture.lit_us[i] = scaled_lit_time(lit_us, this->tube_scales_[i]);
     return picture;
   }
-  /// The PWM level of the dots, from 0 to 1. They blink with the seconds.
-  float get_dots_level() const {
-    if (this->is_protecting() || !(this->awake_ || this->changing_) || !(this->dots_on_ || this->calibrating_))
+  /// The PWM level of the dots, from 0 to 1. They blink with the seconds, and are off while a value is shown.
+  float get_dots_level(uint32_t now) const {
+    if (this->is_protecting() || !(this->calibrating_ || (this->dots_on_ && this->value_ == Value::NONE)))
       return 0.0f;
-    return this->dots_scale_ * this->lit_us_ / SLOT_US;
+    return this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
+  bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
-  bool is_animating() const { return this->animation_.is_running() || this->changing_; }
+  bool is_animating() const { return this->animation_.is_running() || this->switching_; }
 
  protected:
-  bool is_changing_(uint32_t now) const { return this->changing_ && now - this->change_start_ < WAKE_MS; }
+  /// In the order in which they are shown
+  enum class Value : uint8_t { NONE, PRESSURE, HUMIDITY };
+
+  /// Shows the next value that is switched on and known. Returns false if there is none.
+  bool show_value_after_(Value last, uint32_t now) {
+    Digits digits;
+    if (last < Value::PRESSURE && this->pressure_unit_ != PressureUnit::OFF && !std::isnan(this->pressure_)) {
+      const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
+                           : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
+                                                                        : 1.0f;
+      digits = number_digits(std::lround(this->pressure_ * factor), 2);
+      this->value_ = Value::PRESSURE;
+    } else if (last < Value::HUMIDITY && this->show_humidity_ && !std::isnan(this->humidity_)) {
+      digits = number_digits(std::lround(this->humidity_), 2);
+      this->value_ = Value::HUMIDITY;
+    } else {
+      return false;
+    }
+    this->value_start_ = now;
+    this->animation_.show(digits, this->display_effect_, true, now);
+    return true;
+  }
+  SwitchAnimation get_switch_animation_() const { return this->awake_ ? this->wake_animation_ : this->sleep_animation_; }
+  /// The part of the running wake-up or sleep animation that is still to come, from 1 to 0
+  float get_switch_time_left_(uint32_t now) const {
+    const uint32_t duration = switch_duration(this->get_switch_animation_()), elapsed = now - this->switch_start_;
+    return this->switching_ && elapsed < duration ? static_cast<float>(duration - elapsed) / duration : 0.0f;
+  }
+  /// The brightness of the tubes, which fades while they fall asleep. (The light fades it while they wake up.)
+  uint16_t get_lit_time_(uint32_t now) const {
+    if (this->awake_)
+      return this->lit_us_;
+    const float left = this->get_switch_time_left_(now);
+    if (left <= 0.0f)
+      return 0;
+    const float fade = left / this->sleep_time_left_;
+    // squared, so that it looks even
+    return scaled_lit_time(this->sleep_lit_us_, fade * fade);
+  }
 
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
+  static constexpr uint32_t VALUE_MS = 2000;
 
   Animation animation_;
   Protection protection_;
   Effect digit_effect_{Effect::NONE};
   Effect display_effect_{Effect::NONE};
-  uint8_t display_effect_interval_{0};
+  uint8_t display_interval_{0};
+  Digits time_{all_tubes(BLANK)};
+  Value value_{Value::NONE};
+  uint32_t value_start_{0};
+  PressureUnit pressure_unit_{PressureUnit::OFF};
+  float pressure_{NAN};
+  bool show_humidity_{false};
+  float humidity_{NAN};
   uint16_t lit_us_{0};
   uint16_t sleep_lit_us_{0};
-  uint32_t change_start_{0};
+  /// The part of the sleep animation that was still to come when it started
+  float sleep_time_left_{1.0f};
+  uint32_t switch_start_{0};
+  bool switching_{false};
   bool awake_{false};
-  bool changing_{false};
+  SwitchAnimation wake_animation_{SwitchAnimation::ROLL};
+  SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};
   std::array<float, TUBE_COUNT> tube_scales_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   float dots_scale_{1.0f};
   bool dots_on_{false};

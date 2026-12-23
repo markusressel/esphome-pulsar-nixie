@@ -53,7 +53,7 @@ Both effects block the clock loop (`0x42004e4a`) while they run. `components/nix
 - "Digit effect" (`0x42004a68`): every second, only on the digits that change. Flip all or in sequence.
 - "Nixie effect" (`0x42004b2e`): on all tubes, when "Show every" is due (`0x42004ac0`): at second 0 and 30, or at second 30 of
   every 1st, 2nd, 5th, 10th, 20th or 30th minute. It also leads to the date, temperature, pressure and humidity, if they are
-  switched on, for 2 s each. Our firmware doesn't have these.
+  switched on, for 2 s each. Ours has the pressure and the humidity, rounded instead of cut off.
 
 ## Cathode protection ("repair mode")
 
