@@ -22,7 +22,7 @@
         <link rel="prev" href="../animations/">
       
       
-        <link rel="next" href="../brightness/">
+        <link rel="next" href="../timer/">
       
       
         
@@ -446,6 +446,8 @@
       
         
       
+        
+      
     
     
     
@@ -630,6 +632,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../timer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Timer
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1261,6 +1290,8 @@
       
         
       
+        
+      
     
     
     
@@ -1348,7 +1379,7 @@ the message.</p>
 <ul>
 <li>"Tubes" has to be on.</li>
 <li>A message appears with the nixie effect. A new one while another is shown uses the digit effect, on the digits that change.</li>
-<li>The pressure and the humidity wait meanwhile. The cathode protection goes first.</li>
+<li>The date, the pressure and the humidity wait meanwhile, and a running <a href="../timer/">timer</a> goes on in the background. The cathode protection goes first.</li>
 <li>The same message for many hours wears the tubes unevenly, see <a href="../cathode-protection/">Cathode protection</a>.</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
@@ -1363,12 +1394,6 @@ the message.</p>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="nt">seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
 </span></code></pre></div>
 <p>The tubes can't show a minus sign, so this one returns an error below 0 °C.</p>
-<p>The date, as day and month:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_show_text</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">data</span><span class="p">:</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">now().strftime('%d.%m')</span><span class="nv"> </span><span class="s">}}"</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
-</span></code></pre></div>
 
 
 
@@ -1423,13 +1448,13 @@ the message.</p>
         
         
           
-          <a href="../brightness/" class="md-footer__link md-footer__link--next" aria-label="Next: Brightness">
+          <a href="../timer/" class="md-footer__link md-footer__link--next" aria-label="Next: Timer">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Brightness
+                Timer
               </div>
             </div>
             <div class="md-footer__button md-icon">

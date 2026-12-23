@@ -444,6 +444,8 @@
       
         
       
+        
+      
     
     
     
@@ -530,6 +532,33 @@
     
   
   Show a text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/timer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Timer
 
     
   </span>
@@ -769,6 +798,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         NixiePixel Effects
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nixiepixel-timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NixiePixel Timer
       </span>
     </span>
   </a>
@@ -1208,6 +1248,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nixiepixel-timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NixiePixel Timer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nixiepixel-brightness" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1337,13 +1388,14 @@
 
 
 <h1 id="entities">Entities<a class="headerlink" href="#entities" title="Permanent link">&para;</a></h1>
-<p>Home Assistant can't show descriptions next to entities, so they are here. The clock appears as five devices, which group
+<p>Home Assistant can't show descriptions next to entities, so they are here. The clock appears as six devices, which group
 the entities.</p>
 <h2 id="nixiepixel">NixiePixel<a class="headerlink" href="#nixiepixel" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Tubes</strong>: on, off and brightness. A change of the brightness fades.</li>
 <li><strong>Backlight</strong>: the LEDs behind the tubes.</li>
 <li><strong>Temperature</strong>, <strong>Humidity</strong>, <strong>Pressure</strong>: measured by the sensor in the clock.</li>
+<li><strong>Hour Format</strong>: 24 h or 12 h. With 12 h, midnight and noon are 12.</li>
 <li><strong>Hour Beep</strong>: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.</li>
 <li><strong>Restart</strong>: restarts the clock.</li>
 <li><strong>Status</strong>: whether the clock is connected to Home Assistant.</li>
@@ -1360,8 +1412,16 @@ the entities.</p>
 <li><strong>Wake Fade</strong>, <strong>Sleep Fade</strong>: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.</li>
 <li><strong>Digit Effect</strong>: how a digit changes to the next one, every time the time changes.</li>
 <li><strong>Nixie Effect</strong>: an effect on the whole display, as often as <strong>Show Every</strong> says.</li>
-<li><strong>Show Pressure</strong> (and its unit), <strong>Show Humidity</strong>: shows the values for 2 s each, as often as <strong>Show Every</strong> says. They come and go
+<li><strong>Show Date</strong> (and its order), <strong>Show Pressure</strong> (and its unit), <strong>Show Humidity</strong>: shows the values for 2 s each, as often as <strong>Show Every</strong> says. They come and go
   with the nixie effect.</li>
+</ul>
+<h2 id="nixiepixel-timer">NixiePixel Timer<a class="headerlink" href="#nixiepixel-timer" title="Permanent link">&para;</a></h2>
+<p>See <a href="../../guides/timer/">Timer</a>.</p>
+<ul>
+<li><strong>Timer</strong>: starts and stops the countdown.</li>
+<li><strong>Timer Hours</strong>, <strong>Timer Minutes</strong>, <strong>Timer Seconds</strong>: how long it runs when this switch starts it.</li>
+<li><strong>Timer Alarm</strong>: whether the clock beeps at the end.</li>
+<li><strong>Timer Finished</strong>: an event for automations, when the timer has run out.</li>
 </ul>
 <h2 id="nixiepixel-brightness">NixiePixel Brightness<a class="headerlink" href="#nixiepixel-brightness" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1391,6 +1451,7 @@ the entities.</p>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong><code>esphome.nixiepixel_show_text</code></strong>: uses the clock as a display, see <a href="../../guides/show-text/">Show a text</a>.</li>
+<li><strong><code>esphome.nixiepixel_start_timer</code></strong>: starts the timer with a duration in seconds, see <a href="../../guides/timer/">Timer</a>.</li>
 </ul>
 
 

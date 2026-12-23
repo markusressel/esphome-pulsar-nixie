@@ -444,6 +444,8 @@
       
         
       
+        
+      
     
     
     
@@ -530,6 +532,33 @@
     
   
   Show a text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/timer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Timer
 
     
   </span>
@@ -992,6 +1021,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Timer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wi-fi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1265,6 +1305,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#timer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Timer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wi-fi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1524,7 +1575,9 @@ tube. There is no pause between two tubes.</p>
 <li>"Digit effect" (<code>0x42004a68</code>): every second, only on the digits that change. Flip all or in sequence.</li>
 <li>"Nixie effect" (<code>0x42004b2e</code>): on all tubes, when "Show every" is due (<code>0x42004ac0</code>): at second 0 and 30, or at second 30 of
   every 1<sup>st</sup>, 2<sup>nd</sup>, 5<sup>th</sup>, 10<sup>th</sup>, 20<sup>th</sup> or 30<sup>th</sup> minute. It also leads to the date, temperature, pressure and humidity, if they are
-  switched on, for 2 s each. Ours has the pressure and the humidity, rounded instead of cut off.</li>
+  switched on, for 2 s each. Ours has all but the temperature, rounded instead of cut off.</li>
+<li>The date (<code>0x42004c52</code>) is DD MM YY or MM DD YY, with both pairs of dots lit.</li>
+<li>With 12 hours, 0 is shown as 12, and the leading zero stays (<code>0x42004870</code>).</li>
 </ul>
 <h2 id="cathode-protection-repair-mode">Cathode protection ("repair mode")<a class="headerlink" href="#cathode-protection-repair-mode" title="Permanent link">&para;</a></h2>
 <p>Runs for 1 minute to 12 hours with full brightness, also at night, with the dots off (<code>0x420056e4</code> to <code>0x42005898</code>). The digit is
@@ -1532,6 +1585,10 @@ fixed or changes every second from 0 to 9 (<code>0x4200505a</code>). With a sing
 (<code>0x4200a034</code>). It only runs when somebody starts it. So a single digit that stays lit is within what the maker allows.</p>
 <h2 id="hour-beep">Hour beep<a class="headerlink" href="#hour-beep" title="Permanent link">&para;</a></h2>
 <p>500 ms at 3 kHz with 25 % duty (<code>0x420044c4</code>), once in the first minute of an hour, not at night (<code>0x42004e6a</code>).</p>
+<h2 id="timer">Timer<a class="headerlink" href="#timer" title="Permanent link">&para;</a></h2>
+<p>Counts down in hours, minutes and seconds, rounded down, with the digit effect (<code>0x420050c4</code>). At the end it beeps for 5 s if the alarm is
+on, 200 ms with 100 ms of silence between (<code>0x42004516</code>), and shows zeros until somebody switches it off. Ours rounds up, and gives the
+time back after the 5 s.</p>
 <h2 id="wi-fi">Wi-Fi<a class="headerlink" href="#wi-fi" title="Permanent link">&para;</a></h2>
 <ul>
 <li>At the start it waits up to 60 s for the connection. If the result is <code>WL_CONNECT_FAILED</code>, it assumes a wrong password and
