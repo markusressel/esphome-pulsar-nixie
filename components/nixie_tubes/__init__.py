@@ -2,6 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import pins
 from esphome.const import CONF_CLOCK_PIN, CONF_DATA_PIN, CONF_ID, CONF_NUMBER
+from esphome.core import CoroPriority, coroutine_with_priority
 
 DEPENDENCIES = ["esp32"]
 
@@ -23,6 +24,8 @@ CONFIG_SCHEMA = cv.Schema(
 ).extend(cv.COMPONENT_SCHEMA)
 
 
+# Before the safe mode (APPLICATION), which skips every later component: the tubes must be cleared there as well
+@coroutine_with_priority(CoroPriority.STATUS)
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)

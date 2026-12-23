@@ -25,6 +25,8 @@ esp32:
 logger:
 
 api:
+  # Also catches a Wi-Fi that looks connected but is dead. Not shorter: it also restarts while Home Assistant is down.
+  reboot_timeout: 1h
   encryption:
     key: !secret api_encryption_key
 
@@ -61,10 +63,12 @@ nixie_tubes:
   latch_pin:
     number: GPIO2
     ignore_strapping_warning: true
-  # The original firmware sets them as outputs and never writes them, so they are low. Their purpose is unknown.
   low_pins:
+    # The original firmware sets 5 and 6 as outputs and never writes them, so they are low. Their purpose is unknown.
     - GPIO5
     - GPIO6
+    # Buzzer, active high. The pull-up it has after a reset could switch it on permanently.
+    - GPIO20
 
 select:
   - platform: template
@@ -122,10 +126,10 @@ interval:
           } else {
             id(tubes).clear();
           }
-          // on in every other second, with the brightness of the original firmware (64 of 1023 when dimmed)
+          // on in every other second, with the brightness of the original firmware (64 of 256 when dimmed)
           const auto level = id(tubes).get_level();
           const bool on = now.is_valid() && now.second % 2 == 0 && level != nixie_tubes::Level::OFF;
-          const float brightness = !on ? 0.0f : level == nixie_tubes::Level::DIMMED ? 0.0625f : 1.0f;
+          const float brightness = !on ? 0.0f : level == nixie_tubes::Level::DIMMED ? 0.25f : 1.0f;
           id(dots_1).set_level(brightness);
           id(dots_2).set_level(brightness);
 

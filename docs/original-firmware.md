@@ -1,7 +1,7 @@
 # The original firmware
 
 Read from the disassembly (`tools/disassemble.py`) of `6c3sq-1.4.0`; the pin setup of `1.2.0` is the same. Arduino core 2.0.x,
-ESP-IDF 4.4.6. None of it is confirmed on the hardware yet. Addresses are those of `firmware.bin` (1.4.0).
+ESP-IDF 4.4.6. A second, independent disassembly came to the same pins and tube data. Addresses are those of `firmware.bin` (1.4.0).
 
 ## Files (`backups/2026-10-21_original/`, not in git)
 
@@ -18,14 +18,15 @@ ESP-IDF 4.4.6. None of it is confirmed on the hardware yet. Addresses are those 
 | 0 | Shift registers: data | `0x42009f26` |
 | 1 | Shift registers: clock | `0x42009f26` |
 | 2 | Shift registers: latch | `0x42009f26` |
-| 3 | 12 LEDs, WS2812 timing (FastLED). The color order is not known. | `0x420064b2` |
+| 3 | 12 LEDs, WS2812 timing (FastLED). The color order is probably GRB. | `0x420064b2` |
 | 4 | I2C clock (SCL) | `0x42006f1a` |
 | 5, 6 | Set as outputs, never written: they stay low. Purpose unknown, maybe an enable line. **Keep them low.** | `0x4200a082` |
-| 7, 10 | Dots, PWM with 10 bits: 1023 during the day, 64 at night | `0x4200589a` |
+| 7, 10 | Dots, active high, PWM with 1 kHz and 8 bits: always on during the day (1023), 25 % at night (64) | `0x4200589a` |
 | 8 | I2C data (SDA) | `0x42006f1a` |
-| 20 | Buzzer, PWM at 3 kHz | `0x4200457a` |
+| 20 | Buzzer, active high, PWM at 3 kHz. Low when silent: **don't leave it floating.** | `0x4200457a` |
 
-The firmware swaps SDA and SCL when it finds no I2C device, so 4 and 8 may be the other way round.
+1.4.0 swaps SDA and SCL when it finds no I2C device. On this clock it doesn't: `/api/i2c` of the running firmware reports SDA 8,
+SCL 4, a BME280 at `0x76` and the DS3231 at `0x68` (2026-12-23). The DS3231 holds local time, ESPHome expects UTC.
 There is no separate pin for the high voltage, unless it is 5 or 6.
 
 ## Tubes
@@ -38,6 +39,9 @@ One 16 bit word, high byte first, highest bit first, shown with the rising edge 
 
 A task with priority 24 (`0x42009fb4`) shows one tube per 1 ms, so 6 ms for all. At night it adds 2 ms of darkness after each
 tube. There is no pause between two tubes.
+
+The "repair" mode lights one digit of one tube continuously for up to 12 hours (`0x4200a034`), so a single digit that stays lit
+for a while is within what the maker allows.
 
 ## Wi-Fi
 
