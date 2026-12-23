@@ -72,3 +72,30 @@ def test_stops_when_the_reads_differ(backup):
     assert result.returncode == 1
     assert "differ" in result.stderr
     assert not (target / "flash.bin.sha256").exists()
+    # it must not look like a backup
+    assert not (target / "flash.bin").exists()
+
+
+def test_restores_the_oldest_backup_with_a_checksum(backup, tmp_path):
+    _, target = backup("/dev/fake")
+    shutil.copy(SCRIPT.parents[1] / "Justfile", tmp_path)
+    unverified = tmp_path / "backups" / "2000-01-01_000000"
+    unverified.mkdir()
+    (unverified / "flash.bin").write_text("corrupt")
+    (tmp_path / "bin" / "esptool").write_text('#!/usr/bin/env bash\necho "$@" > written\n')
+    env = os.environ | {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"}
+
+    def restore():
+        return subprocess.run(
+            ["just", "--yes", "restore", "/dev/fake"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=20
+        )
+
+    result = restore()
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "written").read_text().split()[-1] == f"backups/{target.name}/flash.bin"
+
+    # a damaged one is not written
+    (tmp_path / "written").unlink()
+    (target / "flash.bin").write_text("damaged")
+    assert restore().returncode != 0
+    assert not (tmp_path / "written").exists()

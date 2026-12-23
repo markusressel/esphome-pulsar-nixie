@@ -26,11 +26,11 @@ test-cpp:
     cmake --build .build/tests
     find .build/tests -name '*.gcda' -delete
     ctest --test-dir .build/tests --output-on-failure --parallel --quiet
-    uvx gcovr --root . --filter components/ --exclude-throw-branches --fail-under-line 100 --fail-under-branch 100 --txt-summary --txt-metric branch --txt - .build/tests
+    uvx gcovr@8.9 --root . --filter components/ --exclude-throw-branches --fail-under-line 100 --fail-under-branch 100 --txt-summary --txt-metric branch --txt - .build/tests
 
 # Tests the scripts in tools/ (pytest)
 test-tools:
-    PYTHONPATH=tools uv run --no-project --with pytest --with pytest-cov pytest -q -p no:cacheprovider --cov=disassemble --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/tools
+    PYTHONPATH=tools uv run --no-project --with pytest==9.2.0 --with pytest-cov==7.1.0 pytest -q -p no:cacheprovider --cov=disassemble --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/tools
 
 # Creates secrets.yaml with a new API key. Never overwrites an existing one.
 secrets:
@@ -68,9 +68,11 @@ flash port="/dev/ttyACM0": check-backup test
 restore port="/dev/ttyACM0": check-backup
     #!/usr/bin/env bash
     set -euo pipefail
-    images=(backups/*/flash.bin)
-    echo "Restoring ${images[0]}"
-    esptool --chip esp32c3 --port "{{ port }}" write-flash 0 "${images[0]}"
+    # only one with a checksum, which check-backup has checked
+    checksums=(backups/*/flash.bin.sha256)
+    image="${checksums[0]%.sha256}"
+    echo "Restoring $image"
+    esptool --chip esp32c3 --port "{{ port }}" write-flash 0 "$image"
 
 # Fallback without a backup of 1.4.0: writes the image of 1.2.0 from October back over USB
 [confirm("Overwrite the whole flash of the clock with the firmware 1.2.0 from October? (y/N)")]
@@ -80,11 +82,11 @@ restore-1-2-0 port="/dev/ttyACM0":
 
 # Builds the documentation site into site/ (strict: broken links fail)
 docs:
-    uvx zensical build --clean --strict
+    uvx zensical@0.1.7 build --clean --strict
 
 # Serves the documentation on http://localhost:<port>, rebuilt on changes
 docs-serve port="8001":
-    uvx zensical serve --dev-addr localhost:{{ port }}
+    uvx zensical@0.1.7 serve --dev-addr localhost:{{ port }}
 
 # Draws the icon and the animations of the documentation from the code of the firmware
 docs-images:

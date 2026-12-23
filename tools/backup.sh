@@ -32,13 +32,14 @@ if ! grep -q "Secure Boot: Disabled" "$target/security-info.txt"; then
 fi
 
 # read twice: a transfer error must not end up in the only backup
-esptool --chip esp32c3 --port "$port" read-flash 0 ALL "$target/flash.bin"
+esptool --chip esp32c3 --port "$port" read-flash 0 ALL "$target/unverified.bin"
 esptool --chip esp32c3 --port "$port" read-flash 0 ALL "$target/verify.bin"
-if ! cmp "$target/flash.bin" "$target/verify.bin"; then
+if ! cmp "$target/unverified.bin" "$target/verify.bin"; then
     echo "The two reads differ. The clock may have written to its flash in between: run it again." >&2
     exit 1
 fi
 rm "$target/verify.bin"
+mv "$target/unverified.bin" "$target/flash.bin"
 
 (cd "$target" && sha256sum flash.bin | tee flash.bin.sha256)
 echo "Done: $target ($(stat -c %s "$target/flash.bin") bytes). Keep a second copy somewhere else."
