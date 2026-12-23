@@ -14,7 +14,7 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 1. [x] Backup of the original flash (`backups/2026-10-21_original`, firmware 1.2.0, and the update files of 1.4.0)
 2. [x] Pin assignment, from the disassembly: [docs/original-firmware.md](docs/original-firmware.md)
-3. [x] Firmware: tubes (off, dimmed, full), dots, LEDs, sensor, real-time clock. Compiles, the tube driver is tested on the PC.
+3. [x] Firmware: tubes (dimmable), dots, LEDs, sensor, real-time clock. Compiles, the tube driver is tested on the PC.
 4. [ ] First start on the clock
 5. [ ] Cathode protection, buzzer, digit effects
 
@@ -31,9 +31,9 @@ The tubes are off after the first start. Go on only when a step looks right:
 4. `just flash` (refuses to run without that backup). Tubes and dots must stay dark. The log shows the IP address.
 5. The log must show two I2C devices, `0x68` (clock) and `0x76` (sensor).
 6. Backlight on: red must be red, otherwise change `channel_colors`.
-7. Tubes on "dimmed": exactly one digit per tube, otherwise unplug at once. The time is one hour ahead (two in summer)
+7. Tubes on with 50 % brightness: exactly one digit per tube, otherwise unplug at once. The time is one hour ahead (two in summer)
    until Home Assistant is connected, because the original firmware stored local time in the clock chip.
-8. Tubes on "full".
+8. Tubes on with 100 %, then with 1 %: every digit must still light up evenly and without flicker.
 
 Back to the original: `just restore` writes the backup of step 3 back, with version 1.4.0 and its settings. Only if that
 backup is unusable: `just restore-1-2-0`, then update to 1.4.0 in its web interface.

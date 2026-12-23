@@ -1,12 +1,13 @@
 #include "nixie_tubes.h"
 
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
 #include "esphome/core/log.h"
 
 namespace esphome::nixie_tubes {
 
 static const char *const TAG = "nixie_tubes";
-
-static_assert(pdMS_TO_TICKS(1) == 1, "The multiplexing needs a tick of 1 ms");
 
 static void init_output(gpio_num_t pin) {
   gpio_reset_pin(pin);
@@ -21,11 +22,30 @@ void NixieTubes::setup() {
   for (auto pin : this->low_pins_)
     init_output(pin);
 
-  // the highest priority, above the Wi-Fi: a delay is visible as flicker
-  if (xTaskCreate(NixieTubes::task, "nixie_tubes", 2048, this, configMAX_PRIORITIES - 1, &this->task_) != pdPASS) {
-    ESP_LOGE(TAG, "Could not start the task, the tubes stay off");
+  const esp_err_t error = this->start_timer_();
+  if (error != ESP_OK) {
+    ESP_LOGE(TAG, "Could not start the timer, the tubes stay off: %s", esp_err_to_name(error));
     this->mark_failed();
   }
+}
+
+esp_err_t NixieTubes::start_timer_() {
+  gptimer_config_t config = {};
+  config.clk_src = GPTIMER_CLK_SRC_DEFAULT;
+  config.direction = GPTIMER_COUNT_UP;
+  config.resolution_hz = 1000000;  // 1 us
+  gptimer_handle_t timer = nullptr;
+  esp_err_t error = gptimer_new_timer(&config, &timer);
+  if (error != ESP_OK)
+    return error;
+  gptimer_event_callbacks_t callbacks = {};
+  callbacks.on_alarm = NixieTubes::on_timer;
+  gptimer_alarm_config_t alarm = {};
+  alarm.alarm_count = SLOT_US;
+  if ((error = gptimer_register_event_callbacks(timer, &callbacks, this)) != ESP_OK ||
+      (error = gptimer_set_alarm_action(timer, &alarm)) != ESP_OK || (error = gptimer_enable(timer)) != ESP_OK)
+    return error;
+  return gptimer_start(timer);
 }
 
 void NixieTubes::dump_config() {
@@ -49,7 +69,7 @@ void NixieTubes::clear() {
 
 void NixieTubes::stop() {
   this->stopped_ = true;
-  // the task shows the dark state in its next slot
+  // the timer shows the dark state in its next slot
   vTaskDelay(pdMS_TO_TICKS(5));
 }
 
@@ -58,17 +78,23 @@ void NixieTubes::show_(uint16_t word) {
             this->clock_, this->latch_);
 }
 
-void NixieTubes::task(void *param) {
+// Runs in an interrupt: no logging, no blocking calls
+bool NixieTubes::on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param) {
   auto *tubes = static_cast<NixieTubes *>(param);
-  Multiplexer multiplexer;
   std::array<uint8_t, TUBE_COUNT> digits{};
-  TickType_t last_wake = xTaskGetTickCount();
-  while (true) {
-    for (uint8_t i = 0; i < TUBE_COUNT; i++)
-      digits[i] = tubes->digits_[i];
-    tubes->show_(multiplexer.next(digits, tubes->stopped_ ? Level::OFF : tubes->level_.load()));
-    vTaskDelayUntil(&last_wake, 1);
-  }
+  for (uint8_t i = 0; i < TUBE_COUNT; i++)
+    digits[i] = tubes->digits_[i];
+  // stopped: dark at once, also in the middle of a slot
+  const Step step = tubes->stopped_ ? Step{0, SLOT_US} : tubes->multiplexer_.next(digits, tubes->lit_us_);
+  tubes->show_(step.word);
+
+  // from now on, not from the last alarm: a late interrupt must not shorten the next step or put its alarm in the past
+  uint64_t now = event->count_value;
+  gptimer_get_raw_count(timer, &now);
+  gptimer_alarm_config_t alarm = {};
+  alarm.alarm_count = now + step.duration_us;
+  gptimer_set_alarm_action(timer, &alarm);
+  return false;
 }
 
 }  // namespace esphome::nixie_tubes

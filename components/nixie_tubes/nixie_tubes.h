@@ -2,17 +2,17 @@
 
 #include <array>
 #include <atomic>
+#include <vector>
 
 #include <driver/gpio.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <driver/gptimer.h>
 
 #include "esphome/core/component.h"
 #include "tube_frame.h"
 
 namespace esphome::nixie_tubes {
 
-/// Drives the six multiplexed tubes from its own task, so that a busy main loop never leaves a tube lit.
+/// Drives the six multiplexed tubes from a hardware timer, so that a busy main loop never leaves a tube lit.
 class NixieTubes : public Component {
  public:
   void set_pins(int data, int clock, int latch) {
@@ -36,14 +36,17 @@ class NixieTubes : public Component {
   void set_time(uint8_t hour, uint8_t minute, uint8_t second);
   void clear();
 
-  void set_level(Level level) { this->level_ = level; }
-  Level get_level() const { return this->level_; }
+  /// From 0 (off) to 1
+  void set_brightness(float brightness) { this->lit_us_ = lit_time(brightness); }
+  /// The part of the time in which a tube is lit in its slot, from 0 to 1
+  float get_duty() const { return static_cast<float>(this->lit_us_) / SLOT_US; }
 
-  /// Switches the tubes off until the next restart, before the flash is written: that can halt the task.
+  /// Switches the tubes off until the next restart, before the flash is written: that can delay the timer.
   void stop();
 
  protected:
-  static void task(void *param);
+  static bool on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param);
+  esp_err_t start_timer_();
   void show_(uint16_t word);
 
   gpio_num_t data_{GPIO_NUM_NC};
@@ -52,9 +55,10 @@ class NixieTubes : public Component {
   std::vector<gpio_num_t> low_pins_;
 
   std::array<std::atomic<uint8_t>, TUBE_COUNT> digits_{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK};
-  std::atomic<Level> level_{Level::OFF};
+  std::atomic<uint16_t> lit_us_{0};
   std::atomic<bool> stopped_{false};
-  TaskHandle_t task_{nullptr};
+  // only used by the timer
+  Multiplexer multiplexer_;
 };
 
 }  // namespace esphome::nixie_tubes

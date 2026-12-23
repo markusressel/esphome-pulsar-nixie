@@ -40,32 +40,53 @@ struct Registers {
   }
 };
 
-std::vector<uint16_t> run(const std::array<uint8_t, TUBE_COUNT> &digits, Level level, int slots) {
+/// The shown words of the given number of steps, and how long each one was shown.
+struct Run {
+  std::vector<uint16_t> words, durations;
+};
+
+Run run(const std::array<uint8_t, TUBE_COUNT> &digits, uint16_t lit_us, int steps) {
   Registers registers;
   Multiplexer multiplexer;
-  for (int i = 0; i < slots; i++)
-    registers.show(multiplexer.next(digits, level));
-  return registers.shown;
+  Run result;
+  for (int i = 0; i < steps; i++) {
+    const Step step = multiplexer.next(digits, lit_us);
+    registers.show(step.word);
+    result.durations.push_back(step.duration_us);
+  }
+  result.words = registers.shown;
+  return result;
 }
 
 int main() {
   const std::array<uint8_t, TUBE_COUNT> digits{1, 2, 3, 4, 5, 9};
   const std::vector<uint16_t> frame{0x0402, 0x0804, 0x1008, 0x2010, 0x4020, 0x8200};
 
-  // the words of the original firmware: digit | tube << 10
-  CHECK(run(digits, Level::FULL, 6) == frame);
+  // the words of the original firmware: digit | tube << 10, without a pause at full brightness
+  CHECK(run(digits, SLOT_US, 6).words == frame);
+  CHECK(run(digits, SLOT_US, 6).durations == std::vector<uint16_t>(6, SLOT_US));
 
-  // dimmed: two dark slots after each lit one
-  auto dimmed = run(digits, Level::DIMMED, 18);
-  for (int i = 0; i < 18; i++)
-    CHECK(dimmed[i] == (i % 3 == 0 ? frame[i / 3] : 0));
+  // dimmed: every slot is lit first and then dark, and always as long as a full one
+  auto dimmed = run(digits, 300, 12);
+  for (int i = 0; i < 12; i++) {
+    CHECK(dimmed.words[i] == (i % 2 == 0 ? frame[i / 2] : 0));
+    CHECK(dimmed.durations[i] == (i % 2 == 0 ? 300 : 700));
+  }
 
   // off, and dark digits
-  for (auto word : run(digits, Level::OFF, 20))
+  for (auto word : run(digits, 0, 20).words)
     CHECK(word == 0);
-  CHECK(run({1, BLANK, 255, 4, 5, 6}, Level::FULL, 3) == (std::vector<uint16_t>{0x0402, 0, 0}));
+  CHECK(run({1, BLANK, 255, 4, 5, 6}, SLOT_US, 3).words == (std::vector<uint16_t>{0x0402, 0, 0}));
 
-  // whatever the input and however the level changes: never two tubes or two digits at once
+  // brightness: off, the shortest pulse, always rising, full. No dark time under 50 us.
+  CHECK(lit_time(0.0f) == 0 && lit_time(-1.0f) == 0 && lit_time(__builtin_nanf("")) == 0);
+  CHECK(lit_time(0.0001f) == MIN_LIT_US && lit_time(1.0f) == SLOT_US && lit_time(2.0f) == SLOT_US);
+  for (int i = 1; i <= 1000; i++) {
+    CHECK(lit_time(i / 1000.0f) >= lit_time((i - 1) / 1000.0f));
+    CHECK(lit_time(i / 1000.0f) == SLOT_US || lit_time(i / 1000.0f) <= SLOT_US - 50);
+  }
+
+  // whatever the input and however the brightness changes: never two tubes or two digits at once
   srand(1);
   Registers registers;
   Multiplexer multiplexer;
@@ -73,7 +94,9 @@ int main() {
     std::array<uint8_t, TUBE_COUNT> random{};
     for (auto &digit : random)
       digit = rand() % 256;
-    registers.show(multiplexer.next(random, static_cast<Level>(rand() % 3)));
+    const Step step = multiplexer.next(random, rand() % 1200);
+    registers.show(step.word);
+    CHECK(step.duration_us > 0 && step.duration_us <= SLOT_US);
     int digit_count = __builtin_popcount(registers.output & 0x03FF), tube_count = __builtin_popcount(registers.output >> 10);
     CHECK(digit_count == tube_count && tube_count <= 1);
   }

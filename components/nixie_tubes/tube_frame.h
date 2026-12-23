@@ -10,7 +10,21 @@ constexpr uint8_t TUBE_COUNT = 6;
 /// Any value above 9 leaves the tube dark (the original firmware uses 10).
 constexpr uint8_t BLANK = 10;
 
-enum class Level : uint8_t { OFF, DIMMED, FULL };
+/// Each tube gets one slot after the other. The brightness is the part of its slot in which it is lit.
+constexpr uint16_t SLOT_US = 1000;
+/// Shorter pulses may not light a digit evenly, and they flicker when an interrupt is late.
+constexpr uint16_t MIN_LIT_US = 100;
+
+/// The lit time per slot for a brightness from 0 (off) to 1 (the whole slot, like the original firmware during the day).
+constexpr uint16_t lit_time(float brightness) {
+  if (!(brightness > 0.0f))
+    return 0;
+  if (brightness >= 1.0f)
+    return SLOT_US;
+  const auto lit = static_cast<uint16_t>(MIN_LIT_US + brightness * (SLOT_US - MIN_LIT_US));
+  // no dark time that is too short to be switched
+  return lit > SLOT_US - 50 ? SLOT_US : lit;
+}
 
 /// What the 16 outputs of the shift registers are set to: bits 0-9 select the digit, bits 10-15 the tube (0 = left).
 constexpr uint16_t tube_word(uint8_t tube, uint8_t digit) {
@@ -19,27 +33,33 @@ constexpr uint16_t tube_word(uint8_t tube, uint8_t digit) {
   return static_cast<uint16_t>((1U << digit) | (1U << (10 + tube)));
 }
 
-/// Which word to show in each 1 ms slot. Only one tube is lit at a time, like in the original firmware:
-/// FULL lights a tube in every slot, DIMMED leaves two dark slots after each lit one.
+/// What the registers show next, and for how long.
+struct Step {
+  uint16_t word;
+  uint16_t duration_us;
+};
+
+/// Goes through the tubes: lit for a part of the slot, then dark for the rest of it. Only one tube is lit at a time.
 class Multiplexer {
  public:
-  uint16_t next(const std::array<uint8_t, TUBE_COUNT> &digits, Level level) {
-    if (level == Level::OFF) {
-      this->dark_slots_ = 0;
-      return 0;
+  Step next(const std::array<uint8_t, TUBE_COUNT> &digits, uint16_t lit_us) {
+    if (this->dark_us_ > 0) {
+      const uint16_t dark_us = this->dark_us_;
+      this->dark_us_ = 0;
+      return {0, dark_us};
     }
-    if (level == Level::DIMMED && this->dark_slots_ > 0) {
-      this->dark_slots_--;
-      return 0;
-    }
+    if (lit_us == 0)
+      return {0, SLOT_US};
+    if (lit_us > SLOT_US)
+      lit_us = SLOT_US;
     this->tube_ = (this->tube_ + 1) % TUBE_COUNT;
-    this->dark_slots_ = 2;
-    return tube_word(this->tube_, digits[this->tube_]);
+    this->dark_us_ = SLOT_US - lit_us;
+    return {tube_word(this->tube_, digits[this->tube_]), lit_us};
   }
 
  protected:
   uint8_t tube_{TUBE_COUNT - 1};
-  uint8_t dark_slots_{0};
+  uint16_t dark_us_{0};
 };
 
 /// Shifts a word into the two registers, highest bit first, and shows it with the rising edge of the latch.
