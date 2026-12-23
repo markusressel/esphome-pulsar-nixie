@@ -141,8 +141,30 @@ TEST(SwitchAnimation, Slide) {
   EXPECT_EQ(frame(899), (Digits{_, 1, 2, 3, 4, 5}));
 }
 
+TEST(SwitchAnimation, FlipSequence) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::FLIP_SEQUENCE, FROM, elapsed); };
+  EXPECT_EQ(frame(0), (Digits{0, 2, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(99), (Digits{9, 2, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(100), (Digits{1, 0, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(599), (Digits{1, 2, 3, 4, 5, 9}));
+}
+
+TEST(SwitchAnimation, OneByOneFlip) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ONE_BY_ONE_FLIP, FROM, elapsed); };
+  EXPECT_EQ(frame(0), (Digits{0, _, _, _, _, _}));
+  EXPECT_EQ(frame(170), (Digits{1, 7, _, _, _, _}));
+  EXPECT_EQ(frame(599), (Digits{1, 2, 3, 4, 5, 9}));
+}
+
+TEST(SwitchAnimation, CenterFlip) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::CENTER_FLIP, FROM, elapsed); };
+  EXPECT_EQ(frame(0), (Digits{_, _, 0, 0, _, _}));
+  EXPECT_EQ(frame(170), (Digits{_, 7, 3, 4, 7, _}));
+  EXPECT_EQ(frame(299), (Digits{9, 2, 3, 4, 5, 9}));
+}
+
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 9; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     const uint32_t duration = switch_duration(animation);
     EXPECT_EQ(switch_frame(animation, FROM, duration), FROM) << i;

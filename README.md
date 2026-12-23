@@ -23,6 +23,7 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 - **Tubes**: on, off and brightness. A change of the brightness fades.
 - **Wake Animation**, **Sleep Animation**: what the digits and dots do meanwhile. Each sleep animation is the wake animation backwards.
+  With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Digit Effect**, **Nixie Effect**, **Show Pressure**, **Show Humidity**, **Show Every**: like in the original firmware. The values appear
   for 2 s each, with the nixie effect, and the time comes back.

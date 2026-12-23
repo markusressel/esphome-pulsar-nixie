@@ -174,7 +174,9 @@ TEST(ClockDisplay, DotsFollowTheTubesNextToThem) {
   };
   for (const Case &c : {Case{SwitchAnimation::NONE, 0, 0}, Case{SwitchAnimation::ROLL, 200, 400},
                         Case{SwitchAnimation::ONE_BY_ONE, 450, 750}, Case{SwitchAnimation::CENTER, 600, 600},
-                        Case{SwitchAnimation::COUNT, 0, 0}, Case{SwitchAnimation::SLIDE, 750, 450}}) {
+                        Case{SwitchAnimation::COUNT, 0, 0}, Case{SwitchAnimation::SLIDE, 750, 450},
+                        Case{SwitchAnimation::FLIP_SEQUENCE, 0, 0}, Case{SwitchAnimation::ONE_BY_ONE_FLIP, 200, 400},
+                        Case{SwitchAnimation::CENTER_FLIP, 100, 100}}) {
     ClockDisplay display;
     display.set_wake_animation(c.animation);
     display.set_sleep_animation(c.animation);

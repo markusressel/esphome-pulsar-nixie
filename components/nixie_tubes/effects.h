@@ -134,7 +134,19 @@ enum class SwitchAnimation : uint8_t {
   CENTER,      // the tubes appear in pairs from the center
   COUNT,       // every tube counts from 0 to its digit
   SLIDE,       // the digits come in from the right
+  // The same flip as Effect::FLIP_SEQUENCE. At the end, so that the selected option survives an update.
+  FLIP_SEQUENCE,    // all tubes are lit, and one after the other flips from the left
+  ONE_BY_ONE_FLIP,  // the tubes appear from the left, each one flips when it appears
+  CENTER_FLIP,      // the tubes appear in pairs from the center, each pair flips when it appears
 };
+
+/// How long one tube flips through 0-9
+constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
+
+/// How far a tube is from the center: 0-2
+constexpr uint32_t center_distance(uint32_t tube) {
+  return tube < TUBE_COUNT / 2 ? TUBE_COUNT / 2 - 1 - tube : tube - TUBE_COUNT / 2;
+}
 
 /// For NONE it is the length of the fade.
 constexpr uint32_t switch_duration(SwitchAnimation animation) {
@@ -147,6 +159,11 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
       return TUBE_COUNT / 2 * 300;
     case SwitchAnimation::SLIDE:
       return TUBE_COUNT * 150;
+    case SwitchAnimation::FLIP_SEQUENCE:
+    case SwitchAnimation::ONE_BY_ONE_FLIP:
+      return TUBE_COUNT * FLIP_TUBE_MS;
+    case SwitchAnimation::CENTER_FLIP:
+      return TUBE_COUNT / 2 * FLIP_TUBE_MS;
     default:
       return 1000;
   }
@@ -173,12 +190,10 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
         if (elapsed < (i + 1) * 150)
           out[i] = BLANK;
         break;
-      case SwitchAnimation::CENTER: {
-        const uint32_t distance = i < TUBE_COUNT / 2 ? TUBE_COUNT / 2 - 1 - i : i - TUBE_COUNT / 2;
-        if (elapsed < (distance + 1) * 300)
+      case SwitchAnimation::CENTER:
+        if (elapsed < (center_distance(i) + 1) * 300)
           out[i] = BLANK;
         break;
-      }
       case SwitchAnimation::COUNT:
         if (elapsed / 100 < digits[i])
           out[i] = elapsed / 100;
@@ -186,6 +201,18 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
       case SwitchAnimation::SLIDE: {
         const uint32_t missing = TUBE_COUNT - elapsed / 150;
         out[i] = i < missing ? BLANK : digits[i - missing];
+        break;
+      }
+      case SwitchAnimation::FLIP_SEQUENCE:
+      case SwitchAnimation::ONE_BY_ONE_FLIP:
+      case SwitchAnimation::CENTER_FLIP: {
+        const uint32_t turn = animation == SwitchAnimation::CENTER_FLIP ? center_distance(i) : i;
+        const uint32_t flipping = elapsed / FLIP_TUBE_MS;
+        if (turn == flipping) {
+          out[i] = elapsed / FLIP_SEQUENCE_STEP_MS % 10;
+        } else if (turn > flipping && animation != SwitchAnimation::FLIP_SEQUENCE) {
+          out[i] = BLANK;
+        }
         break;
       }
       default:
