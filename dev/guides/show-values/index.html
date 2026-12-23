@@ -1396,13 +1396,13 @@ wants it. Afterwards the time comes back by itself.</p>
 <td>The values of the sensor in the clock</td>
 </tr>
 <tr>
-<td><code>countdown</code>, <code>percent</code>, <code>seconds_left</code>, <code>unix_time</code>, <code>binary</code></td>
+<td><code>countdown</code>, <code>percent</code>, <code>seconds_left</code>, <code>unix_time</code>, <code>binary</code>, <code>count_up</code></td>
 <td>A clock face</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li><code>values</code> takes up to nine names, separated by commas. They come one after the other.</li>
+<li><code>values</code> takes up to ten names, separated by commas. They come one after the other.</li>
 <li><code>seconds</code> is how long each of them stays, from 1 to 86400.</li>
 <li>An empty <code>values</code> brings the time back at once.</li>
 </ul>
@@ -1417,7 +1417,7 @@ should only come on cue.</p>
 <li>The values come and go with the nixie effect.</li>
 <li>The last action wins: values replace a <a href="../show-text/">text</a>, and a text replaces values. A running <a href="../timer/">timer</a> goes on in the background.</li>
 <li>Home Assistant shows an error, and nothing changes, if a name is wrong or the clock can't show one of the values, e.g. a temperature
-  below 0 or a countdown that is over.</li>
+  below 0, a countdown that is over or a count up that hasn't started.</li>
 <li>For anything else, e.g. the outdoor temperature, use <a href="../show-text/"><code>show_text</code></a>.</li>
 </ul>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
