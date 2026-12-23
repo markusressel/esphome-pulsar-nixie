@@ -47,8 +47,7 @@ wifi:
       hidden: true
   # needed for the hidden network
   fast_connect: true
-  # some SuperMini boards have a poor antenna circuit and are more stable with less power
-  output_power: 8.5dB
+  output_power: 18dB
   power_save_mode: none
   # the original firmware does not come back once it lost the connection
   reboot_timeout: 10min
