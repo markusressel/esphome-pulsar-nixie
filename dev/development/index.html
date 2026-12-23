@@ -1340,12 +1340,24 @@
 <td>C++ tests (GoogleTest, also with sanitizers) and the tests of the scripts (pytest). Fails under 100 % line and branch coverage.</td>
 </tr>
 <tr>
+<td><code>just lint</code></td>
+<td>Style and typical mistakes in Python, shell scripts, workflows and C++</td>
+</tr>
+<tr>
 <td><code>just check</code></td>
 <td>Checks the configuration</td>
 </tr>
 <tr>
+<td><code>just test-config</code></td>
+<td>Tests that the configuration refuses wrong pin options. Needs ESPHome.</td>
+</tr>
+<tr>
 <td><code>just compile</code></td>
 <td>Builds the firmware</td>
+</tr>
+<tr>
+<td><code>just check-interrupt</code></td>
+<td>After <code>just compile</code>: checks that the interrupt of the tubes doesn't use the flash. Otherwise the clock crashes when it saves something.</td>
 </tr>
 <tr>
 <td><code>just flash &lt;port or IP address&gt;</code></td>
