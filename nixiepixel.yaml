@@ -383,7 +383,7 @@ select:
     icon: mdi:numeric
     entity_category: config
     options: ["None", Flip all, Flip in sequence]
-    initial_option: "None"
+    initial_option: Flip in sequence
     restore_value: true
     optimistic: true
     on_value:

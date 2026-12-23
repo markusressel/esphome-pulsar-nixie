@@ -23,7 +23,7 @@ the entities.
 - **Wake Animation**, **Sleep Animation**: what the digits and dots do when "Tubes" is switched on or off. Each sleep animation is the
   wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
-- **Digit Effect**: how a digit changes to the next one, every time the time changes.
+- **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
