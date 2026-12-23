@@ -674,6 +674,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#date-temperature-pressure-and-humidity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1392,6 +1403,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#date-temperature-pressure-and-humidity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1501,19 +1523,24 @@
 <p>All settings are on the device "NixiePixel Effects" in Home Assistant.</p>
 <h2 id="switching-on-and-off">Switching on and off<a class="headerlink" href="#switching-on-and-off" title="Permanent link">&para;</a></h2>
 <p><strong>Wake Animation</strong> plays when "Tubes" is switched on, <strong>Sleep Animation</strong> when it is switched off. Each sleep animation is the wake
-animation backwards. The dots appear together with the tubes next to them.</p>
-<p><strong>Wake Fade</strong> and <strong>Sleep Fade</strong> fade the brightness meanwhile, with every animation. Without a fade and an animation the tubes
-switch at once.</p>
-<p>The pictures are drawn by the code of the firmware, in real time and without a fade. They show the wake animation, the time, and
+animation backwards.</p>
+<p>Two kinds of fades can be switched on and off, and combined:</p>
+<ul>
+<li><strong>Wake Fade</strong> and <strong>Sleep Fade</strong> fade the brightness of the whole display meanwhile, with every animation. Without them and
+  without an animation the tubes switch at once.</li>
+<li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. "Count up", "Flip in sequence" and
+  "None" don't change with them, because all tubes are lit from the start.</li>
+</ul>
+<p>The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
 the sleep animation.</p>
 <h3 id="roll">Roll<a class="headerlink" href="#roll" title="Permanent link">&para;</a></h3>
 <p>The tubes start from the left, roll through the digits and settle in the same order.</p>
 <p><img alt="Animation &quot;Roll&quot;" src="../../images/animation-roll.svg" /></p>
 <h3 id="one-by-one">One by one<a class="headerlink" href="#one-by-one" title="Permanent link">&para;</a></h3>
-<p>The tubes appear from the left.</p>
+<p>The tubes and dots appear from the left.</p>
 <p><img alt="Animation &quot;One by one&quot;" src="../../images/animation-one-by-one.svg" /></p>
 <h3 id="from-the-center">From the center<a class="headerlink" href="#from-the-center" title="Permanent link">&para;</a></h3>
-<p>The tubes appear in pairs from the center. As a sleep animation it is called "To the center".</p>
+<p>The tubes appear in pairs from the center, with the dots as a step of their own. As a sleep animation it is called "To the center".</p>
 <p><img alt="Animation &quot;From the center&quot;" src="../../images/animation-center.svg" /></p>
 <h3 id="count-up">Count up<a class="headerlink" href="#count-up" title="Permanent link">&para;</a></h3>
 <p>Every tube counts from 0 to its digit. As a sleep animation it is called "Count down".</p>
@@ -1542,7 +1569,13 @@ the sleep animation.</p>
 <li><strong>Crossfade</strong>: the old digit blends into the new one, and the tube keeps its brightness.</li>
 </ul>
 <p>With a very dark display the fades turn into a short step, because a tube can't get darker than its lowest brightness.</p>
-<p>The flips and shifts have the timings of the original firmware.</p>
+<p>At 100 % speed, the flips and shifts have the timings of the original firmware.</p>
+<h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Animation Speed</strong>, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. <strong>Wake Fade</strong> keeps its own length.</li>
+<li><strong>Effect Speed</strong>, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
+  and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.</li>
+</ul>
 <h2 id="date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity<a class="headerlink" href="#date-temperature-pressure-and-humidity" title="Permanent link">&para;</a></h2>
 <p><strong>Show Date</strong> (as DD.MM.YY or MM.DD.YY), <strong>Show Temperature</strong> (in °C or °F), <strong>Show Pressure</strong> (in mbar, mmHg or inHg) and <strong>Show Humidity</strong> show the values for 2 seconds
 each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect. The dots are lit with the date, and dark with
