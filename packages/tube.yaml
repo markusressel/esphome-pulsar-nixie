@@ -1,0 +1,51 @@
+# The settings and the wear of one tube. Variable: tube (1-6)
+packages:
+  digit_0: !include {file: digit.yaml, vars: {digit: 0}}
+  digit_1: !include {file: digit.yaml, vars: {digit: 1}}
+  digit_2: !include {file: digit.yaml, vars: {digit: 2}}
+  digit_3: !include {file: digit.yaml, vars: {digit: 3}}
+  digit_4: !include {file: digit.yaml, vars: {digit: 4}}
+  digit_5: !include {file: digit.yaml, vars: {digit: 5}}
+  digit_6: !include {file: digit.yaml, vars: {digit: 6}}
+  digit_7: !include {file: digit.yaml, vars: {digit: 7}}
+  digit_8: !include {file: digit.yaml, vars: {digit: 8}}
+  digit_9: !include {file: digit.yaml, vars: {digit: 9}}
+
+number:
+  - platform: template
+    name: Tube ${tube} Brightness
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 20
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_tube_scale(${tube} - 1, x / 100);
+
+sensor:
+  - platform: template
+    # converted to full brightness
+    name: Tube ${tube} Wear
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).wear().get_lit_hours(${tube} - 1);
+  - platform: template
+    # of its most neglected digit
+    name: Tube ${tube} Neglect
+    icon: mdi:shield-alert
+    entity_category: diagnostic
+    unit_of_measurement: h
+    device_class: duration
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).wear().get_neglect_hours(${tube} - 1);

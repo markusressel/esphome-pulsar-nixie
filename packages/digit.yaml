@@ -1,0 +1,14 @@
+# How neglected one digit of a tube is. 60 sensors are too many for everybody, so they have to be enabled in Home Assistant.
+# Variables: tube (1-6), digit (0-9)
+sensor:
+  - platform: template
+    name: Tube ${tube} Digit ${digit} Neglect
+    icon: mdi:shield-alert
+    entity_category: diagnostic
+    disabled_by_default: true
+    unit_of_measurement: h
+    device_class: duration
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).wear().get_neglect_hours(${tube} - 1, ${digit});

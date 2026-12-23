@@ -1,0 +1,85 @@
+#include <gtest/gtest.h>
+
+#include "tube_wear.h"
+
+using namespace esphome::nixie_tubes;
+
+constexpr uint32_t MINUTE = 60000;
+constexpr double HOUR = 1.0 / 60;  // one minute in hours
+
+Picture picture(const Digits &digits, uint16_t lit_us, uint8_t only_tube = TUBE_COUNT) {
+  return {digits, {lit_us, lit_us, lit_us, lit_us, lit_us, lit_us}, only_tube};
+}
+
+/// Shows a picture for some minutes, in steps like the main loop
+void show(TubeWear &wear, const Picture &picture, int minutes, uint32_t &now) {
+  for (int i = 0; i < minutes * 60; i++)
+    wear.update(picture, now += 1000);
+}
+
+TEST(TubeWear, CountsHoursAtFullBrightness) {
+  TubeWear wear;
+  uint32_t now = 0;
+  Picture mixed = picture({1, 2, 3, 4, 5, BLANK}, SLOT_US);
+  mixed.lit_us[1] = 250;
+  mixed.lit_us[2] = 0;
+  show(wear, mixed, 60, now);
+  EXPECT_NEAR(wear.get_lit_hours(0), 1.0, 1e-9);
+  EXPECT_NEAR(wear.get_lit_hours(1), 0.25, 1e-9);
+  EXPECT_EQ(wear.get_lit_hours(2), 0.0);
+  EXPECT_EQ(wear.get_lit_hours(5), 0.0);
+}
+
+TEST(TubeWear, ChangesTheStateOncePerMinute) {
+  TubeWear wear;
+  const Picture ones = picture(all_tubes(1), SLOT_US);
+  // also when millis() overflows
+  wear.set_state({});
+  wear.update(ones, 0xFFFFFF00);
+  wear.update(ones, 0xFFFFFF00 + MINUTE);
+  const double before = wear.get_lit_hours(0);
+  EXPECT_FALSE(wear.update(ones, 0xFFFFFF00 + MINUTE + 59999));
+  EXPECT_EQ(wear.get_lit_hours(0), before);
+  EXPECT_TRUE(wear.update(ones, 0xFFFFFF00 + 2 * MINUTE));
+  EXPECT_NEAR(wear.get_lit_hours(0) - before, HOUR, 1e-9);
+}
+
+TEST(TubeWear, NeglectsTheDigitsThatAreNotLit) {
+  TubeWear wear;
+  uint32_t now = 0;
+  show(wear, picture(all_tubes(1), SLOT_US), 120, now);
+  EXPECT_EQ(wear.get_neglect_hours(3, 1), 0.0);
+  EXPECT_NEAR(wear.get_neglect_hours(3, 0), 2.0, 1e-9);
+  EXPECT_NEAR(wear.get_neglect_hours(3, 9), 2.0, 1e-9);
+  EXPECT_NEAR(wear.get_neglect_hours(3), 2.0, 1e-9);
+
+  // one minute makes up for an hour, but only for the lit digit
+  show(wear, picture(all_tubes(0), SLOT_US), 1, now);
+  EXPECT_NEAR(wear.get_neglect_hours(3, 0), 1.0, 1e-9);
+  EXPECT_NEAR(wear.get_neglect_hours(3, 1), HOUR, 1e-9);
+  show(wear, picture(all_tubes(0), SLOT_US), 5, now);
+  EXPECT_EQ(wear.get_neglect_hours(3, 0), 0.0);
+}
+
+TEST(TubeWear, FindsTheMostNeglectedDigit) {
+  TubeWear wear;
+  uint32_t now = 0;
+  EXPECT_EQ(wear.get_most_neglected().tube, 0);
+  EXPECT_EQ(wear.get_most_neglected().digit, 0);
+  show(wear, picture({0, 0, 0, 0, BLANK, 0}, SLOT_US), 10, now);
+  WearState state = wear.get_state();
+  state.neglect_hours[4][7] = 3.0;
+  wear.set_state(state);
+  EXPECT_EQ(wear.get_most_neglected_digit(0), 1);
+  EXPECT_EQ(wear.get_most_neglected().tube, 4);
+  EXPECT_EQ(wear.get_most_neglected().digit, 7);
+  EXPECT_EQ(wear.get_neglect_hours(4), 3.0);
+}
+
+TEST(TubeWear, ASingleTubeWithoutMultiplexingWearsSixTimesAsFast) {
+  TubeWear wear;
+  uint32_t now = 0;
+  show(wear, picture(all_tubes(7), SLOT_US, 2), 60, now);
+  EXPECT_NEAR(wear.get_lit_hours(2), 6.0, 1e-9);
+  EXPECT_EQ(wear.get_lit_hours(1), 0.0);
+}

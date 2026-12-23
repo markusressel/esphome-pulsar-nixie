@@ -9,7 +9,9 @@
 
 #include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/preferences.h"
 #include "clock_display.h"
+#include "tube_wear.h"
 
 namespace esphome::nixie_tubes {
 
@@ -29,7 +31,12 @@ class NixieTubes : public Component, public ClockDisplay {
   // before anything else: the registers have a random state after power on
   float get_setup_priority() const override { return setup_priority::BUS + 100.0f; }
   // the registers keep their last state while the chip restarts
-  void on_shutdown() override { this->stop(); }
+  void on_shutdown() override {
+    this->stop();
+    this->save_wear_();
+  }
+
+  const TubeWear &wear() const { return this->wear_; }
 
   /// Switches the tubes off until the next restart, before the flash is written: that can delay the timer.
   void stop();
@@ -38,6 +45,7 @@ class NixieTubes : public Component, public ClockDisplay {
   static bool on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param);
   esp_err_t start_timer_();
   void show_(uint16_t word);
+  void save_wear_();
 
   gpio_num_t data_{GPIO_NUM_NC};
   gpio_num_t clock_{GPIO_NUM_NC};
@@ -53,6 +61,9 @@ class NixieTubes : public Component, public ClockDisplay {
   Multiplexer multiplexer_;
 
   HighFrequencyLoopRequester fast_loop_;
+  TubeWear wear_;
+  ESPPreferenceObject wear_storage_;
+  uint8_t minutes_since_save_{0};
 };
 
 }  // namespace esphome::nixie_tubes

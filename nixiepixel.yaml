@@ -11,6 +11,15 @@ esphome:
       - ds1307.read_time:
           id: rtc_time
 
+# The settings and the wear of each tube
+packages:
+  tube_1: !include {file: packages/tube.yaml, vars: {tube: 1}}
+  tube_2: !include {file: packages/tube.yaml, vars: {tube: 2}}
+  tube_3: !include {file: packages/tube.yaml, vars: {tube: 3}}
+  tube_4: !include {file: packages/tube.yaml, vars: {tube: 4}}
+  tube_5: !include {file: packages/tube.yaml, vars: {tube: 5}}
+  tube_6: !include {file: packages/tube.yaml, vars: {tube: 6}}
+
 external_components:
   - source:
       type: local
@@ -160,55 +169,32 @@ switch:
 
 number:
   - platform: template
-    name: Tube 1 Brightness
-    min_value: 20
-    <<: &tube_brightness
-      icon: mdi:brightness-6
-      entity_category: config
-      unit_of_measurement: "%"
-      max_value: 100
-      step: 1
-      initial_value: 100
-      restore_value: true
-      optimistic: true
-    on_value:
-      - lambda: id(tubes).set_tube_scale(0, x / 100);
-  - platform: template
-    name: Tube 2 Brightness
-    min_value: 20
-    <<: *tube_brightness
-    on_value:
-      - lambda: id(tubes).set_tube_scale(1, x / 100);
-  - platform: template
-    name: Tube 3 Brightness
-    min_value: 20
-    <<: *tube_brightness
-    on_value:
-      - lambda: id(tubes).set_tube_scale(2, x / 100);
-  - platform: template
-    name: Tube 4 Brightness
-    min_value: 20
-    <<: *tube_brightness
-    on_value:
-      - lambda: id(tubes).set_tube_scale(3, x / 100);
-  - platform: template
-    name: Tube 5 Brightness
-    min_value: 20
-    <<: *tube_brightness
-    on_value:
-      - lambda: id(tubes).set_tube_scale(4, x / 100);
-  - platform: template
-    name: Tube 6 Brightness
-    min_value: 20
-    <<: *tube_brightness
-    on_value:
-      - lambda: id(tubes).set_tube_scale(5, x / 100);
-  - platform: template
     name: Dots Brightness
-    <<: *tube_brightness
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
     min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
     on_value:
       - lambda: id(tubes).set_dots_scale(x / 100);
+  # When a digit counts as neglected, see docs/tube-wear.md
+  - platform: template
+    id: neglect_limit
+    name: Cathode Protection Limit
+    icon: mdi:shield-alert
+    entity_category: config
+    unit_of_measurement: h
+    min_value: 5
+    max_value: 1000
+    step: 5
+    mode: box
+    initial_value: 100
+    restore_value: true
+    optimistic: true
 
 # The effects and the cathode protection work like in the original firmware, see docs/original-firmware.md
 select:
@@ -440,7 +426,7 @@ sensor:
       name: Largest Free Memory Block
     loop_time:
       name: Loop Time
-  # the wear of the tubes, kept over restarts
+  # whatever the brightness, kept over restarts. For the wear of each tube see packages/tube.yaml
   - platform: duty_time
     name: Tubes Lit Time
     icon: mdi:clock-digital
@@ -455,10 +441,27 @@ sensor:
       - multiply: 0.000277778
 
 binary_sensor:
+  - platform: template
+    name: Cathode Protection Due
+    device_class: problem
+    entity_category: diagnostic
+    lambda: |-
+      const auto worst = id(tubes).wear().get_most_neglected();
+      return id(tubes).wear().get_neglect_hours(worst.tube, worst.digit) >= id(neglect_limit).state;
   - platform: status
     name: Status
 
 text_sensor:
+  - platform: template
+    name: Most Neglected Digit
+    icon: mdi:shield-alert
+    entity_category: diagnostic
+    update_interval: 5min
+    lambda: |-
+      const auto worst = id(tubes).wear().get_most_neglected();
+      if (id(tubes).wear().get_neglect_hours(worst.tube, worst.digit) < 1)
+        return {"None"};
+      return {str_sprintf("Tube %d, digit %d", worst.tube + 1, worst.digit)};
   - platform: debug
     reset_reason:
       name: Reset Reason

@@ -23,6 +23,11 @@ void NixieTubes::setup() {
   for (auto pin : this->low_pins_)
     init_output(pin);
 
+  this->wear_storage_ = global_preferences->make_preference<WearState>(fnv1_hash("nixie_tubes_wear_1"), true);
+  WearState wear;
+  if (this->wear_storage_.load(&wear))
+    this->wear_.set_state(wear);
+
   const esp_err_t error = this->start_timer_();
   if (error != ESP_OK) {
     ESP_LOGE(TAG, "Could not start the timer, the tubes stay off: %s", esp_err_to_name(error));
@@ -63,6 +68,10 @@ void NixieTubes::loop() {
   }
   this->only_tube_ = picture.only_tube;
 
+  // every 15 minutes, to spare the flash
+  if (this->wear_.update(picture, millis()) && ++this->minutes_since_save_ >= 15)
+    this->save_wear_();
+
   // the steps of the effects are shorter than the normal interval of the main loop
   if (this->is_animating()) {
     this->fast_loop_.start();
@@ -75,6 +84,12 @@ void NixieTubes::stop() {
   this->stopped_ = true;
   // the timer shows the dark state in its next slot
   vTaskDelay(pdMS_TO_TICKS(5));
+}
+
+void NixieTubes::save_wear_() {
+  this->minutes_since_save_ = 0;
+  if (!this->wear_storage_.save(&this->wear_.get_state()))
+    ESP_LOGW(TAG, "Could not save the wear of the tubes");
 }
 
 void NixieTubes::show_(uint16_t word) {

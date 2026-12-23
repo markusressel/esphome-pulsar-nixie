@@ -29,6 +29,9 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 - **Hour Beep**: off by default. It also beeps at night, unless an automation switches it off.
 - **Cathode Protection**: burns deposits off rarely used digits for the chosen time, with full brightness, also when "Tubes" is off.
   A single tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
+- **Tube 1-6 Wear**, **Tube 1-6 Neglect**, **Most Neglected Digit**, **Cathode Protection Due** and its limit: an estimate of the wear and the
+  cathode poisoning, see [docs/tube-wear.md](docs/tube-wear.md). There is also a sensor for each of the 60 digits. They are disabled
+  and can be enabled in Home Assistant, e.g. for a graph.
 - **Tube 1-6 Brightness**, **Dots Brightness**: to even out differences. Switch "Tubes" and **Calibration** on (an 8 on all tubes,
   steady dots), and make the brighter ones darker until all look the same. Below about 25 % of "Tubes", the shortest possible
   pulse limits the effect.
@@ -36,7 +39,7 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 ## Tests
 
 `just test` runs the C++ tests (GoogleTest, also with sanitizers) and those of the scripts (pytest). It needs `cmake`, `ninja`,
-`gtest` and `uv`, and fails under 100 % line and branch coverage of `effects.h`, `clock_display.h`, `tube_frame.h` and
+`gtest` and `uv`, and fails under 100 % line and branch coverage of `effects.h`, `clock_display.h`, `tube_frame.h`, `tube_wear.h` and
 `disassemble.py`. All decisions about what the clock shows belong into these headers. `nixie_tubes.cpp` and `nixiepixel.yaml` only
 connect them to the hardware and Home Assistant.
 
