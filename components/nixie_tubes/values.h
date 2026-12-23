@@ -19,7 +19,7 @@ struct ValueChoice {
 };
 
 struct ValueList {
-  static constexpr uint8_t MAX_SIZE = 9;
+  static constexpr uint8_t MAX_SIZE = 10;
   std::array<ValueChoice, MAX_SIZE> choices{};
   uint8_t size{0};
 };
@@ -38,7 +38,8 @@ inline bool parse_values(std::string_view text, ValueList &out) {
                             {"percent", {Value::FACE, Face::PERCENT}},
                             {"seconds_left", {Value::FACE, Face::SECONDS_LEFT}},
                             {"unix_time", {Value::FACE, Face::UNIX}},
-                            {"binary", {Value::FACE, Face::BINARY}}};
+                            {"binary", {Value::FACE, Face::BINARY}},
+                            {"count_up", {Value::FACE, Face::COUNT_UP}}};
   ValueList result;
   while (true) {
     const size_t comma = text.find(',');

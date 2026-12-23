@@ -90,7 +90,7 @@ api:
               - api.respond:
                   success: false
                   error_message: >-
-                    Not possible: use up to 9 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time and binary,
+                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary and count_up,
                     separated by commas, and 1 to 86400 seconds. Each value has to be known, and a temperature can't be below 0.
     - action: start_timer
       variables:
@@ -526,7 +526,7 @@ select:
     name: Clock Face
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary]
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
     initial_option: Time
     restore_value: true
     optimistic: true
@@ -538,7 +538,7 @@ select:
     device_id: effects_device
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary]
+    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
     initial_option: "Off"
     restore_value: true
     optimistic: true
@@ -714,6 +714,16 @@ datetime:
     initial_value: "2030-01-01 00:00:00"
     restore_value: true
     optimistic: true
+  - platform: template
+    id: count_up_since
+    name: Count Up Since
+    type: datetime
+    icon: mdi:calendar-start
+    entity_category: config
+    time_id: ha_time
+    initial_value: "2026-01-01 00:00:00"
+    restore_value: true
+    optimistic: true
 
 interval:
   # often enough for the dots to follow the animations
@@ -739,6 +749,8 @@ interval:
                 target = id(countdown_date).state_as_esptime();
               }
               id(tubes).set_countdown_target(target.timestamp > 0 ? target.timestamp : 0);
+              const ESPTime start = id(count_up_since).state_as_esptime();
+              id(tubes).set_count_up_start(start.timestamp > 0 ? start.timestamp : 0);
             }
             id(tubes).set_time(now.hour, now.minute, now.second, millis(), now.timestamp);
             if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)

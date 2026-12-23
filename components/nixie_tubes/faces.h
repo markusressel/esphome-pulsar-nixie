@@ -23,6 +23,7 @@ enum class Face : uint8_t {
   SECONDS_LEFT,  // until midnight
   UNIX,          // the last six digits of the Unix time
   BINARY,        // hours, minutes and seconds take turns
+  COUNT_UP,      // since a date
 };
 
 struct Moment {
@@ -41,11 +42,23 @@ struct FacePicture {
   bool with_effect{true};
 };
 
+/// Hours, minutes and seconds, or with 100 hours and more: days, hours and minutes, or with 100 days and more: only the
+/// days.
+inline void show_duration(uint32_t seconds, FacePicture &out) {
+  const uint32_t minutes = seconds / 60, hours = minutes / 60, days = hours / 24;
+  if (days >= 100) {
+    out.digits = number_digits(days, 1);
+    return;
+  }
+  out.dots = {true, true};
+  out.digits =
+      hours >= 100 ? digit_pairs(days, hours % 24, minutes % 60) : digit_pairs(hours, minutes % 60, seconds % 60);
+}
+
 /// How long the zeros blink at the end of the countdown
 constexpr int64_t COUNTDOWN_END_S = 60;
 
-/// Hours, minutes and seconds, or with 100 hours and more: days, hours and minutes, or with 100 days and more: only the
-/// days. Returns false a minute after the end.
+/// Returns false a minute after the end.
 inline bool countdown_face(const Moment &moment, uint32_t target, FacePicture &out) {
   const int64_t left = static_cast<int64_t>(target) - moment.timestamp;
   if (left <= -COUNTDOWN_END_S)
@@ -58,13 +71,15 @@ inline bool countdown_face(const Moment &moment, uint32_t target, FacePicture &o
     }
     return true;
   }
-  const uint32_t minutes = left / 60, hours = minutes / 60, days = hours / 24;
-  if (days >= 100) {
-    out.digits = number_digits(days, 1);
-    return true;
-  }
-  out.dots = {true, true};
-  out.digits = hours >= 100 ? digit_pairs(days, hours % 24, minutes % 60) : digit_pairs(hours, minutes % 60, left % 60);
+  show_duration(left, out);
+  return true;
+}
+
+/// Returns false without a start (0), and before it.
+inline bool count_up_face(const Moment &moment, uint32_t start, FacePicture &out) {
+  if (start == 0 || moment.timestamp < start)
+    return false;
+  show_duration(moment.timestamp - start, out);
   return true;
 }
 
@@ -79,8 +94,9 @@ inline FacePicture binary_face(const Moment &moment) {
   return out;
 }
 
-/// Returns false if there is nothing to show: for the normal time, and after the end of the countdown.
-inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target, FacePicture &out) {
+/// Returns false if there is nothing to show: for the normal time, after the end of the countdown, and before the start of
+/// the count up.
+inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target, uint32_t count_up_start, FacePicture &out) {
   const uint32_t second_of_day = moment.hour * 3600 + moment.minute * 60 + moment.second;
   out = {};
   switch (face) {
@@ -101,6 +117,8 @@ inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target,
     case Face::BINARY:
       out = binary_face(moment);
       return true;
+    case Face::COUNT_UP:
+      return count_up_face(moment, count_up_start, out);
     default:
       return false;
   }

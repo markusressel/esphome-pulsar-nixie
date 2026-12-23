@@ -79,6 +79,7 @@ class ClockDisplay {
   void set_extra_face(Face face) { this->extra_face_ = face; }
   /// Unix time
   void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
+  void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
   /// Without them the last two tubes and the dot before them stay dark
   void set_show_seconds(bool show) { this->show_seconds_ = show; }
   void set_dots_mode(DotsMode mode) { this->dots_mode_ = mode; }
@@ -345,7 +346,7 @@ class ClockDisplay {
       return false;
     Moment moment = this->moment_;
     moment.milliseconds = now - this->second_start_;
-    return get_face(face, moment, this->countdown_target_, out);
+    return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
   }
   /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
   bool get_shown_face_(uint32_t now, FacePicture &out) const {
@@ -581,6 +582,7 @@ class ClockDisplay {
   Face face_{Face::TIME};
   Face extra_face_{Face::TIME};
   uint32_t countdown_target_{0};
+  uint32_t count_up_start_{0};
   bool show_seconds_{true};
   DotsMode dots_mode_{DotsMode::EVERY_2_SECONDS};
   uint32_t dots_duration_{1000};

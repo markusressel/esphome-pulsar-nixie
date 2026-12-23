@@ -28,12 +28,12 @@ TEST(ParseValues, ReadsNames) {
   EXPECT_EQ(list.choices[0].value, Value::TEMPERATURE);
   EXPECT_EQ(list.choices[1].value, Value::FACE);
   EXPECT_EQ(list.choices[1].face, Face::BINARY);
-  EXPECT_TRUE(parse_values("date,date,date,date,date,date,date,date,date", list));
-  EXPECT_EQ(list.size, 9);
+  EXPECT_TRUE(parse_values("date,date,date,date,date,date,date,date,date,date", list));
+  EXPECT_EQ(list.size, 10);
 }
 
 TEST(ParseValues, RefusesTheRest) {
-  for (const char *invalid : {"", " ", "time", "Date", "date,", ",date", "date humidity", "date,x", "date,date,date,date,date,date,date,date,date,date"}) {
+  for (const char *invalid : {"", " ", "time", "Date", "date,", ",date", "date humidity", "date,x", "date,date,date,date,date,date,date,date,date,date,date"}) {
     ValueList list;
     EXPECT_FALSE(parse_values(invalid, list)) << invalid;
     EXPECT_EQ(list.size, 0) << invalid;
@@ -50,9 +50,10 @@ TEST(ShowValues, WorksForAllThatAreSwitchedOff) {
                         Case{"pressure", {_, _, 1, 0, 1, 3}, 0.0f}, Case{"humidity", {_, _, _, _, 3, 5}, 0.0f},
                         Case{"percent", {7, 5, 0, 0, 0, 0}, 1.0f}, Case{"seconds_left", {_, 2, 1, 6, 0, 0}, 0.0f},
                         Case{"unix_time", {0, 0, 0, 0, 0, 7}, 0.0f}, Case{"binary", {0, 1, 0, 0, 1, 0}, 1.0f},
-                        Case{"countdown", {0, 0, 0, 0, 0, 3}, 1.0f}}) {
+                        Case{"countdown", {0, 0, 0, 0, 0, 3}, 1.0f}, Case{"count_up", {0, 0, 0, 0, 0, 7}, 1.0f}}) {
     ClockDisplay display = clock_with_values();
     display.set_countdown_target(1798000010);
+    display.set_count_up_start(1798000000);
     ASSERT_TRUE(display.show_values(c.name, 5000, 0)) << c.name;
     EXPECT_EQ(display.get_picture(0).digits, c.digits) << c.name;
     EXPECT_EQ(display.get_dot_level(0, 0), c.dots) << c.name;
@@ -87,7 +88,7 @@ TEST(ShowValues, RefusesWhatTheClockCannotShow) {
   display.set_temperature(-3.0f);
   display.set_pressure(NAN);
   display.set_humidity(NAN);
-  for (const char *names : {"temperature", "pressure", "humidity", "countdown", "date,temperature", "x"}) {
+  for (const char *names : {"temperature", "pressure", "humidity", "countdown", "count_up", "date,temperature", "x"}) {
     EXPECT_FALSE(display.show_values(names, 1000, 0)) << names;
     EXPECT_EQ(display.get_picture(0).digits, TIME) << names;
   }

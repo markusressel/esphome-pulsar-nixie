@@ -12,6 +12,7 @@ the entities.
 - **Time Format**: with or without the seconds.
 - **Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md).
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
+- **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Restart**: restarts the clock.
 - **Status**: whether the clock is connected to Home Assistant.

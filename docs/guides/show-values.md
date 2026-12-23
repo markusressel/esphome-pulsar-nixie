@@ -14,9 +14,9 @@ data:
 |---|---|
 | `date` | The date |
 | `temperature`, `pressure`, `humidity` | The values of the sensor in the clock |
-| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary` | A clock face |
+| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary`, `count_up` | A clock face |
 
-- `values` takes up to nine names, separated by commas. They come one after the other.
+- `values` takes up to ten names, separated by commas. They come one after the other.
 - `seconds` is how long each of them stays, from 1 to 86400.
 - An empty `values` brings the time back at once.
 
@@ -34,7 +34,7 @@ These settings also choose the format. While they are "Off", the action uses DD.
 - The values come and go with the nixie effect.
 - The last action wins: values replace a [text](show-text.md), and a text replaces values. A running [timer](timer.md) goes on in the background.
 - Home Assistant shows an error, and nothing changes, if a name is wrong or the clock can't show one of the values, e.g. a temperature
-  below 0 or a countdown that is over.
+  below 0, a countdown that is over or a count up that hasn't started.
 - For anything else, e.g. the outdoor temperature, use [`show_text`](show-text.md).
 
 ## Example

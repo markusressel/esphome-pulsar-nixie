@@ -13,6 +13,7 @@ The clock can show more than the time:
 | Seconds left today | Counts down from 86400 | `21600` |
 | Unix time | The last six digits of the seconds since 1970 | |
 | Binary | Hours, minutes and seconds in binary, for 2 seconds each | `010010` for the hours |
+| Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
 
 A [timer](timer.md) and a [text](show-text.md) go first.
 
@@ -27,6 +28,15 @@ A [timer](timer.md) and a [text](show-text.md) go first.
 | More | Days, without dots |
 
 At the end zeros blink for a minute. After your own date the clock shows the time again.
+
+## Count up
+
+For everything you want to keep going, e.g. the days since your last cigarette. **Count Up Since** is the date and time it started. To start
+again, set it to now.
+
+It uses the same units as the countdown: hours, minutes and seconds in the first 100 hours, then days, hours and minutes, and from 100 days
+on only the days. A day is 24 hours, so a new one starts at the time of day you chose, an hour later or earlier after a change to or from
+summer time. While the date is in the future, the clock shows the time.
 
 ## Binary
 

@@ -9,15 +9,15 @@ using Dots = std::array<bool, DOT_COUNT>;
 constexpr Dots NO_DOTS{false, false}, BOTH_DOTS{true, true};
 constexpr uint32_t NOW = 1798000000, HOUR = 3600, DAY = 24 * HOUR;
 
-static FacePicture picture(Face face, const Moment &moment, uint32_t target = 0) {
+static FacePicture picture(Face face, const Moment &moment, uint32_t target = 0, uint32_t start = 0) {
   FacePicture out;
-  EXPECT_TRUE(get_face(face, moment, target, out));
+  EXPECT_TRUE(get_face(face, moment, target, start, out));
   return out;
 }
 
 TEST(Face, TimeIsNotOne) {
   FacePicture out;
-  EXPECT_FALSE(get_face(Face::TIME, {}, 0, out));
+  EXPECT_FALSE(get_face(Face::TIME, {}, 0, 0, out));
 }
 
 TEST(Face, CountdownHasAUnitForEveryLength) {
@@ -48,9 +48,32 @@ TEST(Face, CountdownBlinksForAMinuteAtTheEnd) {
     EXPECT_EQ(off.dots, NO_DOTS);
   }
   FacePicture out;
-  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW + 60}, NOW, out));
+  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW + 60}, NOW, 0, out));
   // no target
-  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW}, 0, out));
+  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW}, 0, 0, out));
+}
+
+TEST(Face, CountUpHasTheUnitsOfTheCountdown) {
+  struct Case {
+    uint32_t since;
+    Digits digits;
+    Dots dots;
+  };
+  for (const Case &c : {Case{0, all_tubes(0), BOTH_DOTS}, Case{8 * HOUR + 62, {0, 8, 0, 1, 0, 2}, BOTH_DOTS},
+                        Case{100 * HOUR - 1, {9, 9, 5, 9, 5, 9}, BOTH_DOTS}, Case{100 * HOUR, {0, 4, 0, 4, 0, 0}, BOTH_DOTS},
+                        Case{100 * DAY - 1, {9, 9, 2, 3, 5, 9}, BOTH_DOTS}, Case{100 * DAY, {_, _, _, 1, 0, 0}, NO_DOTS},
+                        Case{NOW - 1, {_, 2, 0, 8, 1, 0}, NO_DOTS}}) {
+    const FacePicture out = picture(Face::COUNT_UP, {12, 0, 0, 0, NOW}, 0, NOW - c.since);
+    EXPECT_EQ(out.digits, c.digits) << c.since;
+    EXPECT_EQ(out.dots, c.dots) << c.since;
+    EXPECT_TRUE(out.with_effect);
+  }
+}
+
+TEST(Face, CountUpNeedsAStartInThePast) {
+  FacePicture out;
+  EXPECT_FALSE(get_face(Face::COUNT_UP, {12, 0, 0, 0, NOW}, 0, NOW + 1, out));
+  EXPECT_FALSE(get_face(Face::COUNT_UP, {12, 0, 0, 0, NOW}, 0, 0, out));
 }
 
 TEST(Face, PercentOfTheDay) {
@@ -146,6 +169,16 @@ TEST(ShowFace, TheTimeComesBackAfterTheCountdown) {
   EXPECT_EQ(display.get_picture(2600).digits, all_tubes(BLANK));
   display.set_time(12, 1, 0, 3000, NOW + 60);
   EXPECT_EQ(display.get_picture(3000).digits, (Digits{1, 2, 0, 1, 0, 0}));
+}
+
+TEST(ShowFace, TheTimeIsShownUntilTheCountUpStarts) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::COUNT_UP);
+  display.set_count_up_start(NOW);
+  display.set_time(11, 59, 59, 1000, NOW - 1);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 1, 5, 9, 5, 9}));
+  display.set_time(12, 0, 1, 3000, NOW + 1);
+  EXPECT_EQ(display.get_picture(3000).digits, (Digits{0, 0, 0, 0, 0, 1}));
 }
 
 TEST(ShowFace, IsAlsoAValue) {

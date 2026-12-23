@@ -24,7 +24,7 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
 - **Brightness**: from 1 to 100 %, also for each tube and the dots, to even out differences.
 - **Animations** when the tubes switch on and off, and effects when the digits change. See [Animations and effects](guides/animations.md).
 - **A display for Home Assistant**: an action shows any number, e.g. a temperature. See [Show a text](guides/show-text.md) and [Show values on cue](guides/show-values.md).
-- **Clock faces**: a countdown to New Year, the percent of the day, Unix time, binary and more. See [Clock faces](guides/clock-faces.md).
+- **Clock faces**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more. See [Clock faces](guides/clock-faces.md).
 - **Timer** with an alarm, the **date**, and 12 or 24 hours. See [Timer](guides/timer.md).
 - **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them. See
   [Cathode protection](guides/cathode-protection.md).
