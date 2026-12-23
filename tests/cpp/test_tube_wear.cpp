@@ -83,3 +83,16 @@ TEST(TubeWear, ASingleTubeWithoutMultiplexingWearsSixTimesAsFast) {
   EXPECT_NEAR(wear.get_lit_hours(2), 6.0, 1e-9);
   EXPECT_EQ(wear.get_lit_hours(1), 0.0);
 }
+
+TEST(TubeWear, CountsBothDigitsOfACrossfade) {
+  TubeWear wear;
+  uint32_t now = 0;
+  Picture blend = picture(all_tubes(1), 700);
+  blend.old_digits = {2, 2, 2, 2, 2, BLANK};
+  blend.old_lit_us.fill(300);
+  show(wear, blend, 60, now);
+  EXPECT_NEAR(wear.get_lit_hours(0), 1.0, 1e-9);
+  EXPECT_NEAR(wear.get_lit_hours(5), 0.7, 1e-9);
+  EXPECT_EQ(wear.get_neglect_hours(0, 2), 0.0);
+  EXPECT_NEAR(wear.get_neglect_hours(5, 2), 0.7, 1e-9);
+}

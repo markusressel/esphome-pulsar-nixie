@@ -67,8 +67,36 @@ TEST(Effect, FlipInSequence) {
   EXPECT_EQ(play(Effect::FLIP_SEQUENCE, true).duration, 600);
 }
 
+TEST(Effect, FadeShowsTheOldDigitsAndThenTheNewOnes) {
+  const Pictures fade = play(Effect::FADE, false), crossfade = play(Effect::CROSSFADE, false);
+  EXPECT_EQ(fade.duration, 400);
+  EXPECT_EQ(fade.pictures, (std::vector<Digits>{FROM, TO}));
+  EXPECT_EQ(crossfade.duration, 400);
+  EXPECT_EQ(crossfade.pictures, (std::vector<Digits>{TO}));
+}
+
+TEST(Effect, FadeDarkensTheChangedOrAllTubes) {
+  using Levels = std::array<float, TUBE_COUNT>;
+  auto levels = [](bool every_tube, uint32_t elapsed) { return effect_fading(Effect::FADE, every_tube, FROM, TO, elapsed).levels; };
+  EXPECT_EQ(levels(false, 0), (Levels{1, 1, 1, 1, 1, 1}));
+  EXPECT_EQ(levels(false, 100), (Levels{1, 1, 1, 1, 0.5f, 0.5f}));
+  EXPECT_EQ(levels(false, 200), (Levels{1, 1, 1, 1, 0, 0}));
+  EXPECT_EQ(levels(true, 300), (Levels{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}));
+  EXPECT_EQ(levels(true, 400), (Levels{1, 1, 1, 1, 1, 1}));
+  EXPECT_FALSE(effect_fading(Effect::FADE, true, FROM, TO, 100).crossfade);
+}
+
+TEST(Effect, CrossfadeOnlyBlendsTheChangedDigits) {
+  const Fading fading = effect_fading(Effect::CROSSFADE, true, FROM, TO, 100);
+  EXPECT_TRUE(fading.crossfade);
+  EXPECT_EQ(fading.old_digits, FROM);
+  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.25f, 0.25f}));
+  EXPECT_FALSE(effect_fading(Effect::CROSSFADE, true, FROM, TO, 400).crossfade);
+  EXPECT_FALSE(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 100).crossfade);
+}
+
 TEST(Effect, DurationMatchesThePictures) {
-  for (int i = 0; i < 5; i++)
+  for (int i = 0; i < 7; i++)
     EXPECT_EQ(effect_duration(static_cast<Effect>(i)), play(static_cast<Effect>(i), true).duration) << i;
 }
 

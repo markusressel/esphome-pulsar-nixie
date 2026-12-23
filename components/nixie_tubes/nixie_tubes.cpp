@@ -65,6 +65,8 @@ void NixieTubes::loop() {
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
     this->digits_[i] = picture.digits[i];
     this->lit_us_[i] = picture.lit_us[i];
+    this->old_digits_[i] = picture.old_digits[i];
+    this->old_lit_us_[i] = picture.old_lit_us[i];
   }
   this->only_tube_ = picture.only_tube;
 
@@ -100,14 +102,17 @@ void NixieTubes::show_(uint16_t word) {
 // Runs in an interrupt: no logging, no blocking calls
 bool NixieTubes::on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param) {
   auto *tubes = static_cast<NixieTubes *>(param);
-  Digits digits;
-  LitTimes lit_us;
+  Digits digits, old_digits;
+  LitTimes lit_us, old_lit_us;
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
     digits[i] = tubes->digits_[i];
     lit_us[i] = tubes->lit_us_[i];
+    old_digits[i] = tubes->old_digits_[i];
+    old_lit_us[i] = tubes->old_lit_us_[i];
   }
   // stopped: dark at once, also in the middle of a slot
-  const Step step = tubes->stopped_ ? Step{0, SLOT_US} : tubes->multiplexer_.next(digits, lit_us, tubes->only_tube_);
+  const Step step = tubes->stopped_ ? Step{0, SLOT_US}
+                                    : tubes->multiplexer_.next(digits, lit_us, tubes->only_tube_, old_digits, old_lit_us);
   tubes->show_(step.word);
 
   // from now on, not from the last alarm: a late interrupt must not shorten the next step or put its alarm in the past

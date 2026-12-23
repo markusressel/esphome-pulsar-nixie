@@ -54,6 +54,8 @@ class NixieTubes : public Component, public ClockDisplay {
   // written by the main loop, read by the timer
   std::array<std::atomic<uint8_t>, TUBE_COUNT> digits_{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK};
   std::array<std::atomic<uint16_t>, TUBE_COUNT> lit_us_{};
+  std::array<std::atomic<uint8_t>, TUBE_COUNT> old_digits_{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK};
+  std::array<std::atomic<uint16_t>, TUBE_COUNT> old_lit_us_{};
   std::atomic<uint8_t> only_tube_{TUBE_COUNT};
   std::atomic<bool> stopped_{false};
   // only used by the timer

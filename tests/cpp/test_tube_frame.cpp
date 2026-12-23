@@ -91,18 +91,35 @@ TEST(Multiplexer, LightsASingleTubeWithoutAPause) {
   }
 }
 
+TEST(Multiplexer, ShowsTheOldAndThenTheNewDigit) {
+  Multiplexer multiplexer;
+  // the last ones are too short or too long: the main loop has changed only a part of the values
+  const LitTimes lit_us{300, 0, 600, 0, 950, 700}, old_us{500, 400, 400, 990, 40, 290};
+  const Digits old_digits{8, 8, 8, 8, 8, BLANK};
+  std::vector<uint16_t> words, durations;
+  for (int i = 0; i < 12; i++) {
+    const Step step = multiplexer.next(DIGITS, lit_us, TUBE_COUNT, old_digits, old_us);
+    words.push_back(step.word);
+    durations.push_back(step.duration_us);
+  }
+  EXPECT_EQ(words, (std::vector<uint16_t>{0x0500, WORDS[0], 0, 0x0900, 0, 0x1100, WORDS[2], 0x2100, WORDS[4], 0, 0, WORDS[5]}));
+  EXPECT_EQ(durations, (std::vector<uint16_t>{500, 300, 200, 400, 600, 400, 600, SLOT_US, 950, 50, 300, 700}));
+}
+
 TEST(Multiplexer, NeverLightsTwoTubesOrDigits) {
   std::mt19937 random(1);
   Registers registers;
   Multiplexer multiplexer;
   for (int i = 0; i < 100000; i++) {
-    Digits digits;
-    LitTimes lit_us;
+    Digits digits, old_digits;
+    LitTimes lit_us, old_us;
     for (int tube = 0; tube < TUBE_COUNT; tube++) {
       digits[tube] = random() % 256;
       lit_us[tube] = random() % 1200;
+      old_digits[tube] = random() % 256;
+      old_us[tube] = random() % 1200;
     }
-    const Step step = multiplexer.next(digits, lit_us, random() % 12);
+    const Step step = multiplexer.next(digits, lit_us, random() % 12, old_digits, old_us);
     const uint16_t output = registers.show(step.word);
     const int lit_digits = __builtin_popcount(output & 0x03FF), lit_tubes = __builtin_popcount(output >> 10);
     ASSERT_EQ(lit_digits, lit_tubes);
@@ -135,4 +152,29 @@ TEST(LitTime, ScalesASingleTube) {
   for (float scale : {0.1f, 0.0f, -1.0f, std::nanf("")})
     EXPECT_EQ(scaled_lit_time(600, scale), MIN_LIT_US);
   EXPECT_EQ(scaled_lit_time(SLOT_US, 0.99f), SLOT_US);
+}
+
+TEST(LitTime, Fades) {
+  EXPECT_EQ(fade_lit_time(SLOT_US, 1.0f), SLOT_US);
+  EXPECT_EQ(fade_lit_time(SLOT_US, 0.5f), 250);
+  EXPECT_EQ(fade_lit_time(SLOT_US, 0.1f), MIN_LIT_US);
+  EXPECT_EQ(fade_lit_time(SLOT_US, 0.05f), 0);
+  EXPECT_EQ(fade_lit_time(0, 1.0f), 0);
+}
+
+TEST(LitTime, IsSplitInACrossfadeWithoutShortPulses) {
+  // lit_time() is 0 or at least MIN_LIT_US
+  for (uint16_t lit_us : {0, 100, 150, 199, 200, 250, 550, 980, 1000}) {
+    uint16_t last = 0;
+    for (int i = 0; i <= 100; i++) {
+      const uint16_t part = crossfade_lit_time(lit_us, i / 100.0f), rest = lit_us - part;
+      ASSERT_LE(part, lit_us);
+      ASSERT_GE(part, last);
+      ASSERT_TRUE(part == 0 || part >= MIN_LIT_US) << part;
+      ASSERT_TRUE(rest == 0 || rest >= MIN_LIT_US) << rest;
+      last = part;
+    }
+    EXPECT_EQ(crossfade_lit_time(lit_us, 0.0f), 0);
+    EXPECT_EQ(last, lit_us);
+  }
 }

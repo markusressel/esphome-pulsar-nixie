@@ -51,7 +51,7 @@ All tubes are lit, and one after the other runs through 0-9.
 
 ### One by one, flipping
 
-Like "One by one", and each tube runs through 0-9 when it appears.
+Like "One by one", and each tube runs through 0-9 when it appears. The default for both.
 
 ![Animation "One by one, flipping"](../images/animation-one-by-one-flipping.svg)
 
@@ -64,10 +64,17 @@ Like "From the center", and each pair runs through 0-9 when it appears. As a sle
 ## While the clock runs
 
 - **Digit Effect** plays every time the time changes, on the digits that change. "Flip all" runs through 0-9 on all of them at once,
-  "Flip in sequence" on one after the other.
+  "Flip in sequence" (the default) on one after the other.
 - **Nixie Effect** plays on the whole display, as often as **Show Every** says. It can also shift the digits out to the left or right.
 
-Both have the timings of the original firmware.
+Both can also fade, for 0.4 seconds:
+
+- **Fade**: the old digit fades out, then the new one fades in.
+- **Crossfade**: the old digit blends into the new one, and the tube keeps its brightness.
+
+With a very dark display the fades turn into a short step, because a tube can't get darker than its lowest brightness.
+
+The flips and shifts have the timings of the original firmware.
 
 ## Date, temperature, pressure and humidity
 

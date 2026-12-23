@@ -5,7 +5,7 @@
 
 #include "tube_frame.h"
 
-// What the tubes show over time, with the timings of the original firmware. No hardware access, so that it can be
+// What the tubes show over time, with the timings of the original firmware, except for the fades. No hardware access, so that it can be
 // tested on the PC. Addresses of the original functions: docs/hardware/in-16x6-v1.0/original-firmware.md.
 namespace esphome::nixie_tubes {
 
@@ -21,11 +21,21 @@ constexpr Digits number_digits(uint32_t value, uint8_t min_digits) {
   return out;
 }
 
-enum class Effect : uint8_t { NONE, SHIFT_LEFT, SHIFT_RIGHT, FLIP_ALL, FLIP_SEQUENCE };
+enum class Effect : uint8_t {
+  NONE,
+  SHIFT_LEFT,
+  SHIFT_RIGHT,
+  FLIP_ALL,
+  FLIP_SEQUENCE,
+  // At the end, so that the selected option survives an update.
+  FADE,       // the old digit fades out, then the new one fades in
+  CROSSFADE,  // the old digit blends into the new one
+};
 
 constexpr uint32_t SHIFT_STEP_MS = 100;
 constexpr uint32_t FLIP_ALL_STEP_MS = 50;
 constexpr uint32_t FLIP_SEQUENCE_STEP_MS = 10;
+constexpr uint32_t FADE_MS = 400;
 
 /// How long an effect takes on all tubes
 constexpr uint32_t effect_duration(Effect effect) {
@@ -37,6 +47,9 @@ constexpr uint32_t effect_duration(Effect effect) {
       return 10 * FLIP_ALL_STEP_MS;
     case Effect::FLIP_SEQUENCE:
       return TUBE_COUNT * 10 * FLIP_SEQUENCE_STEP_MS;
+    case Effect::FADE:
+    case Effect::CROSSFADE:
+      return FADE_MS;
     default:
       return 0;
   }
@@ -90,11 +103,44 @@ inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, con
         break;
       return false;
     }
+    case Effect::FADE:
+    case Effect::CROSSFADE:
+      // the brightness comes from effect_fading()
+      if (elapsed >= FADE_MS)
+        break;
+      out = effect == Effect::FADE && elapsed < FADE_MS / 2 ? from : to;
+      return false;
     case Effect::NONE:
       break;
   }
   out = to;
   return true;
+}
+
+/// The brightness of the digits during an effect. Without a fade all of them are at 1.
+struct Fading {
+  std::array<float, TUBE_COUNT> levels{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+  /// The old digits get what is missing to 1. Otherwise the tubes are darker.
+  bool crossfade{false};
+  Digits old_digits{all_tubes(BLANK)};
+};
+
+inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
+  Fading out;
+  if ((effect != Effect::FADE && effect != Effect::CROSSFADE) || elapsed >= FADE_MS)
+    return out;
+  out.crossfade = effect == Effect::CROSSFADE;
+  out.old_digits = from;
+  const float progress = static_cast<float>(elapsed) / FADE_MS;
+  for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+    if (out.crossfade) {
+      if (from[i] != to[i])
+        out.levels[i] = progress;
+    } else if (every_tube || from[i] != to[i]) {
+      out.levels[i] = progress < 0.5f ? 1.0f - 2.0f * progress : 2.0f * progress - 1.0f;
+    }
+  }
+  return out;
 }
 
 /// Goes from one picture to the next with an effect.
@@ -115,6 +161,10 @@ class Animation {
     if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, now - this->start_, out))
       this->effect_ = Effect::NONE;
     return out;
+  }
+  /// The brightness of the digits of update()
+  Fading get_fading(uint32_t now) const {
+    return effect_fading(this->effect_, this->every_tube_, this->from_, this->to_, now - this->start_);
   }
   bool is_running() const { return this->effect_ != Effect::NONE; }
 

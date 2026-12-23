@@ -30,6 +30,8 @@ class TubeWear {
     for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
       if (picture.digits[tube] <= 9)
         this->pending_[tube][picture.digits[tube]] += static_cast<uint64_t>(elapsed) * lit_part_(picture, tube);
+      if (picture.old_digits[tube] <= 9)
+        this->pending_[tube][picture.old_digits[tube]] += static_cast<uint64_t>(elapsed) * picture.old_lit_us[tube];
     }
     this->pending_ms_ += elapsed;
     if (this->pending_ms_ < 60000)

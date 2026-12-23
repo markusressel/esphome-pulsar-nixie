@@ -383,3 +383,66 @@ TEST(HourBeep, OncePerHour) {
   EXPECT_FALSE(beep.due(12, 1));
   EXPECT_TRUE(beep.due(13, 0));
 }
+
+TEST(ClockDisplay, FadesTheChangedDigitOutAndIn) {
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_time(12, 0, 1, 0);
+  display.get_picture(0);
+  display.set_digit_effect(Effect::FADE);
+  display.set_time(12, 0, 2, 1000);
+  auto expect = [&display](uint32_t now, uint8_t digit, uint16_t lit_us) {
+    const Picture picture = display.get_picture(now);
+    EXPECT_EQ(picture.digits, (Digits{1, 2, 0, 0, 0, digit})) << now;
+    EXPECT_EQ(picture.lit_us, (LitTimes{SLOT_US, SLOT_US, SLOT_US, SLOT_US, SLOT_US, lit_us})) << now;
+    EXPECT_EQ(picture.old_lit_us, all_lit(0)) << now;
+  };
+  expect(1000, 1, SLOT_US);
+  expect(1100, 1, 250);
+  expect(1200, 2, 0);
+  expect(1300, 2, 250);
+  EXPECT_TRUE(display.is_animating());
+  expect(1400, 2, SLOT_US);
+  EXPECT_FALSE(display.is_animating());
+}
+
+TEST(ClockDisplay, CrossfadesWithTheSameBrightness) {
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_tube_scale(5, 0.8f);
+  display.set_time(12, 0, 1, 0);
+  display.get_picture(0);
+  display.set_digit_effect(Effect::CROSSFADE);
+  display.set_time(12, 0, 2, 1000);
+  for (uint32_t now = 1000; now <= 1400; now += 10) {
+    const Picture picture = display.get_picture(now);
+    EXPECT_EQ(picture.digits, (Digits{1, 2, 0, 0, 0, 2}));
+    EXPECT_EQ(picture.old_lit_us[0], 0);
+    EXPECT_EQ(picture.lit_us[5] + picture.old_lit_us[5], 800);
+    if (now == 1200) {
+      EXPECT_EQ(picture.old_digits[5], 1);
+      EXPECT_EQ(picture.lit_us[5], 400);
+    }
+  }
+  EXPECT_EQ(display.get_picture(1400).lit_us[5], 800);
+}
+
+TEST(ClockDisplay, OtherPicturesDontFade) {
+  for (int i = 0; i < 2; i++) {
+    ClockDisplay display = awake_display();
+    display.set_brightness(1.0f);
+    display.set_time(12, 0, 1, 0);
+    display.get_picture(0);
+    display.set_digit_effect(Effect::CROSSFADE);
+    display.set_time(12, 0, 2, 1000);
+    if (i == 0) {
+      display.set_calibrating(true);
+    } else {
+      display.set_sleep_fade(false);
+      display.set_awake(false, 1000);
+    }
+    const Picture picture = display.get_picture(1100);
+    EXPECT_EQ(picture.lit_us, all_lit(SLOT_US)) << i;
+    EXPECT_EQ(picture.old_lit_us, all_lit(0)) << i;
+  }
+}

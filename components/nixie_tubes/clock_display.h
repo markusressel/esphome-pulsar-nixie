@@ -23,6 +23,9 @@ struct Picture {
   LitTimes lit_us;
   /// The only lit tube, or TUBE_COUNT for the normal multiplexing
   uint8_t only_tube;
+  /// While one digit blends into the next: the old digits, and their lit time in addition to that of the new ones
+  Digits old_digits{all_tubes(BLANK)};
+  LitTimes old_lit_us{};
 };
 
 class ClockDisplay {
@@ -211,7 +214,8 @@ class ClockDisplay {
     if (this->timer_active_ && this->value_ == Value::NONE)
       this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
-    if (this->is_blinked_off_(now))
+    const bool blinked_off = this->is_blinked_off_(now);
+    if (blinked_off)
       picture.digits = all_tubes(BLANK);
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
@@ -224,8 +228,18 @@ class ClockDisplay {
     this->switching_ = this->get_switch_time_left_(now) > 0.0f;
     picture.digits = this->get_switch_frame_(picture.digits, now);
     const uint16_t lit_us = this->get_lit_time_(now);
-    for (uint8_t i = 0; i < TUBE_COUNT; i++)
-      picture.lit_us[i] = scaled_lit_time(lit_us, this->tube_scales_[i]);
+    // these pictures replace the digits of the effect
+    const Fading fading = blinked_off || this->calibrating_ || this->switching_ ? Fading{} : this->animation_.get_fading(now);
+    picture.old_digits = fading.old_digits;
+    for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+      const uint16_t tube_us = scaled_lit_time(lit_us, this->tube_scales_[i]);
+      if (fading.crossfade) {
+        picture.lit_us[i] = crossfade_lit_time(tube_us, fading.levels[i]);
+        picture.old_lit_us[i] = tube_us - picture.lit_us[i];
+      } else {
+        picture.lit_us[i] = fade_lit_time(tube_us, fading.levels[i]);
+      }
+    }
     return picture;
   }
   /// The PWM level of a pair of dots (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the

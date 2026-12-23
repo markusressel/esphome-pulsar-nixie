@@ -382,21 +382,21 @@ select:
     device_id: effects_device
     icon: mdi:numeric
     entity_category: config
-    options: ["None", Flip all, Flip in sequence]
+    options: ["None", Flip all, Flip in sequence, Fade, Crossfade]
     initial_option: Flip in sequence
     restore_value: true
     optimistic: true
     on_value:
       - lambda: |-
           using nixie_tubes::Effect;
-          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE};
+          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE};
           id(tubes).set_digit_effect(EFFECTS[i]);
   - platform: template
     name: Nixie Effect
     device_id: effects_device
     icon: mdi:animation-play
     entity_category: config
-    options: ["None", Shift left, Shift right, Flip all, Flip in sequence]
+    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade]
     initial_option: "None"
     restore_value: true
     optimistic: true
@@ -468,7 +468,7 @@ select:
     icon: mdi:weather-sunset-up
     entity_category: config
     options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping"]
-    initial_option: Roll
+    initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
     on_value:
@@ -479,7 +479,7 @@ select:
     icon: mdi:weather-sunset-down
     entity_category: config
     options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping"]
-    initial_option: Roll
+    initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
     on_value:
