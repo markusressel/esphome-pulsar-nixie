@@ -36,7 +36,7 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
 | | [ha-pulsar-nixie][ha-pulsar-nixie] | esphome-pulsar-nixie (this one) |
 |---|---|---|
 | Firmware of the clock | The original one stays | **Replaced** |
-| Integration | A custom one, from HACS. It asks the clock every 30 s. | **None to install**: ESPHome is part of Home Assistant. Changes arrive at once. |
+| Integration | A custom one, from the Home Assistant Marketplace. It asks the clock every 30 s. | **None to install**: ESPHome is part of Home Assistant. Changes arrive at once. |
 | Installation | The clock stays closed | USB cable, tubes have to come out once |
 
 They don't work together: ha-pulsar-nixie needs the original firmware.
