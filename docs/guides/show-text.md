@@ -11,16 +11,16 @@ data:
 
 ## The message
 
-Up to six digits, aligned to the right. A space is a dark tube. `:` or `.` lights a pair of dots, which the clock only has before the
+Up to six digits, aligned to the right. A space is a dark tube. `:` or `.` lights a dot, which the clock only has before the
 last two and before the last four digits. An empty message brings the time back.
 
 | Message | Tubes |
 |---|---|
 | `"42"` | The last two |
 | `"42    "` | The first two (four spaces) |
-| `"7:30"` | The last three, with dots |
-| `"12.34.56"` | All, with both pairs of dots |
-| `"1.5"` | Not possible, there are no dots before the last digit |
+| `"7:30"` | The last three, with a dot |
+| `"12.34.56"` | All, with both dots |
+| `"1.5"` | Not possible, there is no dot before the last digit |
 
 Always use quotes: without them, YAML turns `12:34` into another number. Home Assistant shows an error if the clock can't display
 the message.

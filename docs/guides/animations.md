@@ -5,12 +5,16 @@ All settings are on the device "NixiePixel Effects" in Home Assistant.
 ## Switching on and off
 
 **Wake Animation** plays when "Tubes" is switched on, **Sleep Animation** when it is switched off. Each sleep animation is the wake
-animation backwards. The dots appear together with the tubes next to them.
+animation backwards.
 
-**Wake Fade** and **Sleep Fade** fade the brightness meanwhile, with every animation. Without a fade and an animation the tubes
-switch at once.
+Two kinds of fades can be switched on and off, and combined:
 
-The pictures are drawn by the code of the firmware, in real time and without a fade. They show the wake animation, the time, and
+- **Wake Fade** and **Sleep Fade** fade the brightness of the whole display meanwhile, with every animation. Without them and
+  without an animation the tubes switch at once.
+- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. "Count up", "Flip in sequence" and
+  "None" don't change with them, because all tubes are lit from the start.
+
+The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
 the sleep animation.
 
 ### Roll
@@ -21,13 +25,13 @@ The tubes start from the left, roll through the digits and settle in the same or
 
 ### One by one
 
-The tubes appear from the left.
+The tubes and dots appear from the left.
 
 ![Animation "One by one"](../images/animation-one-by-one.svg)
 
 ### From the center
 
-The tubes appear in pairs from the center. As a sleep animation it is called "To the center".
+The tubes appear in pairs from the center, with the dots as a step of their own. As a sleep animation it is called "To the center".
 
 ![Animation "From the center"](../images/animation-center.svg)
 
@@ -74,7 +78,13 @@ Both can also fade, for 0.4 seconds:
 
 With a very dark display the fades turn into a short step, because a tube can't get darker than its lowest brightness.
 
-The flips and shifts have the timings of the original firmware.
+At 100 % speed, the flips and shifts have the timings of the original firmware.
+
+## Speed
+
+- **Animation Speed**, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. **Wake Fade** keeps its own length.
+- **Effect Speed**, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
+  and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
 
 ## Date, temperature, pressure and humidity
 

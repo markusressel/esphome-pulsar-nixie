@@ -107,6 +107,19 @@ TEST(NumberDigits, AreOnTheRight) {
   EXPECT_EQ(number_digits(1234567, 2), (Digits{2, 3, 4, 5, 6, 7}));
 }
 
+TEST(Speed, ConvertsTimes) {
+  Speed speed;
+  EXPECT_EQ(speed.to_normal(1234), 1234);
+  EXPECT_EQ(speed.to_normal(UINT32_MAX), UINT32_MAX);
+  speed.set_percent(200);
+  EXPECT_EQ(speed.to_normal(300), 600);
+  EXPECT_EQ(speed.to_real(600), 300);
+  // no overflow, no division by zero
+  EXPECT_EQ(speed.to_normal(UINT32_MAX), UINT32_MAX);
+  speed.set_percent(0);
+  EXPECT_EQ(speed.to_real(1), 100);
+}
+
 TEST(Animation, StartsDark) { EXPECT_EQ(Animation().update(0), all_tubes(BLANK)); }
 
 TEST(Animation, OnlyANewTargetStartsAnEffect) {
@@ -143,16 +156,20 @@ TEST(SwitchAnimation, Roll) {
 
 TEST(SwitchAnimation, OneByOne) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ONE_BY_ONE, FROM, elapsed); };
-  EXPECT_EQ(frame(149), all_tubes(BLANK));
-  EXPECT_EQ(frame(150), (Digits{1, _, _, _, _, _}));
-  EXPECT_EQ(frame(899), (Digits{1, 2, 3, 4, 5, _}));
+  EXPECT_EQ(frame(0), (Digits{1, _, _, _, _, _}));
+  // the dot has its own step
+  EXPECT_EQ(frame(449), (Digits{1, 2, _, _, _, _}));
+  EXPECT_EQ(frame(450), (Digits{1, 2, 3, _, _, _}));
+  EXPECT_EQ(frame(1049), (Digits{1, 2, 3, 4, 5, _}));
+  EXPECT_EQ(frame(1050), FROM);
 }
 
 TEST(SwitchAnimation, Center) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::CENTER, FROM, elapsed); };
-  EXPECT_EQ(frame(299), all_tubes(BLANK));
-  EXPECT_EQ(frame(300), (Digits{_, _, 3, 4, _, _}));
+  EXPECT_EQ(frame(0), (Digits{_, _, 3, 4, _, _}));
+  EXPECT_EQ(frame(599), (Digits{_, _, 3, 4, _, _}));
   EXPECT_EQ(frame(600), (Digits{_, 2, 3, 4, 5, _}));
+  EXPECT_EQ(frame(900), FROM);
 }
 
 TEST(SwitchAnimation, Count) {
@@ -164,9 +181,9 @@ TEST(SwitchAnimation, Count) {
 
 TEST(SwitchAnimation, Slide) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::SLIDE, FROM, elapsed); };
-  EXPECT_EQ(frame(0), all_tubes(BLANK));
-  EXPECT_EQ(frame(150), (Digits{_, _, _, _, _, 1}));
-  EXPECT_EQ(frame(899), (Digits{_, 1, 2, 3, 4, 5}));
+  EXPECT_EQ(frame(0), (Digits{_, _, _, _, _, 1}));
+  EXPECT_EQ(frame(749), (Digits{_, 1, 2, 3, 4, 5}));
+  EXPECT_EQ(frame(750), FROM);
 }
 
 TEST(SwitchAnimation, FlipSequence) {
@@ -181,14 +198,37 @@ TEST(SwitchAnimation, OneByOneFlip) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ONE_BY_ONE_FLIP, FROM, elapsed); };
   EXPECT_EQ(frame(0), (Digits{0, _, _, _, _, _}));
   EXPECT_EQ(frame(170), (Digits{1, 7, _, _, _, _}));
-  EXPECT_EQ(frame(599), (Digits{1, 2, 3, 4, 5, 9}));
+  EXPECT_EQ(frame(250), (Digits{1, 2, _, _, _, _}));
+  EXPECT_EQ(frame(799), (Digits{1, 2, 3, 4, 5, 9}));
 }
 
 TEST(SwitchAnimation, CenterFlip) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::CENTER_FLIP, FROM, elapsed); };
   EXPECT_EQ(frame(0), (Digits{_, _, 0, 0, _, _}));
-  EXPECT_EQ(frame(170), (Digits{_, 7, 3, 4, 7, _}));
-  EXPECT_EQ(frame(299), (Digits{9, 2, 3, 4, 5, 9}));
+  EXPECT_EQ(frame(170), (Digits{_, _, 3, 4, _, _}));
+  EXPECT_EQ(frame(270), (Digits{_, 7, 3, 4, 7, _}));
+  EXPECT_EQ(frame(399), (Digits{9, 2, 3, 4, 5, 9}));
+}
+
+TEST(SwitchAnimation, EverythingHasAppearedAtTheEnd) {
+  for (int i = 0; i < 9; i++) {
+    const auto animation = static_cast<SwitchAnimation>(i);
+    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
+      EXPECT_LE(tube_start(animation, tube) + appear_duration(animation), switch_duration(animation)) << i;
+    for (uint32_t dot = 0; dot < DOT_COUNT; dot++)
+      EXPECT_LE(dot_start(animation, dot) + appear_duration(animation), switch_duration(animation)) << i;
+  }
+}
+
+TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
+  auto level = [](uint32_t elapsed, bool fade) { return appear_level(SwitchAnimation::CENTER, 600, elapsed, fade); };
+  for (bool fade : {false, true})
+    EXPECT_EQ(level(599, fade), 0.0f);
+  EXPECT_EQ(level(600, false), 1.0f);
+  EXPECT_EQ(level(600, true), 0.0f);
+  EXPECT_EQ(level(750, true), 0.5f);
+  EXPECT_EQ(level(900, true), 1.0f);
+  EXPECT_EQ(appear_level(SwitchAnimation::COUNT, 0, 0, true), 1.0f);
 }
 
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {

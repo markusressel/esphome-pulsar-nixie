@@ -27,12 +27,12 @@ TEST(Timer, CountsDownEndsOnceAndGivesTheTimeBack) {
   ASSERT_TRUE(display.start_timer(3661, 1000));
   EXPECT_TRUE(display.is_timer_active());
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 1, 0, 1, 0, 1}));
-  EXPECT_EQ(display.get_dots_level(0, 1000), 0.0f);
+  EXPECT_EQ(display.get_dot_level(0, 1000), 0.0f);
   // the time goes on in the background
   display.set_time(12, 34, 57, 1500);
   EXPECT_EQ(display.get_picture(1999).digits, (Digits{0, 1, 0, 1, 0, 1}));
   EXPECT_EQ(display.get_picture(2000).digits, (Digits{0, 1, 0, 1, 0, 0}));
-  EXPECT_EQ(display.get_dots_level(0, 2000), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 2000), 1.0f);
 
   const uint32_t end = 1000 + 3661000;
   EXPECT_FALSE(display.update_timer(end - 1));
@@ -55,9 +55,9 @@ TEST(Timer, BlinksAtTheEnd) {
   EXPECT_EQ(display.get_picture(600).digits, (Digits{0, 0, 0, 0, 0, 1}));
   EXPECT_TRUE(display.update_timer(1000));
   EXPECT_EQ(display.get_picture(1000).digits, ZEROS);
-  EXPECT_EQ(display.get_dots_level(0, 1499), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 1499), 1.0f);
   EXPECT_EQ(display.get_picture(1500).digits, all_tubes(BLANK));
-  EXPECT_EQ(display.get_dots_level(0, 1500), 0.0f);
+  EXPECT_EQ(display.get_dot_level(0, 1500), 0.0f);
   EXPECT_EQ(display.get_picture(2000).digits, ZEROS);
   // a text doesn't blink
   display.show_text("42", 1000, 2500);
@@ -179,10 +179,10 @@ TEST(Date, ComesBeforeTheOtherValuesWithSteadyDots) {
   display.set_time(12, 35, 0, 1000);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 4, 1, 2, 2, 6}));
   display.set_time(12, 35, 1, 2000);
-  EXPECT_EQ(display.get_dots_level(0, 2000), 1.0f);
-  EXPECT_EQ(display.get_dots_level(1, 2000), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 2000), 1.0f);
+  EXPECT_EQ(display.get_dot_level(1, 2000), 1.0f);
   EXPECT_EQ(display.get_picture(3000).digits, (Digits{_, _, _, _, 5, 0}));
-  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
+  EXPECT_EQ(display.get_dot_level(0, 3000), 0.0f);
   EXPECT_EQ(display.get_picture(5000).digits, (Digits{1, 2, 3, 5, 0, 1}));
 
   display.set_date_format(DateFormat::MONTH_FIRST);
@@ -221,7 +221,7 @@ TEST(Temperature, IsShownInTheMiddleBeforeThePressure) {
     display.set_pressure(1013.0f);
     display.set_time(12, 35, 0, 1000);
     EXPECT_EQ(display.get_picture(1000).digits, c.digits) << c.celsius;
-    EXPECT_EQ(display.get_dots_level(0, 1000), 0.0f);
+    EXPECT_EQ(display.get_dot_level(0, 1000), 0.0f);
     if (c.digits != PRESSURE) {
       EXPECT_EQ(display.get_picture(3000).digits, PRESSURE);
     }

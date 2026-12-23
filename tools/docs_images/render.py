@@ -11,6 +11,7 @@ COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
 NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping"]
 DARK = 15
+DOT = '<use href="#dot"/>'
 # the digits as thin wires, 30 x 56
 DIGITS = [
     "M15 2C5 2 3 14 3 28S5 54 15 54 27 42 27 28 25 2 15 2Z",
@@ -31,7 +32,7 @@ DEFS = f"""<defs>
 {"".join(f'<g id="d{i}"><ellipse cx="15" cy="28" rx="30" ry="44" fill="url(#halo)"/><path d="{path}" stroke="#ff5a14" stroke-width="5" opacity=".55"/><path d="{path}" stroke="#ffc078" stroke-width="2.2"/></g>' for i, path in enumerate(DIGITS))}
 <g id="tube"><path d="M0 24C0 8 9 0 23 0S46 8 46 24V96H0Z" fill="#0a0b0d"/><g transform="translate(8 28)" stroke="#8a5a3c" stroke-width=".7" opacity=".45"><path d="{DIGITS[8]}"/><path d="{DIGITS[3]}"/><path d="{DIGITS[4]}"/></g></g>
 <g id="front"><path d="M0 24C0 8 9 0 23 0S46 8 46 24V96H0Z" fill="url(#glass)" stroke="#59616e" stroke-width="1.2"/><path d="M-2 95H48V104H-2Z" fill="#2b2f37" stroke="#3b414d"/></g>
-<g id="dots"><circle cx="0" cy="-10" r="8" fill="url(#halo)"/><circle cx="0" cy="10" r="8" fill="url(#halo)"/><circle cx="0" cy="-10" r="2.6" fill="#ffb060"/><circle cx="0" cy="10" r="2.6" fill="#ffb060"/></g>
+<g id="dot"><circle r="8" fill="url(#halo)"/><circle r="2.6" fill="#ffb060"/></g>
 </defs>"""
 
 
@@ -50,22 +51,42 @@ def shown(timeline: list[tuple[int, bool]], total: int, element: str) -> str:
     return element.format(animate)
 
 
-def clock(title: str, frames: list[tuple[int, list[int]]]) -> str:
+def faded(frames: list[tuple[int, float]], total: int, dark: int, element: str) -> str:
+    """An element with a brightness from 0 to 1 that wakes up, falls asleep backwards and stays dark at the end"""
+    asleep = total - dark
+    points = frames + [(asleep - at, level) for at, level in reversed(frames)] + [(asleep, 0), (total, 0)]
+    # only the corners. Two points at the same time are a jump.
+    corners = [points[0]]
+    for point, following in zip(points[1:], points[2:]):
+        (t0, v0), (t1, v1), (t2, v2) = corners[-1], point, following
+        if abs((v1 - v0) * (t2 - t0) - (v2 - v0) * (t1 - t0)) > 0.002 * (t2 - t0) or (t1 == t2 and v1 != v2):
+            corners.append(point)
+    corners.append(points[-1])
+    times = ";".join(number(at / total) for at, _ in corners)
+    values = ";".join(number(level) for _, level in corners)
+    return f'<g>{element}<animate attributeName="opacity" dur="{total}ms" repeatCount="indefinite" keyTimes="{times}" values="{values}"/></g>'
+
+
+def clock(title: str, frames: list[tuple[int, list[int], list[float]]]) -> str:
     """Wakes up, shows the time, and falls asleep backwards. Without animations in the viewer it shows the time."""
     awake, dark = 2200, 700
     duration = frames[-1][0]
     total = duration + awake + duration + dark
-    timeline = frames + [(duration + awake + duration - at, digits) for at, digits in reversed(frames[:-1])]
+    timeline = [(at, digits) for at, digits, _ in frames]
+    timeline += [(duration + awake + duration - at, digits) for at, digits in reversed(timeline[:-1])]
     timeline.append((total - dark, [DARK] * 6))
     out = []
+
+    def fade(position: int, element: str) -> str:
+        return faded([(at, levels[position]) for at, _, levels in frames], total, dark, element)
+
     xs = [22, 76, 152, 206, 282, 336]
     for tube, x in enumerate(xs):
         digits = "".join(shown([(at, d[tube] == digit) for at, d in timeline], total,
                                f'<g opacity="{int(digit == tube + 1)}"><use href="#d{digit}"/>{{}}</g>') for digit in range(10))
-        out.append(f'<g transform="translate({x} 18)"><use href="#tube"/><g transform="translate(8 28)">{digits}</g><use href="#front"/></g>')
-    for pair, x in enumerate((137, 267)):
-        lit = [(at, d[pair * 2 + 1] != DARK and d[pair * 2 + 2] != DARK) for at, d in timeline]
-        out.append(f'<g transform="translate({x} 76)">{shown(lit, total, "<g><use href=" + chr(34) + "#dots" + chr(34) + "/>{}</g>")}</g>')
+        out.append(f'<g transform="translate({x} 18)"><use href="#tube"/><g transform="translate(8 28)">{fade(tube, digits)}</g><use href="#front"/></g>')
+    for dot, x in enumerate((137, 267)):
+        out.append(f'<g transform="translate({x} 98)">{fade(len(xs) + dot, DOT)}</g>')
     return svg(404, 142, title, f'<rect width="404" height="142" rx="16" fill="url(#panel)"/>{"".join(out)}')
 
 
@@ -80,7 +101,7 @@ def icon(animated: bool) -> str:
     return svg(256, 256, "esphome-pulsar-nixie",
                '<rect x="8" y="8" width="240" height="240" rx="44" fill="url(#panel)" stroke="#30343c" stroke-width="4"/>'
                f'<g transform="translate(82 28) scale(1.95)"><use href="#tube"/><g transform="translate(8 28)">{digits}</g><use href="#front"/></g>'
-               '<g transform="translate(46 140) scale(1.95)"><use href="#dots"/></g><g transform="translate(210 140) scale(1.95)"><use href="#dots"/></g>')
+               '<g transform="translate(46 184) scale(1.95)"><use href="#dot"/></g><g transform="translate(210 184) scale(1.95)"><use href="#dot"/></g>')
 
 
 def svg(width: int, height: int, title: str, body: str) -> str:
@@ -97,7 +118,7 @@ def main() -> None:
     rows = [list(map(int, line.split())) for line in lines]
     for animation, group in groupby(rows, key=lambda row: row[0]):
         name = NAMES[animation - 1]
-        (out / f"animation-{name}.svg").write_text(clock(f"Animation: {name}", [(row[1], row[2:]) for row in group]))
+        (out / f"animation-{name}.svg").write_text(clock(f"Animation: {name}", [(row[1], row[2:8], [level / 1000 for level in row[8:]]) for row in group]))
     (out / "icon.svg").write_text(icon(animated=False))
     (out / "icon-animated.svg").write_text(icon(animated=True))
 

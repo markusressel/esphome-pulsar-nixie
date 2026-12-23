@@ -50,11 +50,11 @@ TEST(ShowText, ReplacesTheTimeForItsDuration) {
   display.set_time(12, 34, 57, 1000);
   EXPECT_EQ(display.get_picture(5999).digits, (Digits{_, _, _, 7, 3, 0}));
   // steady, also in seconds without dots
-  EXPECT_EQ(display.get_dots_level(0, 5999), 0.0f);
-  EXPECT_EQ(display.get_dots_level(1, 5999), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 5999), 0.0f);
+  EXPECT_EQ(display.get_dot_level(1, 5999), 1.0f);
   display.set_time(12, 35, 2, 5999);
   EXPECT_EQ(display.get_picture(6000).digits, (Digits{1, 2, 3, 5, 0, 2}));
-  EXPECT_EQ(display.get_dots_level(0, 6000), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 6000), 1.0f);
 }
 
 TEST(ShowText, StaysWithoutADurationUntilAnEmptyText) {
@@ -101,7 +101,7 @@ TEST(ShowText, StaysDarkWhileTheTubesAreOff) {
   ClockDisplay display;
   EXPECT_TRUE(display.show_text("12:34:56", 0, 0));
   EXPECT_FALSE(display.is_lit(0));
-  EXPECT_EQ(display.get_dots_level(0, 0), 0.0f);
+  EXPECT_EQ(display.get_dot_level(0, 0), 0.0f);
 }
 
 TEST(Choice, IsOneDigitOrAll) {

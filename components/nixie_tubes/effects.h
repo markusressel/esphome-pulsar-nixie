@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -143,6 +144,21 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
   return out;
 }
 
+/// How fast effects and animations run, in percent of the normal speed. The functions for the pictures always get the normal time.
+class Speed {
+ public:
+  void set_percent(uint16_t percent) { this->percent_ = std::max<uint16_t>(percent, 1); }
+  /// From the real time to the normal one
+  uint32_t to_normal(uint32_t real_ms) const {
+    return std::min<uint64_t>(static_cast<uint64_t>(real_ms) * this->percent_ / 100, UINT32_MAX);
+  }
+  /// How long something really takes
+  uint32_t to_real(uint32_t normal_ms) const { return normal_ms * 100 / this->percent_; }
+
+ protected:
+  uint16_t percent_{100};
+};
+
 /// Goes from one picture to the next with an effect.
 class Animation {
  public:
@@ -158,44 +174,63 @@ class Animation {
   }
   Digits update(uint32_t now) {
     Digits out;
-    if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, now - this->start_, out))
+    if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_), out))
       this->effect_ = Effect::NONE;
     return out;
   }
   /// The brightness of the digits of update()
   Fading get_fading(uint32_t now) const {
-    return effect_fading(this->effect_, this->every_tube_, this->from_, this->to_, now - this->start_);
+    return effect_fading(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_));
   }
+  void set_speed(uint16_t percent) { this->speed_.set_percent(percent); }
+  /// How long an effect takes on all tubes at this speed
+  uint32_t get_duration(Effect effect) const { return this->speed_.to_real(effect_duration(effect)); }
   bool is_running() const { return this->effect_ != Effect::NONE; }
 
  protected:
   Digits from_{all_tubes(BLANK)};
   Digits to_{all_tubes(BLANK)};
+  Speed speed_;
   Effect effect_{Effect::NONE};
   bool every_tube_{false};
   uint32_t start_{0};
 };
 
-/// How the tubes wake up. Falling asleep is the same backwards. The brightness can fade in addition to it.
+/// How the tubes wake up. Falling asleep is the same backwards. The brightness can fade in addition to it, the one of the
+/// whole display and the one of each digit and dot when it appears.
 enum class SwitchAnimation : uint8_t {
   NONE,        // the digits stay
   ROLL,        // the tubes start from the left, roll through the digits and settle in the same order
-  ONE_BY_ONE,  // the tubes appear from the left
-  CENTER,      // the tubes appear in pairs from the center
+  ONE_BY_ONE,  // the tubes and dots appear from the left
+  CENTER,      // the tubes and dots appear in pairs from the center
   COUNT,       // every tube counts from 0 to its digit
   SLIDE,       // the digits come in from the right
   // The same flip as Effect::FLIP_SEQUENCE. At the end, so that the selected option survives an update.
   FLIP_SEQUENCE,    // all tubes are lit, and one after the other flips from the left
-  ONE_BY_ONE_FLIP,  // the tubes appear from the left, each one flips when it appears
-  CENTER_FLIP,      // the tubes appear in pairs from the center, each pair flips when it appears
+  ONE_BY_ONE_FLIP,  // like ONE_BY_ONE, each tube flips when it appears
+  CENTER_FLIP,      // like CENTER, each pair of tubes flips when it appears
 };
 
+/// One dot between tubes 2 and 3, and one between tubes 4 and 5
+constexpr uint8_t DOT_COUNT = 2;
 /// How long one tube flips through 0-9
 constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
 
-/// How far a tube is from the center: 0-2
-constexpr uint32_t center_distance(uint32_t tube) {
-  return tube < TUBE_COUNT / 2 ? TUBE_COUNT / 2 - 1 - tube : tube - TUBE_COUNT / 2;
+/// How long a digit or dot takes to appear. 0 if all of them are there from the start.
+constexpr uint32_t appear_duration(SwitchAnimation animation) {
+  switch (animation) {
+    case SwitchAnimation::ROLL:
+    case SwitchAnimation::ONE_BY_ONE:
+    case SwitchAnimation::SLIDE:
+      return 150;
+    case SwitchAnimation::CENTER:
+      return 300;
+    case SwitchAnimation::ONE_BY_ONE_FLIP:
+    case SwitchAnimation::CENTER_FLIP:
+      return FLIP_TUBE_MS;
+    default:
+      return 0;
+  }
 }
 
 /// For NONE it is the length of the fade.
@@ -204,19 +239,66 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
     case SwitchAnimation::ROLL:
       return 1500;
     case SwitchAnimation::ONE_BY_ONE:
-      return TUBE_COUNT * 150;
-    case SwitchAnimation::CENTER:
-      return TUBE_COUNT / 2 * 300;
-    case SwitchAnimation::SLIDE:
-      return TUBE_COUNT * 150;
-    case SwitchAnimation::FLIP_SEQUENCE:
     case SwitchAnimation::ONE_BY_ONE_FLIP:
-      return TUBE_COUNT * FLIP_TUBE_MS;
+      return (TUBE_COUNT + DOT_COUNT) * appear_duration(animation);
+    case SwitchAnimation::CENTER:
     case SwitchAnimation::CENTER_FLIP:
-      return TUBE_COUNT / 2 * FLIP_TUBE_MS;
+      return (TUBE_COUNT + DOT_COUNT) / 2 * appear_duration(animation);
+    case SwitchAnimation::SLIDE:
+      return TUBE_COUNT * appear_duration(animation);
+    case SwitchAnimation::FLIP_SEQUENCE:
+      return TUBE_COUNT * FLIP_TUBE_MS;
     default:
       return 1000;
   }
+}
+
+/// When a tube starts to appear, in ms after the start
+constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube) {
+  switch (animation) {
+    case SwitchAnimation::ROLL:
+      return tube * 100;
+    case SwitchAnimation::SLIDE:
+      return (TUBE_COUNT - 1 - tube) * appear_duration(animation);
+    case SwitchAnimation::ONE_BY_ONE:
+    case SwitchAnimation::ONE_BY_ONE_FLIP:
+      // there is a dot after every second tube
+      return (tube + tube / 2) * appear_duration(animation);
+    case SwitchAnimation::CENTER:
+    case SwitchAnimation::CENTER_FLIP: {
+      const uint32_t distance = tube < TUBE_COUNT / 2 ? TUBE_COUNT / 2 - 1 - tube : tube - TUBE_COUNT / 2;
+      // the dots come after the first pair
+      return (distance == 0 ? 0 : distance + 1) * appear_duration(animation);
+    }
+    default:
+      return 0;
+  }
+}
+
+/// The same for a dot
+constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot) {
+  switch (animation) {
+    case SwitchAnimation::ONE_BY_ONE:
+    case SwitchAnimation::ONE_BY_ONE_FLIP:
+      return (2 + 3 * dot) * appear_duration(animation);
+    case SwitchAnimation::CENTER:
+    case SwitchAnimation::CENTER_FLIP:
+      return appear_duration(animation);
+    case SwitchAnimation::SLIDE:
+      // with the tube on its left
+      return tube_start(animation, 2 * dot + 1);
+    default:
+      // with the tube on its right
+      return tube_start(animation, 2 * dot + 2);
+  }
+}
+
+/// The brightness of a digit or dot that starts to appear at `start`, from 0 to 1. Without a fade it is there at once.
+constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t elapsed, bool fade) {
+  if (elapsed < start)
+    return 0.0f;
+  const uint32_t duration = appear_duration(animation);
+  return fade && elapsed - start < duration ? static_cast<float>(elapsed - start) / duration : 1.0f;
 }
 
 /// The picture `elapsed` ms after the tubes started to wake up. From switch_duration() on it is `digits`.
@@ -228,41 +310,29 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
     // nothing to animate on a dark tube
     if (digits[i] > 9)
       continue;
+    const uint32_t start = tube_start(animation, i);
+    if (elapsed < start) {
+      out[i] = BLANK;
+      continue;
+    }
     switch (animation) {
       case SwitchAnimation::ROLL:
-        if (elapsed < i * 100) {
-          out[i] = BLANK;
-        } else if (elapsed < 750 + i * 150) {
+        if (elapsed < 750 + i * 150)
           out[i] = (elapsed / 50 + i * 3) % 10;
-        }
-        break;
-      case SwitchAnimation::ONE_BY_ONE:
-        if (elapsed < (i + 1) * 150)
-          out[i] = BLANK;
-        break;
-      case SwitchAnimation::CENTER:
-        if (elapsed < (center_distance(i) + 1) * 300)
-          out[i] = BLANK;
         break;
       case SwitchAnimation::COUNT:
         if (elapsed / 100 < digits[i])
           out[i] = elapsed / 100;
         break;
-      case SwitchAnimation::SLIDE: {
-        const uint32_t missing = TUBE_COUNT - elapsed / 150;
-        out[i] = i < missing ? BLANK : digits[i - missing];
+      case SwitchAnimation::SLIDE:
+        out[i] = digits[(elapsed - start) / appear_duration(animation)];
         break;
-      }
       case SwitchAnimation::FLIP_SEQUENCE:
       case SwitchAnimation::ONE_BY_ONE_FLIP:
       case SwitchAnimation::CENTER_FLIP: {
-        const uint32_t turn = animation == SwitchAnimation::CENTER_FLIP ? center_distance(i) : i;
-        const uint32_t flipping = elapsed / FLIP_TUBE_MS;
-        if (turn == flipping) {
-          out[i] = elapsed / FLIP_SEQUENCE_STEP_MS % 10;
-        } else if (turn > flipping && animation != SwitchAnimation::FLIP_SEQUENCE) {
-          out[i] = BLANK;
-        }
+        const uint32_t flip_start = animation == SwitchAnimation::FLIP_SEQUENCE ? i * FLIP_TUBE_MS : start;
+        if (elapsed >= flip_start && elapsed - flip_start < FLIP_TUBE_MS)
+          out[i] = (elapsed - flip_start) / FLIP_SEQUENCE_STEP_MS;
         break;
       }
       default:

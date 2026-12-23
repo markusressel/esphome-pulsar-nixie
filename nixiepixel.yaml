@@ -256,6 +256,29 @@ switch:
       - lambda: id(tubes).set_sleep_fade(true);
     turn_off_action:
       - lambda: id(tubes).set_sleep_fade(false);
+  # Each digit and dot when it appears or disappears in the animation
+  - platform: template
+    name: Wake Digit Fade
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_wake_digit_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_wake_digit_fade(false);
+  - platform: template
+    name: Sleep Digit Fade
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_sleep_digit_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_sleep_digit_fade(false);
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Cathode Protection
@@ -345,6 +368,36 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_timer_end(x * 1000);
+  # 100 % are the timings of the original firmware, or of effects.h for what it doesn't have
+  - platform: template
+    name: Animation Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_switch_speed(x);
+  # Not slower than 50 %: most digit effects have to end within a second
+  - platform: template
+    name: Effect Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 50
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_effect_speed(x);
   - platform: template
     name: Dots Brightness
     device_id: brightness_device
@@ -582,8 +635,8 @@ interval:
             if (id(timer_alarm).state)
               id(timer_beeps).execute();
           }
-          id(dots_1).set_level(id(tubes).get_dots_level(0, millis()));
-          id(dots_2).set_level(id(tubes).get_dots_level(1, millis()));
+          id(dots_1).set_level(id(tubes).get_dot_level(0, millis()));
+          id(dots_2).set_level(id(tubes).get_dot_level(1, millis()));
 
 light:
   - platform: monochromatic

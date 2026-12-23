@@ -1,4 +1,5 @@
-// Prints what the tubes show in each wake animation, for render.py: "<animation> <ms> <6 digits, 15 is dark>"
+// Prints what the tubes show in each wake animation, for render.py: "<animation> <ms> <6 digits, 15 is dark> <level of each
+// tube and dot, in 1/1000>"
 #include <cstdio>
 
 #include "effects.h"
@@ -12,6 +13,10 @@ int main() {
       std::printf("%d %u", i, static_cast<unsigned>(t));
       for (const uint8_t digit : switch_frame(animation, {1, 2, 3, 4, 5, 6}, t))
         std::printf(" %d", digit <= 9 ? digit : 15);
+      for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
+        std::printf(" %.0f", 1000 * appear_level(animation, tube_start(animation, tube), t, true));
+      for (uint32_t dot = 0; dot < DOT_COUNT; dot++)
+        std::printf(" %.0f", 1000 * appear_level(animation, dot_start(animation, dot), t, true));
       std::printf("\n");
     }
   }

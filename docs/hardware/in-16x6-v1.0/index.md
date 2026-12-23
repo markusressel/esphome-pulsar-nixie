@@ -34,7 +34,7 @@
 | 3 | 12 LEDs (WS2812) |
 | 4, 8 | I2C: SCL, SDA |
 | 5, 6 | Kept low like in the original firmware, purpose unknown |
-| 7, 10 | The two pairs of dots (PWM) |
+| 7, 10 | The two dots, one after the second and one after the fourth tube (PWM) |
 | 20 | Buzzer (PWM, 3 kHz), must be low when silent |
 
 They come from the disassembly of the original firmware, see [The original firmware](original-firmware.md).

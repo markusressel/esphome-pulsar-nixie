@@ -156,6 +156,12 @@ class ClockDisplay {
   /// Whether the brightness fades meanwhile, or the tubes have their full brightness from the start or until the end
   void set_wake_fade(bool fade) { this->wake_fade_ = fade; }
   void set_sleep_fade(bool fade) { this->sleep_fade_ = fade; }
+  /// Whether each digit and dot fades when it appears or disappears in the animation
+  void set_wake_digit_fade(bool fade) { this->wake_digit_fade_ = fade; }
+  void set_sleep_digit_fade(bool fade) { this->sleep_digit_fade_ = fade; }
+  /// In percent of the normal speed: the wake-up and sleep animations, and the effects while the clock runs
+  void set_switch_speed(uint16_t percent) { this->switch_speed_.set_percent(percent); }
+  void set_effect_speed(uint16_t percent) { this->animation_.set_speed(percent); }
   /// Makes a tube darker than the others, from 0 to 1. Evens out differences between the tubes.
   void set_tube_scale(uint8_t tube, float scale) {
     if (tube < TUBE_COUNT)
@@ -229,7 +235,11 @@ class ClockDisplay {
     picture.digits = this->get_switch_frame_(picture.digits, now);
     const uint16_t lit_us = this->get_lit_time_(now);
     // these pictures replace the digits of the effect
-    const Fading fading = blinked_off || this->calibrating_ || this->switching_ ? Fading{} : this->animation_.get_fading(now);
+    Fading fading = blinked_off || this->calibrating_ || this->switching_ ? Fading{} : this->animation_.get_fading(now);
+    if (this->switching_) {
+      for (uint8_t i = 0; i < TUBE_COUNT; i++)
+        fading.levels[i] = this->get_appear_level_(tube_start(this->get_switch_animation_(), i), now);
+    }
     picture.old_digits = fading.old_digits;
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
       const uint16_t tube_us = scaled_lit_time(lit_us, this->tube_scales_[i]);
@@ -242,18 +252,16 @@ class ClockDisplay {
     }
     return picture;
   }
-  /// The PWM level of a pair of dots (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
-  /// seconds, are off while a value is shown, and steady in a date and a text. In the wake-up and sleep animations they are lit together with the tubes
-  /// next to them.
-  float get_dots_level(uint8_t pair, uint32_t now) const {
+  /// The PWM level of a dot (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
+  /// seconds, are off while a value is shown, and steady in a date and a text. They take part in the wake-up and sleep animations.
+  float get_dot_level(uint8_t dot, uint32_t now) const {
     if (this->is_protecting())
       return 0.0f;
-    if (!this->calibrating_ && !this->is_dots_pair_on_(pair, now))
+    if (!this->calibrating_ && !this->is_dot_on_(dot, now))
       return 0.0f;
-    const Digits frame = this->get_switch_frame_(all_tubes(CALIBRATION_DIGIT), now);
-    if (frame[pair * 2 + 1] == BLANK || frame[pair * 2 + 2] == BLANK)
-      return 0.0f;
-    return this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
+    const float level = this->get_appear_level_(dot_start(this->get_switch_animation_(), dot), now);
+    // squared like the fade of the tubes
+    return level * level * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
@@ -267,7 +275,7 @@ class ClockDisplay {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
-    return this->value_ != Value::NONE && elapsed >= effect_duration(this->display_effect_) + VALUE_MS;
+    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + VALUE_MS;
   }
   /// The time, or the timer while it is active
   void show_time_again_(uint32_t now) {
@@ -288,9 +296,9 @@ class ClockDisplay {
     const uint32_t seconds = this->get_timer_seconds_(now);
     return digit_pairs(seconds / 3600, seconds / 60 % 60, seconds % 60);
   }
-  bool is_dots_pair_on_(uint8_t pair, uint32_t now) const {
+  bool is_dot_on_(uint8_t dot, uint32_t now) const {
     if (this->value_ == Value::TEXT)
-      return this->text_dots_[pair];
+      return this->text_dots_[dot];
     if (this->value_ != Value::NONE)
       return this->value_ == Value::DATE;
     if (this->timer_active_)
@@ -339,20 +347,30 @@ class ClockDisplay {
     // without an animation and a fade there is nothing to wait for
     if (animation == SwitchAnimation::NONE && !(this->awake_ ? this->wake_fade_ : this->sleep_fade_))
       return 0;
-    return switch_duration(animation);
+    return this->switch_speed_.to_real(switch_duration(animation));
   }
   /// The part of the running wake-up or sleep animation that is still to come, from 1 to 0
   float get_switch_time_left_(uint32_t now) const {
     const uint32_t duration = this->get_switch_duration_(), elapsed = now - this->switch_start_;
     return this->switching_ && elapsed < duration ? static_cast<float>(duration - elapsed) / duration : 0.0f;
   }
+  /// The time in the running wake-up animation, at normal speed. Falling asleep goes back to 0.
+  uint32_t get_switch_position_(uint32_t now) const {
+    const uint32_t elapsed = this->switch_speed_.to_normal(now - this->switch_start_);
+    return this->awake_ ? elapsed : switch_duration(this->get_switch_animation_()) - elapsed;
+  }
   /// The digits as the running wake-up or sleep animation shows them
   Digits get_switch_frame_(const Digits &digits, uint32_t now) const {
     if (this->get_switch_time_left_(now) <= 0.0f)
       return digits;
-    const uint32_t elapsed = now - this->switch_start_;
-    return switch_frame(this->get_switch_animation_(), digits,
-                        this->awake_ ? elapsed : this->get_switch_duration_() - elapsed);
+    return switch_frame(this->get_switch_animation_(), digits, this->get_switch_position_(now));
+  }
+  /// The brightness of a digit or dot in the running animation, from 0 to 1. `start` is when it appears in it.
+  float get_appear_level_(uint32_t start, uint32_t now) const {
+    if (this->get_switch_time_left_(now) <= 0.0f)
+      return 1.0f;
+    return appear_level(this->get_switch_animation_(), start, this->get_switch_position_(now),
+                        this->awake_ ? this->wake_digit_fade_ : this->sleep_digit_fade_);
   }
   /// The brightness of the tubes, which fades while they fall asleep. (The light fades it while they wake up.)
   uint16_t get_lit_time_(uint32_t now) const {
@@ -385,7 +403,7 @@ class ClockDisplay {
   Value value_{Value::NONE};
   uint32_t value_start_{0};
   uint32_t text_duration_{0};
-  std::array<bool, 2> text_dots_{};
+  std::array<bool, DOT_COUNT> text_dots_{};
   bool twelve_hours_{false};
   bool timer_active_{false};
   /// It shows zeros. Then the start is the time when it ran out.
@@ -417,6 +435,9 @@ class ClockDisplay {
   bool awake_{false};
   bool wake_fade_{true};
   bool sleep_fade_{true};
+  Speed switch_speed_;
+  bool wake_digit_fade_{false};
+  bool sleep_digit_fade_{false};
   /// Until the light has reached the target
   bool skip_fade_{false};
   SwitchAnimation wake_animation_{SwitchAnimation::ROLL};
