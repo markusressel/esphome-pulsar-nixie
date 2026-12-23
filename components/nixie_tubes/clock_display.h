@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "effects.h"
+#include "text.h"
 
 // Decides what the clock shows. No hardware access: NixieTubes only passes the result on to the timer.
 namespace esphome::nixie_tubes {
@@ -39,9 +40,33 @@ class ClockDisplay {
   /// The time is not known
   void clear(uint32_t now) {
     this->time_ = all_tubes(BLANK);
+    this->dots_on_ = false;
+    // a text doesn't need the time
+    if (this->value_ == Value::TEXT)
+      return;
     this->value_ = Value::NONE;
     this->animation_.show(this->time_, Effect::NONE, false, now);
-    this->dots_on_ = false;
+  }
+
+  /// Shows a text (see parse_text()) instead of the time and the values, for the duration or with 0 until the next text.
+  /// An empty text brings the time back. Returns false and changes nothing if the clock can't show it.
+  bool show_text(std::string_view text, uint32_t duration_ms, uint32_t now) {
+    Text parsed;
+    if (!parse_text(text, parsed))
+      return false;
+    if (text.empty()) {
+      if (this->value_ == Value::TEXT)
+        this->show_time_again_(now);
+      return true;
+    }
+    // a new text only changes the digits that differ
+    const bool update = this->value_ == Value::TEXT;
+    this->value_ = Value::TEXT;
+    this->value_start_ = now;
+    this->text_duration_ = duration_ms;
+    this->text_dots_ = parsed.dots;
+    this->animation_.show(parsed.digits, update ? this->digit_effect_ : this->display_effect_, !update, now);
+    return true;
   }
 
   /// From 0 (off) to 1. While the light fades, `target` is where it goes to.
@@ -108,11 +133,8 @@ class ClockDisplay {
   bool is_protecting() const { return this->protection_.is_active(); }
 
   Picture get_picture(uint32_t now) {
-    if (this->value_ != Value::NONE && now - this->value_start_ >= effect_duration(this->display_effect_) + VALUE_MS &&
-        !this->show_value_after_(this->value_, now)) {
-      this->value_ = Value::NONE;
-      this->animation_.show(this->time_, this->display_effect_, true, now);
-    }
+    if (this->is_value_over_(now) && !this->show_value_after_(this->value_, now))
+      this->show_time_again_(now);
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
@@ -130,13 +152,12 @@ class ClockDisplay {
     return picture;
   }
   /// The PWM level of a pair of dots (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
-  /// seconds, and are off while a value is shown. In the wake-up and sleep animations they are lit together with the tubes
+  /// seconds, are off while a value is shown, and steady in a text. In the wake-up and sleep animations they are lit together with the tubes
   /// next to them.
   float get_dots_level(uint8_t pair, uint32_t now) const {
     if (this->is_protecting())
       return 0.0f;
-    const bool on = this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
-    if (!this->calibrating_ && !(on && this->value_ == Value::NONE))
+    if (!this->calibrating_ && !this->is_dots_pair_on_(pair, now))
       return 0.0f;
     const Digits frame = this->get_switch_frame_(all_tubes(CALIBRATION_DIGIT), now);
     if (frame[pair * 2 + 1] == BLANK || frame[pair * 2 + 2] == BLANK)
@@ -149,7 +170,25 @@ class ClockDisplay {
 
  protected:
   /// In the order in which they are shown
-  enum class Value : uint8_t { NONE, PRESSURE, HUMIDITY };
+  enum class Value : uint8_t { NONE, PRESSURE, HUMIDITY, TEXT };
+
+  bool is_value_over_(uint32_t now) const {
+    const uint32_t elapsed = now - this->value_start_;
+    if (this->value_ == Value::TEXT)
+      return this->text_duration_ > 0 && elapsed >= this->text_duration_;
+    return this->value_ != Value::NONE && elapsed >= effect_duration(this->display_effect_) + VALUE_MS;
+  }
+  void show_time_again_(uint32_t now) {
+    this->value_ = Value::NONE;
+    this->animation_.show(this->time_, this->display_effect_, true, now);
+  }
+  bool is_dots_pair_on_(uint8_t pair, uint32_t now) const {
+    if (this->value_ == Value::TEXT)
+      return this->text_dots_[pair];
+    if (this->value_ != Value::NONE)
+      return false;
+    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
+  }
 
   /// Shows the next value that is switched on and known. Returns false if there is none.
   bool show_value_after_(Value last, uint32_t now) {
@@ -216,6 +255,8 @@ class ClockDisplay {
   Digits time_{all_tubes(BLANK)};
   Value value_{Value::NONE};
   uint32_t value_start_{0};
+  uint32_t text_duration_{0};
+  std::array<bool, 2> text_dots_{};
   PressureUnit pressure_unit_{PressureUnit::OFF};
   float pressure_{NAN};
   bool show_humidity_{false};

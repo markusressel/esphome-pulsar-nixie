@@ -37,10 +37,30 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
   steady dots), and make the brighter ones darker until all look the same. Below about 25 % of "Tubes", the shortest possible
   pulse limits the effect.
 
+## Showing a text
+
+The action `esphome.nixiepixel_show_text` uses the clock as a display:
+
+```yaml
+action: esphome.nixiepixel_show_text
+data:
+  message: "21.50"
+  seconds: 10
+```
+
+- `message`: up to six digits, aligned to the right. A space is a dark tube, so `"42    "` is on the left. `:` or `.` lights a
+  pair of dots. The clock only has them before the last two and before the last four digits. Always use quotes: without them,
+  YAML turns `12:34` into another number.
+- `seconds`: how long, up to 86400 (a day). `0` keeps it until the next text or a restart. An empty text brings the time back.
+- Home Assistant shows an error if the clock can't display the text.
+- It appears with the nixie effect. A new text while one is shown uses the digit effect, on the digits that change.
+- "Tubes" has to be on. The pressure and the humidity wait meanwhile, the cathode protection goes first.
+- The same text for many hours wears the tubes unevenly, see [docs/tube-wear.md](docs/tube-wear.md).
+
 ## Tests
 
 `just test` runs the C++ tests (GoogleTest, also with sanitizers) and those of the scripts (pytest). It needs `cmake`, `ninja`,
-`gtest` and `uv`, and fails under 100 % line and branch coverage of `effects.h`, `clock_display.h`, `tube_frame.h`, `tube_wear.h` and
+`gtest` and `uv`, and fails under 100 % line and branch coverage of `effects.h`, `clock_display.h`, `text.h`, `tube_frame.h`, `tube_wear.h` and
 `disassemble.py`. All decisions about what the clock shows belong into these headers. `nixie_tubes.cpp` and `nixiepixel.yaml` only
 connect them to the hardware and Home Assistant.
 

@@ -38,6 +38,28 @@ api:
   reboot_timeout: 1h
   encryption:
     key: !secret api_encryption_key
+  actions:
+    # Uses the clock as a display, see README.md
+    - action: show_text
+      variables:
+        # "text" is a reserved name in ESPHome
+        message: string
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return seconds >= 0 && seconds <= 86400 &&
+                       id(tubes).show_text(std::string_view(message.c_str(), message.size()), seconds * 1000, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: >-
+                    Not possible: use up to 6 digits or spaces, ':' or '.' only before the last 2 or the last 4 of them,
+                    and 0 to 86400 seconds
 
 ota:
   - platform: esphome

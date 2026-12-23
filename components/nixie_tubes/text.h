@@ -1,0 +1,47 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <string_view>
+
+#include "tube_frame.h"
+
+// A text from Home Assistant. No hardware access, so that it can be tested on the PC.
+namespace esphome::nixie_tubes {
+
+struct Text {
+  Digits digits{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK};
+  /// The pairs of dots between tubes 2 and 3, and between tubes 4 and 5
+  std::array<bool, 2> dots{};
+};
+
+/// Reads digits, spaces (a dark tube) and ':' or '.' (a pair of dots), aligned to the right. Returns false if the clock
+/// can't show it: another character, more than six digits, or dots where the clock has none.
+inline bool parse_text(std::string_view text, Text &out) {
+  Text result;
+  uint8_t tube = TUBE_COUNT;  // the last one that is used, from the right
+  for (auto it = text.rbegin(); it != text.rend(); ++it) {
+    const char c = *it;
+    if (c == ':' || c == '.') {
+      if (tube != 2 && tube != 4)
+        return false;
+      bool &dots = result.dots[tube / 2 - 1];
+      if (dots)
+        return false;
+      dots = true;
+      continue;
+    }
+    if (tube == 0)
+      return false;
+    tube--;
+    if (c >= '0' && c <= '9') {
+      result.digits[tube] = c - '0';
+    } else if (c != ' ') {
+      return false;
+    }
+  }
+  out = result;
+  return true;
+}
+
+}  // namespace esphome::nixie_tubes
