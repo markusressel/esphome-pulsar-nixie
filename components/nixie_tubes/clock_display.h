@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "effects.h"
+#include "faces.h"
 #include "text.h"
 
 // Decides what the clock shows. No hardware access: NixieTubes only passes the result on to the timer.
@@ -13,12 +14,6 @@ enum class TemperatureUnit : uint8_t { OFF, CELSIUS, FAHRENHEIT };
 /// When the dots light up, for the duration of set_dots_duration()
 enum class DotsMode : uint8_t { EVERY_2_SECONDS, EVERY_SECOND, STEADY, OFF };
 enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
-
-/// Three numbers with two digits each
-constexpr Digits digit_pairs(uint8_t left, uint8_t middle, uint8_t right) {
-  return {static_cast<uint8_t>(left / 10),   static_cast<uint8_t>(left % 10),  static_cast<uint8_t>(middle / 10),
-          static_cast<uint8_t>(middle % 10), static_cast<uint8_t>(right / 10), static_cast<uint8_t>(right % 10)};
-}
 
 struct Picture {
   Digits digits;
@@ -32,7 +27,9 @@ struct Picture {
 
 class ClockDisplay {
  public:
-  void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now) {
+  /// Local time with 24 hours. Some faces need the Unix time too.
+  void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now, uint32_t timestamp = 0) {
+    this->moment_ = {hour, minute, second, 0, timestamp};
     if (this->twelve_hours_)
       hour = hour % 12 == 0 ? 12 : hour % 12;
     Digits digits = digit_pairs(hour, minute, second);
@@ -53,6 +50,13 @@ class ClockDisplay {
     if (due && this->show_value_after_(Value::NONE, now))
       return;
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
+    // get_picture() updates the other faces
+    FacePicture face;
+    if (this->get_face_(this->face_, now, face)) {
+      if (!whole_display)
+        return;
+      digits = face.digits;
+    }
     this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now,
                           whole_display);
   }
@@ -68,6 +72,12 @@ class ClockDisplay {
     this->animation_.show(this->time_, Effect::NONE, false, now);
   }
 
+  /// What the clock shows instead of the time
+  void set_face(Face face) { this->face_ = face; }
+  /// A face among the values, for 6 s. TIME means none.
+  void set_extra_face(Face face) { this->extra_face_ = face; }
+  /// Unix time
+  void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
   /// Without them the last two tubes and the dot before them stay dark
   void set_show_seconds(bool show) { this->show_seconds_ = show; }
   void set_dots_mode(DotsMode mode) { this->dots_mode_ = mode; }
@@ -233,6 +243,10 @@ class ClockDisplay {
       this->show_time_again_(now);
     if (this->timer_active_ && this->value_ == Value::NONE)
       this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
+    FacePicture face;
+    // a face doesn't interrupt an effect: some change faster than it ends
+    if (!this->animation_.is_running() && this->get_shown_face_(now, face))
+      this->animation_.show(face.digits, face.with_effect ? this->digit_effect_ : Effect::NONE, false, now);
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     const bool blinked_off = this->is_blinked_off_(now);
     if (blinked_off)
@@ -283,18 +297,36 @@ class ClockDisplay {
 
  protected:
   /// In the order in which they are shown
-  enum class Value : uint8_t { NONE, DATE, TEMPERATURE, PRESSURE, HUMIDITY, TEXT };
+  enum class Value : uint8_t { NONE, DATE, TEMPERATURE, PRESSURE, HUMIDITY, FACE, TEXT };
 
   bool is_value_over_(uint32_t now) const {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
-    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + VALUE_MS;
+    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + (this->value_ == Value::FACE ? FACE_MS : VALUE_MS);
   }
-  /// The time, or the timer while it is active
+  /// The time or the face instead of it, or the timer while it is active
   void show_time_again_(uint32_t now) {
     this->value_ = Value::NONE;
-    this->animation_.show(this->timer_active_ ? this->get_timer_digits_(now) : this->time_, this->display_effect_, true, now);
+    FacePicture face;
+    this->animation_.show(this->timer_active_                          ? this->get_timer_digits_(now)
+                          : this->get_face_(this->face_, now, face) ? face.digits
+                                                                       : this->time_,
+                          this->display_effect_, true, now);
+  }
+  /// Returns false if there is nothing to show, also while the time is not known
+  bool get_face_(Face face, uint32_t now, FacePicture &out) const {
+    if (this->second_ == UNKNOWN)
+      return false;
+    Moment moment = this->moment_;
+    moment.milliseconds = now - this->second_start_;
+    return get_face(face, moment, this->countdown_target_, out);
+  }
+  /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
+  bool get_shown_face_(uint32_t now, FacePicture &out) const {
+    if (this->value_ == Value::FACE)
+      return this->get_face_(this->extra_face_, now, out);
+    return this->value_ == Value::NONE && !this->timer_active_ && this->get_face_(this->face_, now, out);
   }
   /// Rounded up: it starts with the whole duration, and ends when it reaches 0
   uint32_t get_timer_seconds_(uint32_t now) const {
@@ -313,6 +345,9 @@ class ClockDisplay {
   bool is_dot_on_(uint8_t dot, uint32_t now) const {
     if (this->value_ == Value::TEXT)
       return this->text_dots_[dot];
+    FacePicture face;
+    if (this->get_shown_face_(now, face))
+      return face.dots[dot];
     if (this->value_ != Value::NONE)
       return this->value_ == Value::DATE;
     if (this->timer_active_)
@@ -341,6 +376,7 @@ class ClockDisplay {
   /// Shows the next value that is switched on and known. Returns false if there is none.
   bool show_value_after_(Value last, uint32_t now) {
     Digits digits;
+    FacePicture face;
     const long temperature = this->get_temperature_();
     if (last < Value::DATE && this->date_format_ != DateFormat::OFF && this->day_ > 0) {
       const bool day_first = this->date_format_ == DateFormat::DAY_FIRST;
@@ -360,6 +396,9 @@ class ClockDisplay {
     } else if (last < Value::HUMIDITY && this->show_humidity_ && !std::isnan(this->humidity_)) {
       digits = number_digits(std::lround(this->humidity_), 2);
       this->value_ = Value::HUMIDITY;
+    } else if (last < Value::FACE && this->get_face_(this->extra_face_, now, face)) {
+      digits = face.digits;
+      this->value_ = Value::FACE;
     } else {
       return false;
     }
@@ -416,6 +455,8 @@ class ClockDisplay {
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
   static constexpr uint32_t VALUE_MS = 2000;
+  /// Enough for all turns of the binary time
+  static constexpr uint32_t FACE_MS = 6000;
   /// 12 hours, like in the original firmware
   static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
   /// Half of the period
@@ -472,6 +513,10 @@ class ClockDisplay {
   SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};
   std::array<float, TUBE_COUNT> tube_scales_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   float dots_scale_{1.0f};
+  Moment moment_{};
+  Face face_{Face::TIME};
+  Face extra_face_{Face::TIME};
+  uint32_t countdown_target_{0};
   bool show_seconds_{true};
   DotsMode dots_mode_{DotsMode::EVERY_2_SECONDS};
   uint32_t dots_duration_{1000};

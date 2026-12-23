@@ -1,0 +1,109 @@
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+
+#include "effects.h"
+
+// Other ways to show the time. No hardware access, so that they can be tested on the PC.
+namespace esphome::nixie_tubes {
+
+/// Three numbers with two digits each
+constexpr Digits digit_pairs(uint8_t left, uint8_t middle, uint8_t right) {
+  return {static_cast<uint8_t>(left / 10),   static_cast<uint8_t>(left % 10),  static_cast<uint8_t>(middle / 10),
+          static_cast<uint8_t>(middle % 10), static_cast<uint8_t>(right / 10), static_cast<uint8_t>(right % 10)};
+}
+
+/// New ones at the end, so that the selected option survives an update.
+enum class Face : uint8_t {
+  TIME,          // the normal time, not from get_face()
+  COUNTDOWN,     // to a date
+  PERCENT,       // how much of the day is over, with four decimals
+  SECONDS_LEFT,  // until midnight
+  UNIX,          // the last six digits of the Unix time
+  BINARY,        // hours, minutes and seconds take turns
+};
+
+struct Moment {
+  /// Local time, always with 24 hours
+  uint8_t hour, minute, second;
+  /// Since the start of the second
+  uint32_t milliseconds;
+  /// Unix time
+  uint32_t timestamp;
+};
+
+struct FacePicture {
+  Digits digits{all_tubes(BLANK)};
+  std::array<bool, DOT_COUNT> dots{};
+  /// Whether the digit effect fits. Otherwise the digits change too fast for it.
+  bool with_effect{true};
+};
+
+/// How long the zeros blink at the end of the countdown
+constexpr int64_t COUNTDOWN_END_S = 60;
+
+/// Hours, minutes and seconds, or with 100 hours and more: days, hours and minutes, or with 100 days and more: only the
+/// days. Returns false a minute after the end.
+inline bool countdown_face(const Moment &moment, uint32_t target, FacePicture &out) {
+  const int64_t left = static_cast<int64_t>(target) - moment.timestamp;
+  if (left <= -COUNTDOWN_END_S)
+    return false;
+  if (left <= 0) {
+    out.with_effect = false;
+    if (moment.milliseconds < 500) {
+      out.digits = all_tubes(0);
+      out.dots = {true, true};
+    }
+    return true;
+  }
+  const uint32_t minutes = left / 60, hours = minutes / 60, days = hours / 24;
+  if (days >= 100) {
+    out.digits = number_digits(days, 1);
+    return true;
+  }
+  out.dots = {true, true};
+  out.digits = hours >= 100 ? digit_pairs(days, hours % 24, minutes % 60) : digit_pairs(hours, minutes % 60, left % 60);
+  return true;
+}
+
+/// Six bits. The dots tell what it is: the left one for the hours, both for the minutes, the right one for the seconds.
+inline FacePicture binary_face(const Moment &moment) {
+  const uint8_t turn = moment.second / 2 % 3;
+  const uint8_t value = turn == 0 ? moment.hour : turn == 1 ? moment.minute : moment.second;
+  FacePicture out;
+  for (uint8_t i = 0; i < TUBE_COUNT; i++)
+    out.digits[i] = value >> (TUBE_COUNT - 1 - i) & 1;
+  out.dots = {turn < 2, turn > 0};
+  return out;
+}
+
+/// Returns false if there is nothing to show: for the normal time, and after the end of the countdown.
+inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target, FacePicture &out) {
+  const uint32_t second_of_day = moment.hour * 3600 + moment.minute * 60 + moment.second;
+  out = {};
+  switch (face) {
+    case Face::COUNTDOWN:
+      return countdown_face(moment, countdown_target, out);
+    case Face::PERCENT:
+      // the last digit changes every 86.4 ms. The next second can come a bit late: it waits for it.
+      out.digits = number_digits((second_of_day * 1000 + std::min<uint32_t>(moment.milliseconds, 999)) * 10 / 864, 6);
+      out.dots = {true, true};
+      out.with_effect = false;
+      return true;
+    case Face::SECONDS_LEFT:
+      out.digits = number_digits(86400 - second_of_day, 1);
+      return true;
+    case Face::UNIX:
+      out.digits = number_digits(moment.timestamp % 1000000, 6);
+      return true;
+    case Face::BINARY:
+      out = binary_face(moment);
+      return true;
+    default:
+      return false;
+  }
+}
+
+}  // namespace esphome::nixie_tubes

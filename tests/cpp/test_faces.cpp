@@ -1,0 +1,189 @@
+#include <gtest/gtest.h>
+
+#include "clock_display.h"
+
+using namespace esphome::nixie_tubes;
+
+constexpr uint8_t _ = BLANK;
+using Dots = std::array<bool, DOT_COUNT>;
+constexpr Dots NO_DOTS{false, false}, BOTH_DOTS{true, true};
+constexpr uint32_t NOW = 1798000000, HOUR = 3600, DAY = 24 * HOUR;
+
+static FacePicture picture(Face face, const Moment &moment, uint32_t target = 0) {
+  FacePicture out;
+  EXPECT_TRUE(get_face(face, moment, target, out));
+  return out;
+}
+
+TEST(Face, TimeIsNotOne) {
+  FacePicture out;
+  EXPECT_FALSE(get_face(Face::TIME, {}, 0, out));
+}
+
+TEST(Face, CountdownHasAUnitForEveryLength) {
+  struct Case {
+    uint32_t left;
+    Digits digits;
+    Dots dots;
+  };
+  for (const Case &c : {Case{1, {0, 0, 0, 0, 0, 1}, BOTH_DOTS}, Case{8 * HOUR + 62, {0, 8, 0, 1, 0, 2}, BOTH_DOTS},
+                        Case{100 * HOUR - 1, {9, 9, 5, 9, 5, 9}, BOTH_DOTS}, Case{100 * HOUR, {0, 4, 0, 4, 0, 0}, BOTH_DOTS},
+                        Case{100 * DAY - 1, {9, 9, 2, 3, 5, 9}, BOTH_DOTS}, Case{100 * DAY, {_, _, _, 1, 0, 0}, NO_DOTS},
+                        Case{1096 * DAY + 5, {_, _, 1, 0, 9, 6}, NO_DOTS}}) {
+    const FacePicture out = picture(Face::COUNTDOWN, {12, 0, 0, 0, NOW}, NOW + c.left);
+    EXPECT_EQ(out.digits, c.digits) << c.left;
+    EXPECT_EQ(out.dots, c.dots) << c.left;
+    EXPECT_TRUE(out.with_effect);
+  }
+}
+
+TEST(Face, CountdownBlinksForAMinuteAtTheEnd) {
+  for (uint32_t second : {0, 59}) {
+    const FacePicture on = picture(Face::COUNTDOWN, {0, 0, 0, 499, NOW + second}, NOW);
+    EXPECT_EQ(on.digits, all_tubes(0));
+    EXPECT_EQ(on.dots, BOTH_DOTS);
+    EXPECT_FALSE(on.with_effect);
+    const FacePicture off = picture(Face::COUNTDOWN, {0, 0, 0, 500, NOW + second}, NOW);
+    EXPECT_EQ(off.digits, all_tubes(BLANK));
+    EXPECT_EQ(off.dots, NO_DOTS);
+  }
+  FacePicture out;
+  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW + 60}, NOW, out));
+  // no target
+  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW}, 0, out));
+}
+
+TEST(Face, PercentOfTheDay) {
+  EXPECT_EQ(picture(Face::PERCENT, {0, 0, 0, 0, 0}).digits, all_tubes(0));
+  EXPECT_EQ(picture(Face::PERCENT, {18, 0, 0, 0, 0}).digits, (Digits{7, 5, 0, 0, 0, 0}));
+  EXPECT_EQ(picture(Face::PERCENT, {18, 0, 0, 87, 0}).digits, (Digits{7, 5, 0, 0, 0, 1}));
+  // a late second doesn't run over
+  EXPECT_EQ(picture(Face::PERCENT, {23, 59, 59, 1100, 0}).digits, all_tubes(9));
+  EXPECT_EQ(picture(Face::PERCENT, {18, 0, 0, 0, 0}).dots, BOTH_DOTS);
+}
+
+TEST(Face, SecondsLeftAndUnixTime) {
+  EXPECT_EQ(picture(Face::SECONDS_LEFT, {0, 0, 0, 0, 0}).digits, (Digits{_, 8, 6, 4, 0, 0}));
+  EXPECT_EQ(picture(Face::SECONDS_LEFT, {23, 59, 59, 0, 0}).digits, (Digits{_, _, _, _, _, 1}));
+  EXPECT_EQ(picture(Face::UNIX, {0, 0, 0, 0, 1798001234}).digits, (Digits{0, 0, 1, 2, 3, 4}));
+  EXPECT_EQ(picture(Face::UNIX, {0, 0, 0, 0, 1798001234}).dots, NO_DOTS);
+}
+
+TEST(Face, BinaryTakesTurns) {
+  const FacePicture hours = picture(Face::BINARY, {18, 59, 30, 0, 0}), minutes = picture(Face::BINARY, {18, 59, 33, 0, 0}),
+                    seconds = picture(Face::BINARY, {18, 59, 34, 0, 0});
+  EXPECT_EQ(hours.digits, (Digits{0, 1, 0, 0, 1, 0}));
+  EXPECT_EQ(hours.dots, (Dots{true, false}));
+  EXPECT_EQ(minutes.digits, (Digits{1, 1, 1, 0, 1, 1}));
+  EXPECT_EQ(minutes.dots, BOTH_DOTS);
+  EXPECT_EQ(seconds.digits, (Digits{1, 0, 0, 0, 1, 0}));
+  EXPECT_EQ(seconds.dots, (Dots{false, true}));
+}
+
+static ClockDisplay awake_display() {
+  ClockDisplay display;
+  display.set_brightness(1.0f);
+  display.set_awake(true, 0U - 1500);
+  display.get_picture(0);
+  return display;
+}
+
+TEST(ShowFace, ReplacesTheTime) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::UNIX);
+  // dark without the time
+  EXPECT_EQ(display.get_picture(0).digits, all_tubes(BLANK));
+  // 12 hours only change the normal time
+  display.set_twelve_hours(true);
+  display.set_time(18, 0, 0, 1000, NOW + 7);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 7}));
+  EXPECT_EQ(display.get_dot_level(0, 1000), 0.0f);
+  display.set_face(Face::PERCENT);
+  EXPECT_EQ(display.get_picture(1100).digits, (Digits{7, 5, 0, 0, 0, 1}));
+  EXPECT_EQ(display.get_dot_level(0, 1100), 1.0f);
+
+  display.set_face(Face::TIME);
+  display.set_time(18, 0, 1, 2000, NOW + 8);
+  EXPECT_EQ(display.get_picture(2000).digits, (Digits{0, 6, 0, 0, 0, 1}));
+}
+
+TEST(ShowFace, OnlyUsesTheDigitEffectWhenItFits) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_ALL);
+  display.set_face(Face::PERCENT);
+  display.set_time(18, 0, 0, 1000);
+  EXPECT_EQ(display.get_picture(1100).digits, (Digits{7, 5, 0, 0, 0, 1}));
+  display.set_face(Face::UNIX);
+  display.set_time(18, 0, 1, 2000, NOW + 1);
+  display.get_picture(2000);
+  // only the digits that change
+  EXPECT_EQ(display.get_picture(2060).digits, (Digits{1, 1, 0, 0, 0, 1}));
+  EXPECT_TRUE(display.is_animating());
+}
+
+TEST(ShowFace, KeepsTheEffectOfTheWholeDisplay) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::PERCENT);
+  display.set_display_effect(Effect::FLIP_ALL);
+  display.set_time(18, 0, 29, 1000);
+  display.get_picture(1000);
+  display.set_time(18, 0, 30, 2000);
+  // the face goes on, but doesn't interrupt it
+  for (uint32_t t = 0; t < 500; t += 50)
+    EXPECT_EQ(display.get_picture(2000 + t).digits, all_tubes(t / 50));
+  display.get_picture(2500);
+  EXPECT_EQ(display.get_picture(2520).digits, picture(Face::PERCENT, {18, 0, 30, 520, 0}).digits);
+}
+
+TEST(ShowFace, TheTimeComesBackAfterTheCountdown) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::COUNTDOWN);
+  display.set_countdown_target(NOW);
+  display.set_time(11, 59, 58, 1000, NOW - 2);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 2}));
+  display.set_time(12, 0, 59, 2000, NOW + 59);
+  EXPECT_EQ(display.get_picture(2000).digits, all_tubes(0));
+  EXPECT_EQ(display.get_picture(2600).digits, all_tubes(BLANK));
+  display.set_time(12, 1, 0, 3000, NOW + 60);
+  EXPECT_EQ(display.get_picture(3000).digits, (Digits{1, 2, 0, 1, 0, 0}));
+}
+
+TEST(ShowFace, IsAlsoAValue) {
+  ClockDisplay display = awake_display();
+  display.set_show_humidity(true);
+  display.set_humidity(34);
+  display.set_extra_face(Face::BINARY);
+  auto tick = [&display](uint8_t second) {
+    const uint32_t now = 1000 * second;
+    display.set_time(12, 5, second, now);
+    return display.get_picture(now).digits;
+  };
+  EXPECT_EQ(tick(29), (Digits{1, 2, 0, 5, 2, 9}));
+  EXPECT_EQ(tick(30), number_digits(34, 2));
+  // for 6 s, and it goes on meanwhile
+  EXPECT_EQ(tick(32), (Digits{0, 0, 0, 1, 0, 1}));
+  EXPECT_EQ(display.get_dot_level(1, 32000), 1.0f);
+  EXPECT_EQ(tick(34), (Digits{1, 0, 0, 0, 1, 0}));
+  EXPECT_EQ(tick(36), (Digits{0, 0, 1, 1, 0, 0}));
+  EXPECT_EQ(display.get_picture(37999).digits, (Digits{0, 0, 1, 1, 0, 0}));
+  tick(38);
+  EXPECT_EQ(display.get_picture(38000).digits, (Digits{1, 2, 0, 5, 3, 8}));
+  // back to the face instead of the time
+  display.set_extra_face(Face::TIME);
+  display.set_face(Face::SECONDS_LEFT);
+  display.set_time(12, 6, 30, 90000);
+  EXPECT_EQ(display.get_picture(92000).digits, number_digits(86400 - 12 * 3600 - 6 * 60 - 30, 1));
+}
+
+TEST(ShowFace, TheTimerAndATextGoFirst) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::SECONDS_LEFT);
+  display.set_time(12, 0, 0, 1000);
+  EXPECT_EQ(display.get_picture(1000).digits, number_digits(43200, 1));
+  display.start_timer(60, 1000);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 1, 0, 0}));
+  display.stop_timer(1500);
+  EXPECT_EQ(display.get_picture(1500).digits, number_digits(43200, 1));
+  display.show_text("42", 0, 1600);
+  EXPECT_EQ(display.get_picture(1600).digits, number_digits(42, 2));
+}

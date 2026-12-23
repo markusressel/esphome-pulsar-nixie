@@ -6,7 +6,7 @@
 |---|---|
 | [`nixiepixel.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/nixiepixel.yaml), `packages/` | The ESPHome configuration: pins, entities, actions |
 | `components/nixie_tubes/clock_display.h` | Decides everything the clock shows |
-| `components/nixie_tubes/effects.h`, `text.h` | Effects, animations, messages |
+| `components/nixie_tubes/effects.h`, `faces.h`, `text.h` | Effects, animations, clock faces, messages |
 | `components/nixie_tubes/tube_frame.h` | The words for the shift registers and the multiplexing |
 | `components/nixie_tubes/tube_wear.h` | The estimate of the wear, see [Tube wear](tube-wear.md) |
 | `components/nixie_tubes/nixie_tubes.cpp` | The thin layer to the hardware: timer interrupt, pins, storage |

@@ -503,6 +503,38 @@ select:
     on_value:
       - lambda: id(tubes).set_show_seconds(i == 0);
   - platform: template
+    name: Clock Face
+    icon: mdi:clock-star-four-points-outline
+    entity_category: config
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary]
+    initial_option: Time
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i));
+  - platform: template
+    name: Show Extra Face
+    device_id: effects_device
+    icon: mdi:clock-star-four-points-outline
+    entity_category: config
+    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_extra_face(static_cast<nixie_tubes::Face>(i));
+  - platform: template
+    id: countdown_to
+    name: Countdown To
+    icon: mdi:calendar-star
+    entity_category: config
+    options: [New Year, Countdown Date]
+    initial_option: New Year
+    restore_value: true
+    optimistic: true
+  - platform: template
     name: Dots Blink
     device_id: effects_device
     icon: mdi:dots-horizontal
@@ -651,6 +683,18 @@ time:
     timezone: Europe/Berlin
     update_interval: never
 
+datetime:
+  - platform: template
+    id: countdown_date
+    name: Countdown Date
+    type: datetime
+    icon: mdi:calendar-clock
+    entity_category: config
+    time_id: ha_time
+    initial_value: "2030-01-01 00:00:00"
+    restore_value: true
+    optimistic: true
+
 interval:
   # often enough for the dots to follow the animations
   - interval: 20ms
@@ -660,7 +704,23 @@ interval:
           auto now = id(ha_time).now();
           if (now.is_valid()) {
             id(tubes).set_date(now.day_of_month, now.month, now.year);
-            id(tubes).set_time(now.hour, now.minute, now.second, millis());
+            static uint8_t last_second = 255;
+            if (now.second != last_second) {
+              last_second = now.second;
+              ESPTime target = now;
+              if (id(countdown_to).active_index() == 0) {
+                // in the first minute of the year the zeros of the last countdown blink
+                if (now.month != 1 || now.day_of_month != 1 || now.hour != 0 || now.minute != 0)
+                  target.year++;
+                target.month = target.day_of_month = 1;
+                target.hour = target.minute = target.second = 0;
+                target.recalc_timestamp_local();
+              } else {
+                target = id(countdown_date).state_as_esptime();
+              }
+              id(tubes).set_countdown_target(target.timestamp > 0 ? target.timestamp : 0);
+            }
+            id(tubes).set_time(now.hour, now.minute, now.second, millis(), now.timestamp);
             if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
               id(beep).execute();
           } else {

@@ -10,6 +10,8 @@ the entities.
 - **Temperature**, **Humidity**, **Pressure**: measured by the sensor in the clock.
 - **Hour Format**: 24 h or 12 h. With 12 h, midnight and noon are 12.
 - **Time Format**: with or without the seconds.
+- **Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md).
+- **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Restart**: restarts the clock.
 - **Status**: whether the clock is connected to Home Assistant.
@@ -30,7 +32,7 @@ the entities.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
-- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
+- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 
 ## NixiePixel Timer

@@ -94,13 +94,15 @@ At 100 % speed, the flips and shifts have the timings of the original firmware.
 - **Dots Blink Duration**: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
   with "Every second" they are always on.
 
-The timer, the date and a text have their own dots.
+The timer, the date, the [clock faces](clock-faces.md) and a text have their own dots.
 
 ## Date, temperature, pressure and humidity
 
 **Show Date** (as DD.MM.YY or MM.DD.YY), **Show Temperature** (in °C or °F), **Show Pressure** (in mbar, mmHg or inHg) and **Show Humidity** show the values for 2 seconds
 each, in this order, as often as **Show Every** says. They come and go with the nixie effect. The dots are lit with the date, and dark with
 the other values.
+
+**Show Extra Face** adds one of the [clock faces](clock-faces.md) at the end, for 6 seconds.
 
 The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. A temperature below 0 is left out,
 because the tubes have no minus sign.

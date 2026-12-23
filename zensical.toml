@@ -23,6 +23,7 @@ nav = [
   ] },
   { "Guides" = [
     { "Animations and effects" = "guides/animations.md" },
+    { "Clock faces" = "guides/clock-faces.md" },
     { "Show a text" = "guides/show-text.md" },
     { "Timer" = "guides/timer.md" },
     { "Brightness" = "guides/brightness.md" },
