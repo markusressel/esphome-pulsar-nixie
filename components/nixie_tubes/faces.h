@@ -55,6 +55,9 @@ inline void show_duration(uint32_t seconds, FacePicture &out) {
       hours >= 100 ? digit_pairs(days, hours % 24, minutes % 60) : digit_pairs(hours, minutes % 60, seconds % 60);
 }
 
+/// A date that doesn't fit gets the nearest one: 1970 or 2106
+constexpr uint32_t to_timestamp(int64_t seconds) { return std::clamp<int64_t>(seconds, 0, UINT32_MAX); }
+
 /// How long the zeros blink at the end of the countdown
 constexpr int64_t COUNTDOWN_END_S = 60;
 

@@ -15,6 +15,12 @@ static FacePicture picture(Face face, const Moment &moment, uint32_t target = 0,
   return out;
 }
 
+TEST(Face, DatesThatDontFitGetTheNearestOne) {
+  EXPECT_EQ(to_timestamp(NOW), NOW);
+  EXPECT_EQ(to_timestamp(-1), 0U);
+  EXPECT_EQ(to_timestamp(4733510400), UINT32_MAX);  // 2120
+}
+
 TEST(Face, TimeIsNotOne) {
   FacePicture out;
   EXPECT_FALSE(get_face(Face::TIME, {}, 0, 0, out));

@@ -166,24 +166,198 @@ TEST(ClockDisplay, TheEffectComesAfterTheChangeIfItCannotComeBefore) {
   }
 }
 
-TEST(ClockDisplay, OnlyTheTimeIsAheadOfTheSecond) {
-  enum { TIMER, TEXT, FACE, WHOLE_DISPLAY, WITHOUT_SECONDS };
-  for (int shown : {TIMER, TEXT, FACE, WHOLE_DISPLAY, WITHOUT_SECONDS}) {
+TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
+  enum { TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE };
+  for (int shown : {TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE}) {
     ClockDisplay display = awake_display();
     display.set_digit_effect(Effect::FLIP_ALL);
     display.set_show_seconds(shown != WITHOUT_SECONDS);
-    if (shown == FACE)
-      display.set_face(Face::UNIX);
     if (shown == WHOLE_DISPLAY)
       display.set_display_effect(Effect::SHIFT_LEFT);
+    if (shown == FAST_FACE)
+      display.set_face(Face::PERCENT);
     display.set_time(12, 0, 29, 1000);
-    if (shown == TIMER)
-      display.start_timer(60, 1000);
     if (shown == TEXT)
       display.show_text("42", 0, 1000);
     run(display, 1000, 1990);
     EXPECT_FALSE(display.is_animating()) << shown;
   }
+}
+
+TEST(ClockDisplay, AFaceIsAheadOfTheSecondToo) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  display.set_face(Face::UNIX);
+  display.set_time(23, 59, 59, 1000, 1798000019);
+  // two digits change
+  EXPECT_EQ(run(display, 1000, 1790), (Digits{0, 0, 0, 0, 1, 9}));
+  EXPECT_EQ(run(display, 1800, 1850), (Digits{0, 0, 0, 0, 5, 9}));
+  EXPECT_EQ(run(display, 1860, 2000), (Digits{0, 0, 0, 0, 2, 0}));
+  EXPECT_FALSE(display.is_animating());
+  // the next second is late: no way back to the old digits
+  EXPECT_EQ(run(display, 2010, 2050), (Digits{0, 0, 0, 0, 2, 0}));
+  display.set_time(0, 0, 0, 2060, 1798000020);
+  EXPECT_EQ(run(display, 2060, 2100), (Digits{0, 0, 0, 0, 2, 0}));
+  EXPECT_FALSE(display.is_animating());
+  // the last second of a countdown: the time is next
+  display.set_face(Face::COUNTDOWN);
+  display.set_countdown_target(1798000021 - 60);
+  EXPECT_EQ(run(display, 2110, 3050), (Digits{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK}));
+}
+
+TEST(ClockDisplay, AFaceAmongTheValuesIsAheadOfTheSecondToo) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_ALL);
+  display.set_time(12, 0, 0, 1000, 1798000007);
+  display.get_picture(1000);
+  ASSERT_TRUE(display.show_values("unix_time", 5000, 1000));
+  EXPECT_EQ(run(display, 1000, 1490), number_digits(7, 6));
+  EXPECT_EQ(run(display, 1500, 1610), number_digits(2, 6));
+  EXPECT_EQ(run(display, 1620, 2000), number_digits(8, 6));
+}
+
+TEST(ClockDisplay, AFaceThatEndsGivesWayToTheTime) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_ALL);
+  display.set_face(Face::COUNT_UP);
+  display.set_count_up_start(100);
+  // the time jumps back before the start
+  display.set_time(12, 0, 5, 1000, 105);
+  run(display, 1000, 1990);
+  display.set_time(11, 59, 0, 2000, 40);
+  EXPECT_EQ(run(display, 2000, 2490), (Digits{9, 9, 9, 9, 0, 9}));
+  EXPECT_EQ(display.get_picture(2500).digits, (Digits{1, 1, 5, 9, 0, 0}));
+}
+
+TEST(ClockDisplay, TheEffectOfTheWholeDisplayPlaysToItsEnd) {
+  ClockDisplay display = awake_display();
+  display.set_display_effect(Effect::SHIFT_LEFT);
+  display.set_effect_speed(50);  // 1200 ms
+  display.set_time(12, 0, 29, 0);
+  run(display, 0, 990);
+  display.set_time(12, 0, 30, 1000);
+  run(display, 1000, 1990);
+  display.set_time(12, 0, 31, 2000);
+  EXPECT_EQ(run(display, 2000, 2190), (Digits{BLANK, 1, 2, 0, 0, 3}));
+  // then the time catches up
+  EXPECT_EQ(run(display, 2200, 2210), (Digits{1, 2, 0, 0, 3, 1}));
+
+  // also when the timer starts
+  display.start_timer(60, 3000);
+  EXPECT_EQ(run(display, 3000, 4190), (Digits{BLANK, 0, 0, 0, 1, 0}));
+  EXPECT_EQ(run(display, 4200, 4210), (Digits{0, 0, 0, 0, 5, 9}));
+}
+
+TEST(ClockDisplay, IsBusyWithWhatARestartWouldLose) {
+  ClockDisplay display = awake_display();
+  display.set_time(12, 0, 0, 0);
+  EXPECT_FALSE(display.is_busy());
+  display.start_timer(60, 0);
+  EXPECT_TRUE(display.is_busy());
+  display.stop_timer(0);
+  display.start_protection(0, 0, 60000, 0);
+  EXPECT_TRUE(display.is_busy());
+  display.stop_protection();
+  display.show_text("42", 1000, 0);
+  EXPECT_TRUE(display.is_busy());
+  // it could stay forever
+  display.show_text("42", 0, 0);
+  EXPECT_FALSE(display.is_busy());
+  ASSERT_TRUE(display.show_values("binary", 1000, 0));
+  EXPECT_TRUE(display.is_busy());
+  display.show_values("", 0, 0);
+  EXPECT_FALSE(display.is_busy());
+  // the schedule comes back by itself
+  display.set_show_humidity(true);
+  display.set_humidity(34);
+  display.set_time(12, 0, 30, 30000);
+  EXPECT_FALSE(display.is_busy());
+}
+
+TEST(ClockDisplay, WorksWhenTheMillisecondsWrapAround) {
+  // the wrap-around comes 100, 250, ... ms after the start
+  for (uint32_t before : {100, 250, 600, 750, 1300, 2300, 2600}) {
+    const uint32_t start = 0U - before;
+    ClockDisplay display;
+    display.set_brightness(1.0f);
+    display.set_awake(true, start - 1500);
+    display.get_picture(start);
+    display.set_digit_effect(Effect::FLIP_ALL);
+    display.set_dots_mode(DotsMode::EVERY_SECOND);
+    display.set_dots_duration(300);
+    display.set_show_humidity(true);
+    display.set_humidity(34);
+    display.set_time(12, 0, 28, start);
+    EXPECT_EQ(display.get_dot_level(0, start), 1.0f) << before;
+    EXPECT_EQ(display.get_dot_level(0, start + 299), 1.0f) << before;
+    EXPECT_EQ(display.get_dot_level(0, start + 300), 0.0f) << before;
+    auto at = [&display, start](uint32_t from, uint32_t to) {
+      Digits digits{};
+      for (uint32_t t = from; t <= to; t += 10)
+        digits = display.get_picture(start + t).digits;
+      return digits;
+    };
+    EXPECT_EQ(at(500, 990), (Digits{1, 2, 0, 0, 2, 9})) << before;
+    EXPECT_TRUE(display.is_animating()) << before;
+    display.set_time(12, 0, 29, start + 1000);
+    EXPECT_EQ(at(1000, 1000), (Digits{1, 2, 0, 0, 2, 9})) << before;
+    EXPECT_FALSE(display.is_animating()) << before;
+    // a value for 2 s
+    display.set_time(12, 0, 30, start + 1100);
+    EXPECT_EQ(at(1100, 3090), number_digits(34, 2)) << before;
+    EXPECT_EQ(at(3100, 3100), (Digits{1, 2, 0, 0, 3, 0})) << before;
+    // the zeros of the timer
+    display.set_timer_end(1500);
+    display.set_timer_blink(false);
+    display.start_timer(1, start + 3100);
+    EXPECT_TRUE(display.update_timer(start + 4100)) << before;
+  }
+  for (uint32_t before : {100, 1100, 2400}) {
+    const uint32_t start = 0U - before;
+    ClockDisplay display;
+    display.set_timer_end(1500);
+    display.start_timer(1, start);
+    EXPECT_FALSE(display.update_timer(start + 999)) << before;
+    EXPECT_TRUE(display.update_timer(start + 1000)) << before;
+    EXPECT_FALSE(display.update_timer(start + 1010)) << before;
+    EXPECT_TRUE(display.is_timer_active()) << before;
+    EXPECT_FALSE(display.update_timer(start + 2499)) << before;
+    EXPECT_TRUE(display.is_timer_active()) << before;
+    display.update_timer(start + 2500);
+    EXPECT_FALSE(display.is_timer_active()) << before;
+  }
+}
+
+TEST(ClockDisplay, TheEffectCanStartABitLate) {
+  for (uint32_t late : {99, 100}) {
+    ClockDisplay display = awake_display();
+    display.set_time(12, 0, 1, 1000);
+    display.get_picture(1490);
+    display.set_digit_effect(Effect::FLIP_ALL);
+    display.get_picture(1500 + late);
+    EXPECT_EQ(display.is_animating(), late < 100) << late;
+  }
+}
+
+TEST(RestartTimeout, WaitsUntilTheClockIsNotBusy) {
+  RestartTimeout timeout(600);
+  EXPECT_FALSE(timeout.due(false, false, 599));
+  EXPECT_TRUE(timeout.due(false, false, 600));
+  EXPECT_FALSE(timeout.due(true, false, 1000));
+  EXPECT_FALSE(timeout.due(false, false, 1599));
+  EXPECT_FALSE(timeout.due(false, true, 1600));
+  EXPECT_TRUE(timeout.due(false, false, 1700));
+  // over the wrap-around
+  EXPECT_FALSE(timeout.due(true, false, 0U - 100));
+  EXPECT_FALSE(timeout.due(false, false, 499));
+  EXPECT_TRUE(timeout.due(false, false, 500));
+}
+
+TEST(HourBeep, DoesNotRepeatAfterARestart) {
+  HourBeep beep;
+  EXPECT_FALSE(beep.due(12, 0));
+  EXPECT_FALSE(beep.due(12, 0));
+  EXPECT_TRUE(beep.due(13, 0));
 }
 
 TEST(ClockDisplay, MovesTheWholeDisplayAtTheInterval) {

@@ -1,5 +1,6 @@
 #include "nixie_tubes.h"
 
+#include <esp_attr.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -88,19 +89,30 @@ void NixieTubes::stop() {
   vTaskDelay(pdMS_TO_TICKS(5));
 }
 
+void NixieTubes::on_shutdown() {
+  // the registers keep their last state while the chip restarts
+  this->stop();
+  this->save_wear_();
+  // This runs after the other components, so ESPHome has already written the preferences. Not every restart calls
+  // on_safe_shutdown(), which would be early enough.
+  global_preferences->sync();
+}
+
 void NixieTubes::save_wear_() {
   this->minutes_since_save_ = 0;
   if (!this->wear_storage_.save(&this->wear_.get_state()))
     ESP_LOGW(TAG, "Could not save the wear of the tubes");
 }
 
-void NixieTubes::show_(uint16_t word) {
+void IRAM_ATTR NixieTubes::show_(uint16_t word) {
   shift_out(word, [](int pin, bool level) { gpio_set_level(static_cast<gpio_num_t>(pin), level); }, this->data_,
             this->clock_, this->latch_);
 }
 
-// Runs in an interrupt: no logging, no blocking calls
-bool NixieTubes::on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param) {
+// Runs in an interrupt: no logging, no blocking calls. It also runs while the flash is written, which switches the flash off
+// (see __init__.py): everything it uses has to be in the RAM, or the clock crashes. `flatten` puts the functions of the headers
+// into it. No tables and no switch with many cases in them: these end up in the flash.
+__attribute__((flatten)) bool IRAM_ATTR NixieTubes::on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param) {
   auto *tubes = static_cast<NixieTubes *>(param);
   Digits digits, old_digits;
   LitTimes lit_us, old_lit_us;

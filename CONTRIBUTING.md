@@ -31,8 +31,8 @@ just docs         # builds the documentation, broken links fail
 - **Decisions belong into the headers** (`clock_display.h`, `effects.h`, `faces.h`, `text.h`, `tube_frame.h`, `tube_wear.h`, `values.h`). They don't access the hardware
   and are tested on the PC. `nixie_tubes.cpp` and the YAML files only connect them.
 - **Tests**: every change of behaviour comes with one. `just test` fails under 100 % line and branch coverage of the headers.
-- **Safe for the tubes**: at most one tube is lit at a time, no tube may stay lit when the program hangs, restarts or updates, and the
-  pins without a known purpose stay low.
+- **Safe for the tubes**: at most one tube is lit at a time, no tube may stay lit when the main loop hangs, or the clock restarts or updates, and
+  the pins without a known purpose stay low. (After a crash one digit stays lit until the clock has started again: nothing can prevent that.)
 - **Names of entities are fixed**: ESPHome identifies an entity by its name. A rename creates a new one in Home Assistant, and its history and
   its setting are lost. Moving it to another device resets its setting.
 - **Hardware facts need a source**: a photo, an address in the original firmware, or a measurement. Say whether it is proven or likely.

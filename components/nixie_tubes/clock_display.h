@@ -40,6 +40,8 @@ class ClockDisplay {
       this->second_start_ = now;
     }
     this->time_ = digits;
+    if (new_second && !this->is_timer_shown_())
+      this->ahead_ = false;
     // the time comes back by itself after the values and the timer
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
@@ -47,16 +49,14 @@ class ClockDisplay {
     if (due && this->show_value_after_(Value::NONE, now))
       return;
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
-    // get_picture() updates the other faces
     FacePicture face;
-    if (this->get_face_(this->face_, now, face)) {
-      if (!whole_display)
-        return;
-      digits = face.digits;
+    const bool is_face = this->get_face_(this->face_, now, face);
+    if (whole_display) {
+      this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
+    } else if (!is_face && !this->animation_.is_whole_display_running(now)) {
+      // does nothing if show_next_() was right. get_picture() updates the faces, and the time after a longer effect
+      this->show_(digits, this->digit_effect_, false, now);
     }
-    // does nothing if show_next_second_() was right
-    this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now,
-                          whole_display);
   }
   /// The time is not known
   void clear(uint32_t now) {
@@ -67,7 +67,7 @@ class ClockDisplay {
     if (this->value_ == Value::TEXT || this->requested_ || this->timer_active_)
       return;
     this->value_ = Value::NONE;
-    this->animation_.show(this->time_, Effect::NONE, false, now);
+    this->show_(this->time_, Effect::NONE, false, now);
   }
 
   /// What the clock shows instead of the time
@@ -145,7 +145,7 @@ class ClockDisplay {
     this->value_start_ = now;
     this->text_duration_ = duration_ms;
     this->text_dots_ = parsed.dots;
-    this->animation_.show(parsed.digits, update ? this->digit_effect_ : this->display_effect_, !update, now);
+    this->show_(parsed.digits, update ? this->digit_effect_ : this->display_effect_, !update, now);
     return true;
   }
 
@@ -261,17 +261,23 @@ class ClockDisplay {
   }
   void stop_protection() { this->protection_.stop(); }
   bool is_protecting() const { return this->protection_.is_active(); }
+  /// Something with an end is running that a restart would lose: the timer, the cathode protection, or what is shown on cue
+  bool is_busy() const {
+    return this->timer_active_ || this->is_protecting() || this->requested_ ||
+           (this->value_ == Value::TEXT && this->text_duration_ > 0);
+  }
 
   Picture get_picture(uint32_t now) {
     if (this->is_value_over_(now) && !this->show_value_after_(this->value_, now))
       this->show_time_again_(now);
-    if (this->timer_active_ && this->value_ == Value::NONE)
-      this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
-    this->show_next_second_(now);
-    FacePicture face;
-    // a face doesn't interrupt an effect: some change faster than it ends
-    if (!this->animation_.is_running() && this->get_shown_face_(now, face))
-      this->animation_.show(face.digits, face.with_effect ? this->digit_effect_ : Effect::NONE, false, now);
+    // set_time() does this for the time and the faces
+    if (this->is_timer_shown_() && now - this->ahead_start_ >= this->ahead_duration_)
+      this->ahead_ = false;
+    // the effect of the whole display plays to its end
+    if (!this->ahead_ && !this->animation_.is_whole_display_running(now)) {
+      this->show_current_(now);
+      this->show_next_(now);
+    }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     const bool blinked_off = this->is_blinked_off_(now);
     if (blinked_off)
@@ -336,34 +342,83 @@ class ClockDisplay {
       digits[4] = digits[5] = BLANK;
     return digits;
   }
-  /// Starts the digit effect before the second changes, so that the new digits are there when it does and the dots light
-  /// up. If that is not possible, set_time() starts it.
-  void show_next_second_(uint32_t now) {
+  bool is_timer_shown_() const { return this->timer_active_ && this->value_ == Value::NONE; }
+  /// All changes of the digits go through here: what show_next_() has prepared is void then.
+  void show_(const Digits &digits, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
+    this->ahead_ = false;
+    this->animation_.show(digits, effect, every_tube, now, repeat);
+  }
+  /// What changes with the seconds: the timer, a face or the time
+  void show_current_(uint32_t now) {
     FacePicture face;
-    if (this->second_ == UNKNOWN || this->value_ != Value::NONE || this->timer_active_ || this->animation_.is_running() ||
-        this->get_shown_face_(now, face))
-      return;
+    if (this->is_timer_shown_()) {
+      this->show_(this->get_timer_digits_(now), this->digit_effect_, false, now);
+    } else if (this->get_shown_face_(now, face)) {
+      // a face doesn't interrupt an effect: some change faster than it ends
+      if (!this->animation_.is_running())
+        this->show_(face.digits, face.with_effect ? this->digit_effect_ : Effect::NONE, false, now);
+    } else if (this->value_ == Value::NONE) {
+      this->show_(this->time_, this->digit_effect_, false, now);
+    }
+  }
+  /// The digits after the next change of the second, and when that is. Returns false if they are not known yet.
+  bool get_next_(uint32_t now, Digits &next, uint32_t &change) const {
+    if (this->is_timer_shown_()) {
+      const uint32_t elapsed = now - this->timer_start_;
+      if (this->timer_ended_ || elapsed >= this->timer_duration_)
+        return false;
+      change = now + 1000 - elapsed % 1000;
+      next = this->get_timer_digits_(change);
+      return true;
+    }
+    if (this->second_ == UNKNOWN || (this->value_ != Value::NONE && this->value_ != Value::FACE))
+      return false;
     const uint32_t second_of_day =
         (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
-    const uint8_t minute = second_of_day / 60 % 60, second = second_of_day % 60;
+    const uint8_t hour = second_of_day / 3600, minute = second_of_day / 60 % 60, second = second_of_day % 60;
     // the effect of the whole display goes first
     if (this->display_effect_ != Effect::NONE && display_effect_due(this->display_interval_, minute, second))
+      return false;
+    change = this->second_start_ + 1000;
+    FacePicture face;
+    if (!this->get_shown_face_(now, face)) {
+      next = this->get_time_digits_(hour, minute, second);
+      return true;
+    }
+    const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1};
+    if (!face.with_effect)
+      return false;
+    // always there: a face with an effect doesn't end with the next second
+    get_face(this->value_ == Value::FACE ? this->shown_face_ : this->face_, moment, this->countdown_target_,
+             this->count_up_start_, face);
+    next = face.digits;
+    return true;
+  }
+  /// Starts the digit effect before the second changes, so that the new digits are there when it does and the dots light
+  /// up. If that is not possible, show_current_() or set_time() starts it afterwards.
+  void show_next_(uint32_t now) {
+    Digits next;
+    uint32_t change;
+    if (this->animation_.is_running() || !this->get_next_(now, next, change))
       return;
-    const Digits next = this->get_time_digits_(second_of_day / 3600, minute, second);
     const uint32_t duration = this->animation_.get_duration_to(next, this->digit_effect_);
     if (duration == 0 || duration > 1000)
       return;
-    const uint32_t start = this->second_start_ + 1000 - duration;
+    const uint32_t start = change - duration;
     // not from the middle of the effect if it was too early for it until now, e.g. after a value
-    if (now - start < MAX_EFFECT_DELAY_MS)
-      this->animation_.show(next, this->digit_effect_, false, start);
+    if (now - start >= MAX_EFFECT_DELAY_MS)
+      return;
+    this->show_(next, this->digit_effect_, false, start);
+    this->ahead_ = true;
+    this->ahead_start_ = start;
+    this->ahead_duration_ = duration;
   }
   /// The time or the face instead of it, or the timer while it is active
   void show_time_again_(uint32_t now) {
     this->requested_ = false;
     this->value_ = Value::NONE;
     FacePicture face;
-    this->animation_.show(this->timer_active_                          ? this->get_timer_digits_(now)
+    this->show_(this->timer_active_                          ? this->get_timer_digits_(now)
                           : this->get_face_(this->face_, now, face) ? face.digits
                                                                        : this->time_,
                           this->display_effect_, true, now);
@@ -475,7 +530,7 @@ class ClockDisplay {
     this->value_ = choice.value;
     this->shown_face_ = choice.face;
     this->value_start_ = now;
-    this->animation_.show(digits, this->display_effect_, true, now);
+    this->show_(digits, this->display_effect_, true, now);
     return true;
   }
   /// Shows the next value that was requested, or else the next one that is switched on and known. Returns false if there is none.
@@ -617,13 +672,40 @@ class ClockDisplay {
   uint32_t dots_duration_{1000};
   uint8_t second_{UNKNOWN};
   uint32_t second_start_{0};
+  /// The digits are already the ones after the next change of the second. The effect for it ends with the change.
+  bool ahead_{false};
+  uint32_t ahead_start_{0};
+  uint32_t ahead_duration_{0};
   bool calibrating_{false};
+};
+
+/// When the clock restarts because it lost a connection for too long. That can help if the network driver hangs. It waits
+/// while the clock is busy, see is_busy().
+class RestartTimeout {
+ public:
+  explicit RestartTimeout(uint32_t timeout_ms) : timeout_(timeout_ms) {}
+  /// Call it all the time
+  bool due(bool connected, bool busy, uint32_t now) {
+    if (connected)
+      this->last_connected_ = now;
+    return !busy && now - this->last_connected_ >= this->timeout_;
+  }
+
+ protected:
+  uint32_t timeout_;
+  // or the start of the clock
+  uint32_t last_connected_{0};
 };
 
 /// Once per hour, in its first minute.
 class HourBeep {
  public:
   bool due(uint8_t hour, uint8_t minute) {
+    // the clock has just started: it may have beeped before
+    if (this->last_hour_ == UNKNOWN) {
+      this->last_hour_ = hour;
+      return false;
+    }
     if (minute != 0 || hour == this->last_hour_)
       return false;
     this->last_hour_ = hour;
@@ -631,7 +713,8 @@ class HourBeep {
   }
 
  protected:
-  uint8_t last_hour_{255};
+  static constexpr uint8_t UNKNOWN = 255;
+  uint8_t last_hour_{UNKNOWN};
 };
 
 }  // namespace esphome::nixie_tubes

@@ -199,6 +199,10 @@ class Animation {
   uint32_t get_duration_to(const Digits &target, Effect effect) const {
     return this->speed_.to_real(changed_digits_duration(effect, this->to_, target));
   }
+  /// An effect on all tubes, not only on the digits that change
+  bool is_whole_display_running(uint32_t now) const {
+    return this->every_tube_ && this->speed_.to_normal(now - this->start_) < effect_duration(this->effect_);
+  }
   bool is_running() const { return this->effect_ != Effect::NONE; }
 
  protected:

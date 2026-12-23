@@ -30,14 +30,11 @@ class NixieTubes : public Component, public ClockDisplay {
   void dump_config() override;
   // before anything else: the registers have a random state after power on
   float get_setup_priority() const override { return setup_priority::BUS + 100.0f; }
-  // the registers keep their last state while the chip restarts
-  void on_shutdown() override { this->stop(); }
-  // on_shutdown() is too late: the preferences are written to the flash before it
-  void on_safe_shutdown() override { this->save_wear_(); }
+  void on_shutdown() override;
 
   const TubeWear &wear() const { return this->wear_; }
 
-  /// Switches the tubes off until the next restart, before the flash is written: that can delay the timer.
+  /// Switches the tubes off until the next restart, before an update: only the interrupt runs meanwhile.
   void stop();
 
  protected:

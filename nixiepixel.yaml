@@ -22,6 +22,9 @@ esphome:
     then:
       - ds1307.read_time:
           id: rtc_time
+  on_shutdown:
+    # saves the time since the last update
+    - component.update: tubes_lit_time
 
 # The settings and the wear of each tube
 packages:
@@ -46,8 +49,8 @@ esp32:
 logger:
 
 api:
-  # Also catches a Wi-Fi that looks connected but is dead. Not shorter: it also restarts while Home Assistant is down.
-  reboot_timeout: 1h
+  # see the interval below
+  reboot_timeout: 0s
   encryption:
     key: !secret api_encryption_key
   actions:
@@ -131,9 +134,10 @@ ota:
     # with the key of the API
     encryption:
     on_begin:
-      # writing the flash can halt the tube task, and a halted tube stays lit
+      # nothing but the interrupt of the tubes runs during the update: the time would stand still, and a beep would not end
       - lambda: id(tubes).stop();
-      # nothing else runs during the update, so a beep would not end
+      - output.turn_off: dots_1
+      - output.turn_off: dots_2
       - output.turn_off: buzzer
     on_error:
       - button.press: restart_button
@@ -147,8 +151,8 @@ wifi:
   fast_connect: true
   output_power: 18dB
   power_save_mode: none
-  # the original firmware does not come back once it lost the connection
-  reboot_timeout: 10min
+  # see the interval below
+  reboot_timeout: 0s
   on_disconnect:
     - lambda: id(wifi_disconnects)++;
     - component.update: wifi_disconnects_sensor
@@ -748,9 +752,8 @@ interval:
               } else {
                 target = id(countdown_date).state_as_esptime();
               }
-              id(tubes).set_countdown_target(target.timestamp > 0 ? target.timestamp : 0);
-              const ESPTime start = id(count_up_since).state_as_esptime();
-              id(tubes).set_count_up_start(start.timestamp > 0 ? start.timestamp : 0);
+              id(tubes).set_countdown_target(nixie_tubes::to_timestamp(target.timestamp));
+              id(tubes).set_count_up_start(nixie_tubes::to_timestamp(id(count_up_since).state_as_esptime().timestamp));
             }
             id(tubes).set_time(now.hour, now.minute, now.second, millis(), now.timestamp);
             if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
@@ -765,6 +768,21 @@ interval:
           }
           id(dots_1).set_level(id(tubes).get_dot_level(0, millis()));
           id(dots_2).set_level(id(tubes).get_dot_level(1, millis()));
+  # Instead of the timeouts of ESPHome, which would also end a timer or the cathode protection
+  - interval: 1s
+    then:
+      - lambda: |-
+          // the original firmware does not come back once it lost the connection
+          static nixie_tubes::RestartTimeout wifi_timeout(10 * 60 * 1000);
+          // Also catches a Wi-Fi that looks connected but is dead. Not shorter: it also restarts while Home Assistant is down.
+          static nixie_tubes::RestartTimeout api_timeout(60 * 60 * 1000);
+          const bool busy = id(tubes).is_busy();
+          const bool wifi_due = wifi_timeout.due(wifi::global_wifi_component->is_connected(), busy, millis());
+          const bool api_due = api_timeout.due(api::global_api_server->is_connected(), busy, millis());
+          if (wifi_due || api_due) {
+            ESP_LOGE("nixiepixel", "No %s for too long, restarting", wifi_due ? "Wi-Fi" : "Home Assistant");
+            App.safe_reboot();
+          }
 
 light:
   - platform: monochromatic
@@ -849,6 +867,7 @@ sensor:
       name: Loop Time
   # whatever the brightness, kept over restarts. For the wear of each tube see packages/tube.yaml
   - platform: duty_time
+    id: tubes_lit_time
     name: Tubes Lit Time
     device_id: wear_device
     icon: mdi:clock-digital

@@ -116,6 +116,49 @@ TEST(Timer, UsesTheEffects) {
   EXPECT_EQ(display.get_picture(1500).digits, (Digits{0, 0, 0, 0, 0, 9}));
 }
 
+TEST(Timer, TheEffectEndsWhenTheSecondChanges) {
+  ClockDisplay display = clock_with_time();
+  display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  display.start_timer(3, 0);
+  auto run = [&display](uint32_t from, uint32_t to) {
+    for (uint32_t now = from; now < to; now += 10) {
+      display.get_picture(now);
+      display.update_timer(now);
+    }
+    return display.get_picture(to).digits;
+  };
+  EXPECT_EQ(run(0, 890), (Digits{0, 0, 0, 0, 0, 3}));
+  EXPECT_FALSE(display.is_animating());
+  // the time doesn't disturb it
+  display.set_time(12, 34, 57, 895);
+  EXPECT_EQ(run(900, 950), (Digits{0, 0, 0, 0, 0, 5}));
+  display.set_time(12, 34, 58, 955);
+  EXPECT_EQ(run(960, 1000), (Digits{0, 0, 0, 0, 0, 2}));
+  EXPECT_FALSE(display.is_animating());
+  EXPECT_EQ(display.get_dot_level(0, 1000), 1.0f);
+  EXPECT_EQ(run(1000, 1890), (Digits{0, 0, 0, 0, 0, 2}));
+  EXPECT_EQ(run(1900, 2000), (Digits{0, 0, 0, 0, 0, 1}));
+  EXPECT_EQ(run(2000, 2950), (Digits{0, 0, 0, 0, 0, 5}));
+  EXPECT_FALSE(display.update_timer(2999));
+  EXPECT_EQ(run(2960, 3000), ZEROS);
+  EXPECT_FALSE(display.is_animating());
+  EXPECT_TRUE(display.update_timer(3000));
+  EXPECT_EQ(run(3010, 3400), ZEROS);
+}
+
+TEST(Timer, TheEffectWorksWhenTheMillisecondsWrapAround) {
+  // the wrap-around comes in the middle of the effect
+  ClockDisplay display = clock_with_time();
+  display.set_digit_effect(Effect::FLIP_ALL);
+  const uint32_t start = 0U - 750;
+  display.start_timer(3, start);
+  for (uint32_t t = 0; t < 1000; t += 10) {
+    const uint8_t digit = t < 500 ? 3 : (t - 500) / 50;
+    EXPECT_EQ(display.get_picture(start + t).digits, (Digits{0, 0, 0, 0, 0, digit})) << t;
+  }
+  EXPECT_EQ(display.get_picture(start + 1000).digits, (Digits{0, 0, 0, 0, 0, 2}));
+}
+
 TEST(Timer, ATextShowsUpInBetween) {
   ClockDisplay display = clock_with_time();
   display.start_timer(60, 0);
