@@ -1525,7 +1525,7 @@ the sleep animation.</p>
 <p>All tubes are lit, and one after the other runs through 0-9.</p>
 <p><img alt="Animation &quot;Flip in sequence&quot;" src="../../images/animation-flip-in-sequence.svg" /></p>
 <h3 id="one-by-one-flipping">One by one, flipping<a class="headerlink" href="#one-by-one-flipping" title="Permanent link">&para;</a></h3>
-<p>Like "One by one", and each tube runs through 0-9 when it appears.</p>
+<p>Like "One by one", and each tube runs through 0-9 when it appears. The default for both.</p>
 <p><img alt="Animation &quot;One by one, flipping&quot;" src="../../images/animation-one-by-one-flipping.svg" /></p>
 <h3 id="from-the-center-flipping">From the center, flipping<a class="headerlink" href="#from-the-center-flipping" title="Permanent link">&para;</a></h3>
 <p>Like "From the center", and each pair runs through 0-9 when it appears. As a sleep animation it is called "To the center, flipping".</p>
@@ -1533,10 +1533,16 @@ the sleep animation.</p>
 <h2 id="while-the-clock-runs">While the clock runs<a class="headerlink" href="#while-the-clock-runs" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Digit Effect</strong> plays every time the time changes, on the digits that change. "Flip all" runs through 0-9 on all of them at once,
-  "Flip in sequence" on one after the other.</li>
+  "Flip in sequence" (the default) on one after the other.</li>
 <li><strong>Nixie Effect</strong> plays on the whole display, as often as <strong>Show Every</strong> says. It can also shift the digits out to the left or right.</li>
 </ul>
-<p>Both have the timings of the original firmware.</p>
+<p>Both can also fade, for 0.4 seconds:</p>
+<ul>
+<li><strong>Fade</strong>: the old digit fades out, then the new one fades in.</li>
+<li><strong>Crossfade</strong>: the old digit blends into the new one, and the tube keeps its brightness.</li>
+</ul>
+<p>With a very dark display the fades turn into a short step, because a tube can't get darker than its lowest brightness.</p>
+<p>The flips and shifts have the timings of the original firmware.</p>
 <h2 id="date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity<a class="headerlink" href="#date-temperature-pressure-and-humidity" title="Permanent link">&para;</a></h2>
 <p><strong>Show Date</strong> (as DD.MM.YY or MM.DD.YY), <strong>Show Temperature</strong> (in °C or °F), <strong>Show Pressure</strong> (in mbar, mmHg or inHg) and <strong>Show Humidity</strong> show the values for 2 seconds
 each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect. The dots are lit with the date, and dark with
