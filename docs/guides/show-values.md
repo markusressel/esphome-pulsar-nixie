@@ -1,0 +1,54 @@
+# Show values on cue
+
+The action `esphome.nixiepixel_show_value` shows the date, a value of the sensor or a [clock face](clock-faces.md) once, when an automation
+wants it. Afterwards the time comes back by itself.
+
+```yaml
+action: esphome.nixiepixel_show_value
+data:
+  values: "temperature, humidity"
+  seconds: 5
+```
+
+| Name | Shows |
+|---|---|
+| `date` | The date |
+| `temperature`, `pressure`, `humidity` | The values of the sensor in the clock |
+| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary` | A clock face |
+
+- `values` takes up to nine names, separated by commas. They come one after the other.
+- `seconds` is how long each of them stays, from 1 to 86400.
+- An empty `values` brings the time back at once.
+
+## On cue or on a schedule
+
+The settings **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity** and **Show Extra Face** are for the
+[schedule](animations.md#date-temperature-pressure-and-humidity). The action also works while they are "Off", so set them to "Off" if the values
+should only come on cue.
+
+These settings also choose the format. While they are "Off", the action uses DD.MM.YY, °C and mbar.
+
+## Good to know
+
+- "Tubes" has to be on.
+- The values come and go with the nixie effect.
+- The last action wins: values replace a [text](show-text.md), and a text replaces values. A running [timer](timer.md) goes on in the background.
+- Home Assistant shows an error, and nothing changes, if a name is wrong or the clock can't show one of the values, e.g. a temperature
+  below 0 or a countdown that is over.
+- For anything else, e.g. the outdoor temperature, use [`show_text`](show-text.md).
+
+## Example
+
+The temperature and the humidity when someone enters the room:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.room_presence
+    to: "on"
+actions:
+  - action: esphome.nixiepixel_show_value
+    data:
+      values: "temperature, humidity"
+      seconds: 3
+```

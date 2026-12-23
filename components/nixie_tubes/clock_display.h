@@ -5,6 +5,7 @@
 #include "effects.h"
 #include "faces.h"
 #include "text.h"
+#include "values.h"
 
 // Decides what the clock shows. No hardware access: NixieTubes only passes the result on to the timer.
 namespace esphome::nixie_tubes {
@@ -65,8 +66,8 @@ class ClockDisplay {
     this->time_ = all_tubes(BLANK);
     this->second_ = UNKNOWN;
     this->day_ = 0;
-    // a text and the timer don't need the time
-    if (this->value_ == Value::TEXT || this->timer_active_)
+    // these don't need the time
+    if (this->value_ == Value::TEXT || this->requested_ || this->timer_active_)
       return;
     this->value_ = Value::NONE;
     this->animation_.show(this->time_, Effect::NONE, false, now);
@@ -141,11 +142,36 @@ class ClockDisplay {
     }
     // a new text only changes the digits that differ
     const bool update = this->value_ == Value::TEXT;
+    this->requested_ = false;
     this->value_ = Value::TEXT;
     this->value_start_ = now;
     this->text_duration_ = duration_ms;
     this->text_dots_ = parsed.dots;
     this->animation_.show(parsed.digits, update ? this->digit_effect_ : this->display_effect_, !update, now);
+    return true;
+  }
+
+  /// Shows values once, one after the other for the duration (see parse_values() for the names), also if they are switched off
+  /// for the schedule. An empty list ends it. Returns false and changes nothing if a name or value is unknown or can't be shown.
+  bool show_values(std::string_view names, uint32_t duration_ms, uint32_t now) {
+    if (names.empty()) {
+      if (this->requested_)
+        this->show_time_again_(now);
+      return true;
+    }
+    ValueList list;
+    if (!parse_values(names, list))
+      return false;
+    for (uint8_t i = 0; i < list.size; i++) {
+      Digits digits;
+      if (!this->get_value_digits_(list.choices[i], true, now, digits))
+        return false;
+    }
+    this->requested_ = true;
+    this->request_ = list;
+    this->request_position_ = 0;
+    this->request_duration_ = duration_ms;
+    this->show_value_(list.choices[0], now);
     return true;
   }
 
@@ -296,17 +322,16 @@ class ClockDisplay {
   bool is_animating() const { return this->animation_.is_running() || this->switching_; }
 
  protected:
-  /// In the order in which they are shown
-  enum class Value : uint8_t { NONE, DATE, TEMPERATURE, PRESSURE, HUMIDITY, FACE, TEXT };
-
   bool is_value_over_(uint32_t now) const {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
-    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + (this->value_ == Value::FACE ? FACE_MS : VALUE_MS);
+    const uint32_t duration = this->requested_ ? this->request_duration_ : this->value_ == Value::FACE ? FACE_MS : VALUE_MS;
+    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + duration;
   }
   /// The time or the face instead of it, or the timer while it is active
   void show_time_again_(uint32_t now) {
+    this->requested_ = false;
     this->value_ = Value::NONE;
     FacePicture face;
     this->animation_.show(this->timer_active_                          ? this->get_timer_digits_(now)
@@ -325,7 +350,7 @@ class ClockDisplay {
   /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
   bool get_shown_face_(uint32_t now, FacePicture &out) const {
     if (this->value_ == Value::FACE)
-      return this->get_face_(this->extra_face_, now, out);
+      return this->get_face_(this->shown_face_, now, out);
     return this->value_ == Value::NONE && !this->timer_active_ && this->get_face_(this->face_, now, out);
   }
   /// Rounded up: it starts with the whole duration, and ends when it reaches 0
@@ -367,44 +392,77 @@ class ClockDisplay {
     return this->dots_duration_ >= 1000 || now - this->second_start_ < this->dots_duration_;
   }
 
-  /// In the chosen unit, or -1 if it is switched off, unknown or can't be shown
-  long get_temperature_() const {
-    if (this->temperature_unit_ == TemperatureUnit::OFF || std::isnan(this->temperature_))
-      return -1;
-    return std::lround(this->temperature_unit_ == TemperatureUnit::FAHRENHEIT ? this->temperature_ * 1.8f + 32 : this->temperature_);
-  }
-  /// Shows the next value that is switched on and known. Returns false if there is none.
-  bool show_value_after_(Value last, uint32_t now) {
-    Digits digits;
-    FacePicture face;
-    const long temperature = this->get_temperature_();
-    if (last < Value::DATE && this->date_format_ != DateFormat::OFF && this->day_ > 0) {
-      const bool day_first = this->date_format_ == DateFormat::DAY_FIRST;
-      digits = digit_pairs(day_first ? this->day_ : this->month_, day_first ? this->month_ : this->day_, this->year_);
-      this->value_ = Value::DATE;
-    } else if (last < Value::TEMPERATURE && temperature >= 0) {
-      // on the tubes 3 and 4, to tell it from the humidity
-      const Digits right = number_digits(temperature, 2);
-      digits = {right[2], right[3], right[4], right[5], BLANK, BLANK};
-      this->value_ = Value::TEMPERATURE;
-    } else if (last < Value::PRESSURE && this->pressure_unit_ != PressureUnit::OFF && !std::isnan(this->pressure_)) {
-      const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
-                           : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
-                                                                        : 1.0f;
-      digits = number_digits(std::lround(this->pressure_ * factor), 2);
-      this->value_ = Value::PRESSURE;
-    } else if (last < Value::HUMIDITY && this->show_humidity_ && !std::isnan(this->humidity_)) {
-      digits = number_digits(std::lround(this->humidity_), 2);
-      this->value_ = Value::HUMIDITY;
-    } else if (last < Value::FACE && this->get_face_(this->extra_face_, now, face)) {
-      digits = face.digits;
-      this->value_ = Value::FACE;
-    } else {
-      return false;
+  /// The digits of a value. Returns false if it is unknown, can't be shown, or is switched off. A requested value is shown even if it
+  /// is switched off, in the first unit then.
+  bool get_value_digits_(const ValueChoice &choice, bool requested, uint32_t now, Digits &out) const {
+    switch (choice.value) {
+      case Value::DATE: {
+        if (this->day_ == 0 || (this->date_format_ == DateFormat::OFF && !requested))
+          return false;
+        const bool month_first = this->date_format_ == DateFormat::MONTH_FIRST;
+        out = digit_pairs(month_first ? this->month_ : this->day_, month_first ? this->day_ : this->month_, this->year_);
+        return true;
+      }
+      case Value::TEMPERATURE: {
+        if (std::isnan(this->temperature_) || (this->temperature_unit_ == TemperatureUnit::OFF && !requested))
+          return false;
+        const long temperature = std::lround(
+            this->temperature_unit_ == TemperatureUnit::FAHRENHEIT ? this->temperature_ * 1.8f + 32 : this->temperature_);
+        if (temperature < 0)
+          return false;
+        // on the tubes 3 and 4, to tell it from the humidity
+        const Digits right = number_digits(temperature, 2);
+        out = {right[2], right[3], right[4], right[5], BLANK, BLANK};
+        return true;
+      }
+      case Value::PRESSURE: {
+        if (std::isnan(this->pressure_) || (this->pressure_unit_ == PressureUnit::OFF && !requested))
+          return false;
+        const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
+                             : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
+                                                                          : 1.0f;
+        out = number_digits(std::lround(this->pressure_ * factor), 2);
+        return true;
+      }
+      case Value::HUMIDITY:
+        if (std::isnan(this->humidity_) || !(this->show_humidity_ || requested))
+          return false;
+        out = number_digits(std::lround(this->humidity_), 2);
+        return true;
+      default: {
+        FacePicture face;
+        if (!this->get_face_(choice.face, now, face))
+          return false;
+        out = face.digits;
+        return true;
+      }
     }
+  }
+  /// Returns false if the value can't be shown.
+  bool show_value_(const ValueChoice &choice, uint32_t now) {
+    Digits digits;
+    if (!this->get_value_digits_(choice, this->requested_, now, digits))
+      return false;
+    this->value_ = choice.value;
+    this->shown_face_ = choice.face;
     this->value_start_ = now;
     this->animation_.show(digits, this->display_effect_, true, now);
     return true;
+  }
+  /// Shows the next value that was requested, or else the next one that is switched on and known. Returns false if there is none.
+  bool show_value_after_(Value last, uint32_t now) {
+    if (this->requested_) {
+      while (++this->request_position_ < this->request_.size) {
+        if (this->show_value_(this->request_.choices[this->request_position_], now))
+          return true;
+      }
+      return false;
+    }
+    for (Value value : {Value::DATE, Value::TEMPERATURE, Value::PRESSURE, Value::HUMIDITY, Value::FACE}) {
+      if (value > last && this->show_value_({value, this->extra_face_}, now))
+        return true;
+    }
+    return false;
   }
   SwitchAnimation get_switch_animation_() const { return this->awake_ ? this->wake_animation_ : this->sleep_animation_; }
   uint32_t get_switch_duration_() const {
@@ -471,7 +529,13 @@ class ClockDisplay {
   Digits time_{all_tubes(BLANK)};
   Value value_{Value::NONE};
   uint32_t value_start_{0};
+  Face shown_face_{Face::TIME};
   uint32_t text_duration_{0};
+  /// The value is one of `request_`, not of the schedule
+  bool requested_{false};
+  ValueList request_;
+  uint8_t request_position_{0};
+  uint32_t request_duration_{0};
   std::array<bool, DOT_COUNT> text_dots_{};
   bool twelve_hours_{false};
   bool timer_active_{false};

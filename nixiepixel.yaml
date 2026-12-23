@@ -72,6 +72,26 @@ api:
                   error_message: >-
                     Not possible: use up to 6 digits, spaces or letters that look like digits (A B E G I L O Q S T Z), ':' or '.' only before the last 2 or the last 4 of them,
                     and 0 to 86400 seconds
+    # Shows values once, see docs/guides/show-values.md
+    - action: show_value
+      variables:
+        values: string
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return seconds >= 1 && seconds <= 86400 &&
+                       id(tubes).show_values(std::string_view(values.c_str(), values.size()), seconds * 1000, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: >-
+                    Not possible: use up to 9 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time and binary,
+                    separated by commas, and 1 to 86400 seconds. Each value has to be known, and a temperature can't be below 0.
     - action: start_timer
       variables:
         seconds: int

@@ -104,5 +104,7 @@ the other values.
 
 **Show Extra Face** adds one of the [clock faces](clock-faces.md) at the end, for 6 seconds.
 
+An automation can also show them [on cue](show-values.md).
+
 The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. A temperature below 0 is left out,
 because the tubes have no minus sign.

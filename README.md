@@ -60,7 +60,8 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **Brightness** from 1 to 100 %, also for [each tube and the dots](docs/guides/brightness.md), to even out differences.
 - **[Animations](docs/guides/animations.md)** when the tubes switch on and off, with or without a fade, and effects when the digits
   change, like in the original firmware.
-- **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, e.g. a temperature.
+- **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, and
+  [`show_value`](docs/guides/show-values.md) the date, a value of the sensor or a clock face on cue.
 - **[Clock faces](docs/guides/clock-faces.md)**: a countdown to New Year, the percent of the day, Unix time, binary and more.
 - **[Timer](docs/guides/timer.md)** with an alarm, the **date**, and 12 or 24 hours.
 - **[Tube care](docs/guides/cathode-protection.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them.
@@ -95,6 +96,7 @@ The tubes have to come out for the USB port. Follow [Install](docs/getting-start
   [Back to the original](docs/getting-started/restore.md)
 - [Animations and effects](docs/guides/animations.md)
 - [Clock faces](docs/guides/clock-faces.md)
+- [Show values on cue](docs/guides/show-values.md)
 - [Show a text](docs/guides/show-text.md)
 - [Timer](docs/guides/timer.md)
 - [Brightness](docs/guides/brightness.md)

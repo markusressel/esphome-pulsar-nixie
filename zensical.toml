@@ -24,6 +24,7 @@ nav = [
   { "Guides" = [
     { "Animations and effects" = "guides/animations.md" },
     { "Clock faces" = "guides/clock-faces.md" },
+    { "Show values on cue" = "guides/show-values.md" },
     { "Show a text" = "guides/show-text.md" },
     { "Timer" = "guides/timer.md" },
     { "Brightness" = "guides/brightness.md" },
