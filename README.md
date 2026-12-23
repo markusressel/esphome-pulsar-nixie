@@ -20,22 +20,26 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 ## First start
 
-The tubes are off after the first start. Go on only when a step looks right:
+The USB port is only reachable with the tubes removed. Unplug everything and let the capacitors discharge before you remove
+or insert them. Without the tubes the high voltage is exposed: don't touch the board or the sockets while it has power.
 
-1. In the web interface of the original firmware, switch on "Tubes off at night" with a night that includes now, and wait
-   until the tubes are dark. The bootloader stops the multiplexing, and the tubes keep what they show at that moment.
-2. Unplug the normal supply and connect USB **without** holding BOOT. The clock starts: wait until it runs and the tubes are
-   dark again. If it doesn't know the time or tubes stay lit, unplug it.
-3. `just backup`. It saves the running firmware (1.4.0) with its settings. The clock restarts afterwards: wait until the
-   tubes are dark again.
-4. `just flash` (refuses to run without that backup). Tubes and dots must stay dark. The log shows the IP address.
-5. The log must show two I2C devices, `0x68` (clock) and `0x76` (sensor).
-6. Backlight on: red must be red, otherwise change `channel_colors`.
-7. Tubes on with 50 % brightness: exactly one digit per tube, otherwise unplug at once. The time is one hour ahead (two in summer)
-   until Home Assistant is connected, because the original firmware stored local time in the clock chip.
-8. Tubes on with 100 %, then with 1 %: every digit must still light up evenly and without flicker.
+Without the tubes, on USB only (normal supply unplugged):
 
-Back to the original: `just restore` writes the backup of step 3 back, with version 1.4.0 and its settings. Only if that
+1. `just backup`. It saves the running firmware (1.4.0) with its settings.
+2. `just flash` (refuses to run without that backup). The log shows the IP address, and must show two I2C devices, `0x68`
+   (clock) and `0x76` (sensor).
+3. Add the clock to Home Assistant and check that it stays connected.
+4. `just flash <IP address>` updates it over Wi-Fi. This must work before the tubes go back in: USB is not reachable then.
+5. Leave the light "Tubes" off.
+
+With the tubes, on the normal supply (USB unplugged):
+
+6. Tubes and dots must stay dark after the start.
+7. Backlight on: red must be red, otherwise change `channel_colors`.
+8. Tubes on with 50 % brightness: exactly one digit per tube and the right time, otherwise unplug at once.
+9. Tubes on with 100 %, then with 1 %: every digit must still light up evenly and without flicker.
+
+Back to the original: `just restore` writes the backup of step 1 back, with version 1.4.0 and its settings. Only if that
 backup is unusable: `just restore-1-2-0`, then update to 1.4.0 in its web interface.
 
 ## Hardware
