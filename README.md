@@ -26,8 +26,16 @@
 
 <p align="center"><img src="docs/images/animation-one-by-one-flipping.svg" width="80%" alt="Six nixie tubes wake up one after the other, show the time and fall asleep again"></p>
 
-It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant, without the cloud. The
-reason for it: with the original firmware our clock loses the Wi-Fi after some hours to days, and only comes back after a power cycle.
+It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant, without the cloud.
+
+## Why?
+
+- **Open source**: the original firmware is closed. Here you can read, change and share everything.
+- **Easy to modify**: it is an [ESPHome](https://esphome.io) configuration. Entities, automations and pins are YAML, and what the tubes
+  show is a small, tested C++ component.
+- **More features** than the original: animations for switching on and off, brightness in 1 % steps and for each tube, any number from
+  Home Assistant on the tubes, and an estimate of the tube wear.
+- **Part of Home Assistant**: every setting is an entity for your dashboards and automations, and changes arrive at once.
 
 ## Supported hardware
 

@@ -9,6 +9,15 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
     This firmware is made for the board **IN-16x6 v1.0** and only tested on it. Other revisions or models may use other pins, and
     wrong pins can damage the tubes or the driver. See [Before you start](getting-started/before-you-start.md).
 
+## Why?
+
+- **Open source**: the original firmware is closed. Here you can read, change and share everything.
+- **Easy to modify**: it is an [ESPHome](https://esphome.io) configuration. Entities, automations and pins are YAML, and what the tubes
+  show is a small, tested C++ component.
+- **More features** than the original: animations for switching on and off, brightness in 1 % steps and for each tube, any number from
+  Home Assistant on the tubes, and an estimate of the tube wear.
+- **Part of Home Assistant**: every setting is an entity for your dashboards and automations, and changes arrive at once.
+
 ## What it does
 
 - **Brightness**: from 1 to 100 %, also for each tube and the dots, to even out differences.
