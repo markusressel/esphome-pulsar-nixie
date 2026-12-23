@@ -9,7 +9,7 @@
 
 <div align="center">
 
-[![ESPHome](https://img.shields.io/badge/ESPHome-2026.9-000000?logo=esphome&logoColor=white)](https://esphome.io)
+[![ESPHome](https://img.shields.io/badge/ESPHome-2026.12-000000?logo=esphome&logoColor=white)](https://esphome.io)
 [![Board](https://img.shields.io/badge/board-IN--16x6_v1.0-ff6a1a)](docs/getting-started/before-you-start.md)
 [![CI](https://github.com/markusressel/esphome-pulsar-nixie/actions/workflows/ci.yml/badge.svg)](https://github.com/markusressel/esphome-pulsar-nixie/actions/workflows/ci.yml)
 [![Documentation](https://img.shields.io/badge/docs-online-1793d1)](https://markusressel.github.io/esphome-pulsar-nixie/)

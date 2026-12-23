@@ -3,19 +3,24 @@
 esphome:
   name: nixiepixel
   friendly_name: NixiePixel
-  min_version: 2026.9.0
+  min_version: 2026.12.0
   # Groups the entities in Home Assistant. Moving an entity to another device resets its saved setting once.
   devices:
     - id: effects_device
       name: NixiePixel Effects
+      relation: child
     - id: brightness_device
       name: NixiePixel Brightness
+      relation: child
     - id: protection_device
       name: NixiePixel Cathode Protection
+      relation: child
     - id: wear_device
       name: NixiePixel Wear
+      relation: child
     - id: timer_device
       name: NixiePixel Timer
+      relation: child
   on_boot:
     # after the I2C bus is up: shows the time before the network is there
     priority: -100

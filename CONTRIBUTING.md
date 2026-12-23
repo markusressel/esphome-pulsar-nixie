@@ -14,7 +14,7 @@ Never post your Wi-Fi name or password, `secrets.yaml`, the API key, or anything
 
 ## Set up
 
-You need [ESPHome](https://esphome.io) 2026.9 or newer, [just](https://github.com/casey/just), [uv](https://docs.astral.sh/uv/), `cmake`, `ninja` and
+You need [ESPHome](https://esphome.io) 2026.12 or newer, [just](https://github.com/casey/just), [uv](https://docs.astral.sh/uv/), `cmake`, `ninja` and
 `gtest`. No clock is needed for the tests.
 
 ```shell

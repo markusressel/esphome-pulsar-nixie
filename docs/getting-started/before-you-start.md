@@ -37,7 +37,8 @@ These features of the original firmware are missing:
 ## What you need
 
 - A USB-C cable and a PC with Linux. macOS may work, nobody has tried it.
-- Home Assistant, which also sets the clock
-- [ESPHome](https://esphome.io) 2026.9 or newer and [esptool](https://github.com/espressif/esptool)
+- Home Assistant 2026.9 or newer, which also sets the clock. An older one creates all entities anew when the firmware
+  is updated, because ESPHome 2026.12 identifies them differently.
+- [ESPHome](https://esphome.io) 2026.12 or newer and [esptool](https://github.com/espressif/esptool)
 - [just](https://github.com/casey/just), and for the tests, which run before flashing: `cmake`, `ninja`, `gtest` and
   [uv](https://docs.astral.sh/uv/)

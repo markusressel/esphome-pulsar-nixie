@@ -27,8 +27,9 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: 1.59.0
+      # the C++ linter reads the tests, too
       - name: Install GoogleTest
-        if: matrix.part == 'cpp'
+        if: matrix.part != 'tools'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build libgtest-dev
       - run: just test-${{ matrix.part }}
         if: matrix.part != 'lint'
@@ -44,7 +45,7 @@ jobs:
   firmware:
     runs-on: ubuntu-latest
     env:
-      ESPHOME_VERSION: 2026.9.1
+      ESPHOME_VERSION: 2026.12.2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
