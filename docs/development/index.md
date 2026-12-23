@@ -20,8 +20,11 @@ All decisions about what the clock shows belong into the headers: they don't acc
 | Command | What it does |
 |---|---|
 | `just test` | C++ tests (GoogleTest, also with sanitizers) and the tests of the scripts (pytest). Fails under 100 % line and branch coverage. |
+| `just lint` | Style and typical mistakes in Python, shell scripts, workflows and C++ |
 | `just check` | Checks the configuration |
+| `just test-config` | Tests that the configuration refuses wrong pin options. Needs ESPHome. |
 | `just compile` | Builds the firmware |
+| `just check-interrupt` | After `just compile`: checks that the interrupt of the tubes doesn't use the flash. Otherwise the clock crashes when it saves something. |
 | `just flash <port or IP address>` | Tests, builds and installs it. Needs a backup. |
 | `just docs` | Builds this documentation into `site/`. Broken links fail. |
 | `just docs-serve` | Serves it on http://localhost:8001 and rebuilds it on changes |

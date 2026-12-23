@@ -30,7 +30,42 @@ test-cpp:
 
 # Tests the scripts in tools/ (pytest)
 test-tools:
-    PYTHONPATH=tools uv run --no-project --with pytest==9.2.0 --with pytest-cov==7.1.0 pytest -q -p no:cacheprovider --cov=disassemble --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/tools
+    PYTHONPATH=tools uv run --no-project --with pytest==9.2.0 --with pytest-cov==7.1.0 pytest -q -p no:cacheprovider --cov=disassemble --cov=check_interrupt --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/tools
+
+# Checks the style and typical mistakes: Python, shell scripts, workflows, C++
+[parallel]
+lint: lint-python lint-shell lint-workflows lint-cpp
+
+[private]
+lint-python:
+    uvx ruff@0.17.8 check --select E,F,W,B,UP,SIM,PLE,RUF100,S602,S605 --ignore E501 components tools tests
+
+[private]
+lint-shell:
+    uvx --from shellcheck-py==0.12.0.1 shellcheck tools/*.sh
+
+[private]
+lint-workflows:
+    uvx --from actionlint-py==1.7.12.25 actionlint
+    uvx zizmor@1.33.1 --offline --quiet .github
+
+[private]
+lint-cpp:
+    uvx clang-tidy@23.1.8 --quiet --warnings-as-errors='*' --header-filter='components/.*' \
+        --checks='-*,bugprone-*,clang-analyzer-*,performance-*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-signed-bitwise,-bugprone-incorrect-roundings,-bugprone-reserved-identifier,-clang-analyzer-optin.performance.Padding' \
+        tests/cpp/test_timer.cpp -- -std=c++20 -Icomponents/nixie_tubes
+
+# Tests that the configuration accepts and refuses the right things (needs ESPHome)
+test-config:
+    uv run --no-project --with pytest==9.2.0 pytest -q -p no:cacheprovider tests/config
+
+# After `just compile`: checks that the interrupt of the tubes works while the flash is written
+check-interrupt:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    build=.esphome/build/nixiepixel/build
+    objdump="$(sed -n 's/^CMAKE_OBJDUMP:FILEPATH=//p' "$build/CMakeCache.txt")"
+    python3 tools/check_interrupt.py "$build/firmware.elf" "$objdump"
 
 # Creates secrets.yaml with a new API key. Never overwrites an existing one.
 secrets:

@@ -3,7 +3,7 @@
 import subprocess
 import sys
 import tempfile
-from itertools import groupby
+from itertools import groupby, pairwise
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -57,7 +57,7 @@ def faded(frames: list[tuple[int, float]], total: int, dark: int, element: str) 
     points = frames + [(asleep - at, level) for at, level in reversed(frames)] + [(asleep, 0), (total, 0)]
     # only the corners. Two points at the same time are a jump.
     corners = [points[0]]
-    for point, following in zip(points[1:], points[2:]):
+    for point, following in pairwise(points[1:]):
         (t0, v0), (t1, v1), (t2, v2) = corners[-1], point, following
         if abs((v1 - v0) * (t2 - t0) - (v2 - v0) * (t1 - t0)) > 0.002 * (t2 - t0) or (t1 == t2 and v1 != v2):
             corners.append(point)

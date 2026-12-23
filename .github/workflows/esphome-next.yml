@@ -1,0 +1,32 @@
+# Builds the firmware with the newest ESPHome, also a beta: shows a change that breaks it before users run into it.
+name: Next ESPHome
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esphome-next
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+      - run: uv tool install --prerelease allow esphome
+      - run: esphome version
+      - run: just secrets
+      - run: just test-config
+      - run: just compile
+      - run: just check-interrupt
