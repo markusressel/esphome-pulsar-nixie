@@ -30,8 +30,8 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 - **Cathode Protection**: burns deposits off rarely used digits for the chosen time, with full brightness, also when "Tubes" is off.
   A single tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
 - **Tube 1-6 Wear**, **Tube 1-6 Highest Digit Neglect**, **Most Neglected Digit**, **Cathode Protection Due** and its limit: an estimate of the wear and the
-  cathode poisoning, see [docs/tube-wear.md](docs/tube-wear.md). There is also a sensor for each of the 60 digits. They are disabled
-  and can be enabled in Home Assistant, e.g. for a graph.
+  cathode poisoning, see [docs/tube-wear.md](docs/tube-wear.md). There is also a sensor for each of the 60 digits.
+  Home Assistant records the history of all of them.
 - **Tube 1-6 Brightness**, **Dots Brightness**: to even out differences. Switch "Tubes" and **Calibration** on (an 8 on all tubes,
   steady dots), and make the brighter ones darker until all look the same. Below about 25 % of "Tubes", the shortest possible
   pulse limits the effect.
