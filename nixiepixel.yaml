@@ -39,9 +39,11 @@ ota:
       - button.press: restart_button
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  # also finds a hidden network
+  networks:
+    - ssid: !secret turris_iot_ssid
+      password: !secret turris_iot_pass
+      hidden: true
+  # needed for the hidden network
   fast_connect: true
   # some SuperMini boards have a poor antenna circuit and are more stable with less power
   output_power: 8.5dB

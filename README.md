@@ -22,13 +22,15 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 The tubes are off after the first start. Go on only when a step looks right:
 
-1. `just flash`. Tubes and dots must stay dark.
-2. The log must show two I2C devices, `0x68` (clock) and `0x76` (sensor). Otherwise swap `sda` and `scl`.
-3. Backlight on: red must be red, otherwise change `channel_colors`.
-4. Tubes on "dimmed": exactly one digit per tube, and the right time. Otherwise unplug at once.
-5. Tubes on "full".
+1. Unplug the normal supply, connect USB and run `just backup`. It saves the running firmware (1.4.0) with its settings.
+2. `just flash` (refuses to run without that backup). Tubes and dots must stay dark. The log shows the IP address.
+3. The log must show two I2C devices, `0x68` (clock) and `0x76` (sensor). Otherwise swap `sda` and `scl`.
+4. Backlight on: red must be red, otherwise change `channel_colors`.
+5. Tubes on "dimmed": exactly one digit per tube, and the right time. Otherwise unplug at once.
+6. Tubes on "full".
 
-Back to the original: `just restore-original`, then update to 1.4.0 in its web interface.
+Back to the original: `just restore` writes the backup of step 1 back, with version 1.4.0 and its settings. Only if that
+backup is unusable: `just restore-1-2-0`, then update to 1.4.0 in its web interface.
 
 ## Hardware
 
@@ -48,8 +50,8 @@ Back to the original: `just restore-original`, then update to 1.4.0 in its web i
 ## Usage
 
 ```shell
-just backup                               # only reads
-cp secrets.example.yaml secrets.yaml      # and fill it in
+just backup       # only reads
+just secrets      # once: creates secrets.yaml
 just test
 just compile
 ```
