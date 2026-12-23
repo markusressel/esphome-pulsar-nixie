@@ -9,6 +9,7 @@
 namespace esphome::nixie_tubes {
 
 enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
+enum class TemperatureUnit : uint8_t { OFF, CELSIUS, FAHRENHEIT };
 enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
 
 /// Three numbers with two digits each
@@ -175,6 +176,9 @@ class ClockDisplay {
     this->month_ = month;
     this->year_ = year % 100;
   }
+  /// A temperature below 0 is left out too: the tubes have no minus sign.
+  void set_temperature_unit(TemperatureUnit unit) { this->temperature_unit_ = unit; }
+  void set_temperature(float celsius) { this->temperature_ = celsius; }
   void set_pressure_unit(PressureUnit unit) { this->pressure_unit_ = unit; }
   void set_pressure(float hectopascal) { this->pressure_ = hectopascal; }
   void set_show_humidity(bool show) { this->show_humidity_ = show; }
@@ -243,7 +247,7 @@ class ClockDisplay {
 
  protected:
   /// In the order in which they are shown
-  enum class Value : uint8_t { NONE, DATE, PRESSURE, HUMIDITY, TEXT };
+  enum class Value : uint8_t { NONE, DATE, TEMPERATURE, PRESSURE, HUMIDITY, TEXT };
 
   bool is_value_over_(uint32_t now) const {
     const uint32_t elapsed = now - this->value_start_;
@@ -280,13 +284,25 @@ class ClockDisplay {
     return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
   }
 
+  /// In the chosen unit, or -1 if it is switched off, unknown or can't be shown
+  long get_temperature_() const {
+    if (this->temperature_unit_ == TemperatureUnit::OFF || std::isnan(this->temperature_))
+      return -1;
+    return std::lround(this->temperature_unit_ == TemperatureUnit::FAHRENHEIT ? this->temperature_ * 1.8f + 32 : this->temperature_);
+  }
   /// Shows the next value that is switched on and known. Returns false if there is none.
   bool show_value_after_(Value last, uint32_t now) {
     Digits digits;
+    const long temperature = this->get_temperature_();
     if (last < Value::DATE && this->date_format_ != DateFormat::OFF && this->day_ > 0) {
       const bool day_first = this->date_format_ == DateFormat::DAY_FIRST;
       digits = digit_pairs(day_first ? this->day_ : this->month_, day_first ? this->month_ : this->day_, this->year_);
       this->value_ = Value::DATE;
+    } else if (last < Value::TEMPERATURE && temperature >= 0) {
+      // on the tubes 3 and 4, to tell it from the humidity
+      const Digits right = number_digits(temperature, 2);
+      digits = {right[2], right[3], right[4], right[5], BLANK, BLANK};
+      this->value_ = Value::TEMPERATURE;
     } else if (last < Value::PRESSURE && this->pressure_unit_ != PressureUnit::OFF && !std::isnan(this->pressure_)) {
       const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
                            : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
@@ -369,6 +385,8 @@ class ClockDisplay {
   uint8_t day_{0};
   uint8_t month_{0};
   uint8_t year_{0};
+  TemperatureUnit temperature_unit_{TemperatureUnit::OFF};
+  float temperature_{NAN};
   PressureUnit pressure_unit_{PressureUnit::OFF};
   float pressure_{NAN};
   bool show_humidity_{false};

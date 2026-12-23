@@ -200,3 +200,30 @@ TEST(Date, IsLeftOutWhileItIsUnknown) {
   display.set_time(12, 36, 0, 3000);
   EXPECT_EQ(display.get_picture(3000).digits, (Digits{1, 2, 3, 6, 0, 0}));
 }
+
+TEST(Temperature, IsShownInTheMiddleBeforeThePressure) {
+  struct Case {
+    TemperatureUnit unit;
+    float celsius;
+    Digits digits;
+  };
+  constexpr Digits PRESSURE{_, _, 1, 0, 1, 3};
+  for (const Case &c : {Case{TemperatureUnit::CELSIUS, 21.6f, {_, _, 2, 2, _, _}}, Case{TemperatureUnit::CELSIUS, 5.0f, {_, _, 0, 5, _, _}},
+                        Case{TemperatureUnit::CELSIUS, -0.4f, {_, _, 0, 0, _, _}}, Case{TemperatureUnit::FAHRENHEIT, 21.6f, {_, _, 7, 1, _, _}},
+                        Case{TemperatureUnit::FAHRENHEIT, 40.0f, {_, 1, 0, 4, _, _}}, Case{TemperatureUnit::FAHRENHEIT, -10.0f, {_, _, 1, 4, _, _}},
+                        // left out
+                        Case{TemperatureUnit::CELSIUS, -3.0f, PRESSURE}, Case{TemperatureUnit::CELSIUS, NAN, PRESSURE},
+                        Case{TemperatureUnit::OFF, 21.6f, PRESSURE}}) {
+    ClockDisplay display = clock_with_time();
+    display.set_temperature_unit(c.unit);
+    display.set_temperature(c.celsius);
+    display.set_pressure_unit(PressureUnit::MBAR);
+    display.set_pressure(1013.0f);
+    display.set_time(12, 35, 0, 1000);
+    EXPECT_EQ(display.get_picture(1000).digits, c.digits) << c.celsius;
+    EXPECT_EQ(display.get_dots_level(0, 1000), 0.0f);
+    if (c.digits != PRESSURE) {
+      EXPECT_EQ(display.get_picture(3000).digits, PRESSURE);
+    }
+  }
+}

@@ -25,7 +25,7 @@ the entities.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
-- **Show Date** (and its order), **Show Pressure** (and its unit), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
+- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 
 ## NixiePixel Timer

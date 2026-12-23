@@ -404,7 +404,7 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
   - platform: template
-    # for the nixie effect, the date, the pressure and the humidity
+    # for the nixie effect, the date, the temperature, the pressure and the humidity
     name: Show Every
     device_id: effects_device
     icon: mdi:timer-refresh
@@ -437,6 +437,18 @@ select:
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_date_format(static_cast<nixie_tubes::DateFormat>(i));
+  - platform: template
+    name: Show Temperature
+    device_id: effects_device
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["Off", °C, °F]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_temperature_unit(static_cast<nixie_tubes::TemperatureUnit>(i));
   - platform: template
     name: Show Pressure
     device_id: effects_device
@@ -614,6 +626,8 @@ sensor:
     address: 0x76
     temperature:
       name: Temperature
+      on_value:
+        - lambda: id(tubes).set_temperature(x);
     humidity:
       name: Humidity
       on_value:

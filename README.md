@@ -63,7 +63,7 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, e.g. a temperature.
 - **[Timer](docs/guides/timer.md)** with an alarm, the **date**, and 12 or 24 hours.
 - **[Tube care](docs/guides/cathode-protection.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them.
-- **Climate**: temperature, humidity and pressure, also on the tubes.
+- **Climate**: temperature, humidity and pressure, in Home Assistant and on the tubes.
 - **Backlight** with colors and a rainbow effect, and an hour beep.
 - **Keeps time without a network**, from the battery-backed clock chip.
 

@@ -46,6 +46,6 @@ The entity ID may differ on your system.
 ## Good to know
 
 - The timer also runs and beeps while "Tubes" is off.
-- A [text](show-text.md) shows up in between, and the timer goes on in the background. The date, the pressure and the humidity wait.
+- A [text](show-text.md) shows up in between, and the timer goes on in the background. The date, the temperature, the pressure and the humidity wait.
 - Starting the timer replaces a text.
 - A restart of the clock ends the timer.

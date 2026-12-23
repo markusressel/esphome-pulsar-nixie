@@ -55,8 +55,9 @@ Both effects block the clock loop (`0x42004e4a`) while they run. `components/nix
 - "Digit effect" (`0x42004a68`): every second, only on the digits that change. Flip all or in sequence.
 - "Nixie effect" (`0x42004b2e`): on all tubes, when "Show every" is due (`0x42004ac0`): at second 0 and 30, or at second 30 of
   every 1st, 2nd, 5th, 10th, 20th or 30th minute. It also leads to the date, temperature, pressure and humidity, if they are
-  switched on, for 2 s each. Ours has all but the temperature, rounded instead of cut off.
+  switched on, for 2 s each. Ours has them too, rounded instead of cut off.
 - The date (`0x42004c52`) is DD MM YY or MM DD YY, with both pairs of dots lit.
+- The temperature (`0x42004d50`) is on tubes 2 and 3, counted from 0. Below 0 it shows 0, ours leaves it out.
 - With 12 hours, 0 is shown as 12, and the leading zero stays (`0x42004870`).
 
 ## Cathode protection ("repair mode")
