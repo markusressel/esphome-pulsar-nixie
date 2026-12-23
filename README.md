@@ -14,8 +14,8 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 1. [x] Backup of the original flash (`backups/2026-10-21_original`, firmware 1.2.0, and the update files of 1.4.0)
 2. [x] Pin assignment, from the disassembly: [docs/original-firmware.md](docs/original-firmware.md)
-3. [x] Firmware: tubes (dimmable), dots, LEDs, sensor, real-time clock. Compiles, the tube driver is tested on the PC.
-4. [ ] First start on the clock
+3. [x] Firmware: tubes (dimmable), dots, LEDs, sensor, real-time clock. The tube driver is also tested on the PC.
+4. [x] First start on the clock (2026-12-23): tubes from 1 to 100 %, LEDs, sensor, clock chip, Home Assistant, update over Wi-Fi
 5. [ ] Cathode protection, buzzer, digit effects
 
 ## First start
