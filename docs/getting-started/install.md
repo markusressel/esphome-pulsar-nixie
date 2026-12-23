@@ -11,7 +11,7 @@ just secrets      # creates secrets.yaml with a new API key
 ```
 
 1. Enter the name and password of your Wi-Fi in `secrets.yaml`.
-2. Not in the time zone of Berlin? Change both `timezone` entries in `nixiepixel.yaml`.
+2. Not in the time zone of Berlin? Change `timezone` in `nixiepixel.yaml`.
 3. `just compile` builds the firmware without touching the clock.
 
 ## Flash over USB
@@ -48,3 +48,5 @@ just flash <IP address>
 ```
 
 The settings and the wear of the tubes survive an update.
+
+To keep the clock with the configurations of your other ESPHome devices, see [Use as a package](../guides/use-as-package.md).

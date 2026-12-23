@@ -1,0 +1,913 @@
+# The PulsarNixieClock with six IN-16 tubes, board "IN-16x6 v1.0": tubes, dots, LEDs, sensor, real-time clock. The pins come
+# from the original firmware, see docs/hardware/in-16x6-v1.0/original-firmware.md.
+#
+# The including configuration adds the component nixie_tubes, the name, the Wi-Fi network, the API key, the protection of the
+# updates and the logger, see nixiepixel.yaml and docs/guides/use-as-package.md.
+
+substitutions:
+  timezone: Europe/Berlin
+
+esphome:
+  min_version: 2026.12.0
+  # Groups the entities in Home Assistant. Moving an entity to another device resets its saved setting once.
+  devices:
+    - id: effects_device
+      name: NixiePixel Effects
+      relation: child
+    - id: brightness_device
+      name: NixiePixel Brightness
+      relation: child
+    - id: protection_device
+      name: NixiePixel Cathode Protection
+      relation: child
+    - id: wear_device
+      name: NixiePixel Wear
+      relation: child
+    - id: timer_device
+      name: NixiePixel Timer
+      relation: child
+  on_boot:
+    # after the I2C bus is up: shows the time before the network is there
+    priority: -100
+    then:
+      - ds1307.read_time:
+          id: rtc_time
+  on_shutdown:
+    # saves the time since the last update
+    - component.update: tubes_lit_time
+
+# The settings and the wear of each tube
+packages:
+  tube_1: !include {file: tube.yaml, vars: {tube: 1}}
+  tube_2: !include {file: tube.yaml, vars: {tube: 2}}
+  tube_3: !include {file: tube.yaml, vars: {tube: 3}}
+  tube_4: !include {file: tube.yaml, vars: {tube: 4}}
+  tube_5: !include {file: tube.yaml, vars: {tube: 5}}
+  tube_6: !include {file: tube.yaml, vars: {tube: 6}}
+
+esp32:
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+api:
+  # see the interval below
+  reboot_timeout: 0s
+  actions:
+    # Uses the clock as a display, see docs/guides/show-text.md
+    - action: show_text
+      variables:
+        # "text" is a reserved name in ESPHome
+        message: string
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return seconds >= 0 && seconds <= 86400 &&
+                       id(tubes).show_text(std::string_view(message.c_str(), message.size()), seconds * 1000, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: >-
+                    Not possible: use up to 6 digits, spaces or letters that look like digits (A B E G I L O Q S T Z), ':' or '.' only before the last 2 or the last 4 of them,
+                    and 0 to 86400 seconds
+    # Shows values once, see docs/guides/show-values.md
+    - action: show_value
+      variables:
+        values: string
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return seconds >= 1 && seconds <= 86400 &&
+                       id(tubes).show_values(std::string_view(values.c_str(), values.size()), seconds * 1000, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: >-
+                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary and count_up,
+                    separated by commas, and 1 to 86400 seconds. Each value has to be known, and a temperature can't be below 0.
+    - action: start_timer
+      variables:
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: return seconds > 0 && id(tubes).start_timer(seconds, millis());
+            then:
+              - script.execute: silence
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Not possible: use 1 to 359999 seconds (99:59:59)"
+    - action: start_cathode_protection
+      variables:
+        tube: string
+        digit: string
+        minutes: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return id(tubes).request_protection(std::string_view(tube.c_str(), tube.size()),
+                                                    std::string_view(digit.c_str(), digit.size()), minutes, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Not possible: use tube 1 to 6 or all, digit 0 to 9 or all, and 1 to 720 minutes"
+
+ota:
+  - platform: esphome
+    on_begin:
+      # nothing but the interrupt of the tubes runs during the update: the time would stand still, and a beep would not end
+      - lambda: id(tubes).stop();
+      - output.turn_off: dots_1
+      - output.turn_off: dots_2
+      - output.turn_off: buzzer
+    on_error:
+      - button.press: restart_button
+
+wifi:
+  output_power: 18dB
+  power_save_mode: none
+  # see the interval below
+  reboot_timeout: 0s
+  on_disconnect:
+    - lambda: id(wifi_disconnects)++;
+    - component.update: wifi_disconnects_sensor
+
+debug:
+  update_interval: 60s
+
+nixie_tubes:
+  id: tubes
+  data_pin: GPIO0
+  clock_pin: GPIO1
+  latch_pin:
+    number: GPIO2
+    ignore_strapping_warning: true
+  low_pins:
+    # The original firmware sets 5 and 6 as outputs and never writes them, so they are low. Their purpose is unknown.
+    - GPIO5
+    - GPIO6
+    # Buzzer, active high. The pull-up it has after a reset could switch it on permanently. The output "buzzer" takes the
+    # pin over later, but not in safe mode.
+    - number: GPIO20
+      allow_other_uses: true
+
+globals:
+  - id: wifi_disconnects
+    type: int
+
+script:
+  - id: beep
+    then:
+      - output.set_level:
+          id: buzzer
+          level: 25%
+      - delay: 500ms
+      - output.turn_off: buzzer
+  # The alarm of the timer, with the rhythm of the original firmware: about 5 s
+  - id: timer_beeps
+    then:
+      - repeat:
+          count: 17
+          then:
+            - output.set_level:
+                id: buzzer
+                level: 25%
+            - delay: 200ms
+            - output.turn_off: buzzer
+            - delay: 100ms
+  - id: silence
+    then:
+      - script.stop: timer_beeps
+      - output.turn_off: buzzer
+
+switch:
+  - platform: template
+    name: Timer
+    device_id: timer_device
+    icon: mdi:timer
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_timer_active();
+    turn_on_action:
+      - script.execute: silence
+      - lambda: |-
+          const uint32_t seconds = id(timer_hours).state * 3600 + id(timer_minutes).state * 60 + id(timer_seconds).state;
+          if (!id(tubes).start_timer(seconds, millis()))
+            ESP_LOGW("timer", "Set a duration first");
+    turn_off_action:
+      - lambda: id(tubes).stop_timer(millis());
+      - script.execute: silence
+  - platform: template
+    id: timer_alarm
+    name: Timer Alarm
+    device_id: timer_device
+    icon: mdi:bell
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+  - platform: template
+    name: Timer Blink
+    device_id: timer_device
+    icon: mdi:alarm-light
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_timer_blink(true);
+    turn_off_action:
+      - lambda: id(tubes).set_timer_blink(false);
+  - platform: template
+    id: hour_beep
+    name: Hour Beep
+    icon: mdi:bell
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: template
+    name: Show Humidity
+    device_id: effects_device
+    icon: mdi:water-percent
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_show_humidity(true);
+    turn_off_action:
+      - lambda: id(tubes).set_show_humidity(false);
+  - platform: template
+    name: Wake Fade
+    device_id: effects_device
+    icon: mdi:brightness-6
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_wake_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_wake_fade(false);
+  - platform: template
+    name: Sleep Fade
+    device_id: effects_device
+    icon: mdi:brightness-6
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_sleep_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_sleep_fade(false);
+  # Each digit and dot when it appears or disappears in the animation
+  - platform: template
+    name: Wake Digit Fade
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_wake_digit_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_wake_digit_fade(false);
+  - platform: template
+    name: Sleep Digit Fade
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_sleep_digit_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_sleep_digit_fade(false);
+  # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
+  - platform: template
+    name: Cathode Protection
+    device_id: protection_device
+    icon: mdi:shield-refresh
+    entity_category: config
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_protecting();
+    turn_on_action:
+      - lambda: |-
+          static const uint32_t MINUTES[] = {1, 5, 10, 30, 60, 360, 720};
+          const size_t tube = id(protection_tube).active_index().value_or(0);
+          const size_t digit = id(protection_digit).active_index().value_or(0);
+          const size_t period = id(protection_period).active_index().value_or(0);
+          // the first option of tube and digit is "All"
+          id(tubes).start_protection(tube == 0 ? nixie_tubes::TUBE_COUNT : tube - 1,
+                                     digit == 0 ? nixie_tubes::BLANK : digit - 1, MINUTES[period] * 60000, millis());
+    turn_off_action:
+      - lambda: id(tubes).stop_protection();
+
+  # The same digit on all tubes and steady dots, to compare the brightness. Needs the light "Tubes".
+  - platform: template
+    name: Calibration
+    device_id: brightness_device
+    icon: mdi:tune
+    entity_category: config
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_calibrating();
+    turn_on_action:
+      - lambda: id(tubes).set_calibrating(true);
+    turn_off_action:
+      - lambda: id(tubes).set_calibrating(false);
+
+number:
+  - platform: template
+    id: timer_hours
+    name: Timer Hours
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: h
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: timer_minutes
+    name: Timer Minutes
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 59
+    step: 1
+    mode: box
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: timer_seconds
+    name: Timer Seconds
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 59
+    step: 1
+    mode: box
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+  # How long the zeros stay at the end. Not shorter than the alarm.
+  - platform: template
+    name: Timer End Duration
+    device_id: timer_device
+    icon: mdi:timer-alert
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_timer_end(x * 1000);
+  # 100 % are the timings of the original firmware, or of effects.h for what it doesn't have
+  - platform: template
+    name: Animation Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_switch_speed(x);
+  # Not slower than 50 %: most digit effects have to end within a second
+  - platform: template
+    name: Effect Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 50
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_effect_speed(x);
+  - platform: template
+    name: Dots Blink Duration
+    device_id: effects_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: ms
+    min_value: 50
+    max_value: 1000
+    step: 50
+    initial_value: 1000
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_dots_duration(x);
+  - platform: template
+    name: Dots Brightness
+    device_id: brightness_device
+    icon: mdi:brightness-6
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_dots_scale(x / 100);
+  # When a digit counts as neglected, see docs/development/tube-wear.md
+  - platform: template
+    id: neglect_limit
+    name: Neglect Warning Threshold
+    device_id: protection_device
+    icon: mdi:shield-alert
+    entity_category: config
+    unit_of_measurement: h
+    min_value: 5
+    max_value: 1000
+    step: 5
+    mode: box
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+
+# The effects and the cathode protection work like in the original firmware, see docs/hardware/in-16x6-v1.0/original-firmware.md
+select:
+  - platform: template
+    name: Digit Effect
+    device_id: effects_device
+    icon: mdi:numeric
+    entity_category: config
+    options: ["None", Flip all, Flip in sequence, Fade, Crossfade]
+    initial_option: Flip in sequence
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          using nixie_tubes::Effect;
+          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE};
+          id(tubes).set_digit_effect(EFFECTS[i]);
+  - platform: template
+    name: Nixie Effect
+    device_id: effects_device
+    icon: mdi:animation-play
+    entity_category: config
+    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade]
+    initial_option: "None"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
+  - platform: template
+    # for the nixie effect, the date, the temperature, the pressure and the humidity
+    name: Show Every
+    device_id: effects_device
+    icon: mdi:timer-refresh
+    entity_category: config
+    options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
+    initial_option: 1 minute
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_display_interval(i);
+  - platform: template
+    name: Hour Format
+    icon: mdi:hours-12
+    entity_category: config
+    options: [24 h, 12 h]
+    initial_option: 24 h
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_twelve_hours(i == 1);
+  - platform: template
+    name: Time Format
+    icon: mdi:clock-digital
+    entity_category: config
+    options: ["hh:mm:ss", "hh:mm"]
+    initial_option: "hh:mm:ss"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_show_seconds(i == 0);
+  - platform: template
+    name: Clock Face
+    icon: mdi:clock-star-four-points-outline
+    entity_category: config
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
+    initial_option: Time
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i));
+  - platform: template
+    name: Show Extra Face
+    device_id: effects_device
+    icon: mdi:clock-star-four-points-outline
+    entity_category: config
+    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_extra_face(static_cast<nixie_tubes::Face>(i));
+  - platform: template
+    id: countdown_to
+    name: Countdown To
+    icon: mdi:calendar-star
+    entity_category: config
+    options: [New Year, Countdown Date]
+    initial_option: New Year
+    restore_value: true
+    optimistic: true
+  - platform: template
+    name: Dots Blink
+    device_id: effects_device
+    icon: mdi:dots-horizontal
+    entity_category: config
+    options: [Every 2 seconds, Every second, Always on, "Off"]
+    initial_option: Every 2 seconds
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
+  - platform: template
+    name: Show Date
+    device_id: effects_device
+    icon: mdi:calendar
+    entity_category: config
+    options: ["Off", DD.MM.YY, MM.DD.YY]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_date_format(static_cast<nixie_tubes::DateFormat>(i));
+  - platform: template
+    name: Show Temperature
+    device_id: effects_device
+    icon: mdi:thermometer
+    entity_category: config
+    options: ["Off", °C, °F]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_temperature_unit(static_cast<nixie_tubes::TemperatureUnit>(i));
+  - platform: template
+    name: Show Pressure
+    device_id: effects_device
+    icon: mdi:gauge
+    entity_category: config
+    options: ["Off", mbar, mmHg, inHg]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_pressure_unit(static_cast<nixie_tubes::PressureUnit>(i));
+  # both in the order of the enum
+  - platform: template
+    name: Wake Animation
+    device_id: effects_device
+    icon: mdi:weather-sunset-up
+    entity_category: config
+    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping"]
+    initial_option: "One by one, flipping"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_wake_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
+  - platform: template
+    name: Sleep Animation
+    device_id: effects_device
+    icon: mdi:weather-sunset-down
+    entity_category: config
+    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping"]
+    initial_option: "One by one, flipping"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_sleep_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
+  - platform: template
+    id: protection_tube
+    name: Cathode Protection Tube
+    device_id: protection_device
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [All, "1", "2", "3", "4", "5", "6"]
+    initial_option: All
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: protection_digit
+    name: Cathode Protection Digit
+    device_id: protection_device
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [All, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    initial_option: All
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: protection_period
+    name: Cathode Protection Duration
+    device_id: protection_device
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [1 minute, 5 minutes, 10 minutes, 30 minutes, 1 hour, 6 hours, 12 hours]
+    initial_option: 1 minute
+    restore_value: true
+    optimistic: true
+
+output:
+  - platform: template
+    id: tubes_brightness
+    type: float
+    write_action:
+      - lambda: |-
+          // switching on and off plays an animation, so the display needs to know the target of the fade
+          auto *light = id(tubes_light);
+          float target;
+          light->remote_values.as_brightness(&target);
+          id(tubes).set_awake(light->remote_values.is_on(), millis());
+          id(tubes).set_brightness(state, light->gamma_correct_lut(target));
+  - platform: ledc
+    id: dots_1
+    pin: GPIO7
+    frequency: 1000Hz
+  - platform: ledc
+    id: dots_2
+    pin: GPIO10
+    frequency: 1000Hz
+  - platform: ledc
+    id: buzzer
+    pin:
+      number: GPIO20
+      allow_other_uses: true
+    frequency: 3000Hz
+
+i2c:
+  sda:
+    number: GPIO8
+    ignore_strapping_warning: true
+  scl: GPIO4
+  scan: true
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: ${timezone}
+    on_time_sync:
+      - ds1307.write_time:
+          id: rtc_time
+  # the DS3231 has the same time registers as the DS1307
+  - platform: ds1307
+    id: rtc_time
+    timezone: ${timezone}
+    update_interval: never
+
+datetime:
+  - platform: template
+    id: countdown_date
+    name: Countdown Date
+    type: datetime
+    icon: mdi:calendar-clock
+    entity_category: config
+    time_id: ha_time
+    initial_value: "2030-01-01 00:00:00"
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: count_up_since
+    name: Count Up Since
+    type: datetime
+    icon: mdi:calendar-start
+    entity_category: config
+    time_id: ha_time
+    initial_value: "2026-01-01 00:00:00"
+    restore_value: true
+    optimistic: true
+
+interval:
+  # often enough for the dots to follow the animations
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static nixie_tubes::HourBeep hour_beep_timer;
+          auto now = id(ha_time).now();
+          if (now.is_valid()) {
+            id(tubes).set_date(now.day_of_month, now.month, now.year);
+            static uint8_t last_second = 255;
+            if (now.second != last_second) {
+              last_second = now.second;
+              ESPTime target = now;
+              if (id(countdown_to).active_index() == 0) {
+                // in the first minute of the year the zeros of the last countdown blink
+                if (now.month != 1 || now.day_of_month != 1 || now.hour != 0 || now.minute != 0)
+                  target.year++;
+                target.month = target.day_of_month = 1;
+                target.hour = target.minute = target.second = 0;
+                target.recalc_timestamp_local();
+              } else {
+                target = id(countdown_date).state_as_esptime();
+              }
+              id(tubes).set_countdown_target(nixie_tubes::to_timestamp(target.timestamp));
+              id(tubes).set_count_up_start(nixie_tubes::to_timestamp(id(count_up_since).state_as_esptime().timestamp));
+            }
+            id(tubes).set_time(now.hour, now.minute, now.second, millis(), now.timestamp);
+            if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
+              id(beep).execute();
+          } else {
+            id(tubes).clear(millis());
+          }
+          if (id(tubes).update_timer(millis())) {
+            id(timer_finished).trigger("finished");
+            if (id(timer_alarm).state)
+              id(timer_beeps).execute();
+          }
+          id(dots_1).set_level(id(tubes).get_dot_level(0, millis()));
+          id(dots_2).set_level(id(tubes).get_dot_level(1, millis()));
+  # Instead of the timeouts of ESPHome, which would also end a timer or the cathode protection
+  - interval: 1s
+    then:
+      - lambda: |-
+          // the original firmware does not come back once it lost the connection
+          static nixie_tubes::RestartTimeout wifi_timeout(10 * 60 * 1000);
+          // Also catches a Wi-Fi that looks connected but is dead. Not shorter: it also restarts while Home Assistant is down.
+          static nixie_tubes::RestartTimeout api_timeout(60 * 60 * 1000);
+          const bool busy = id(tubes).is_busy();
+          const bool wifi_due = wifi_timeout.due(wifi::global_wifi_component->is_connected(), busy, millis());
+          const bool api_due = api_timeout.due(api::global_api_server->is_connected(), busy, millis());
+          if (wifi_due || api_due) {
+            ESP_LOGE("nixiepixel", "No %s for too long, restarting", wifi_due ? "Wi-Fi" : "Home Assistant");
+            App.safe_reboot();
+          }
+
+light:
+  - platform: monochromatic
+    id: tubes_light
+    name: Tubes
+    icon: mdi:clock-digital
+    output: tubes_brightness
+    # makes the steps look even. 50 % is about the night mode of the original firmware.
+    gamma_correct: 2.2
+    # dark until somebody switches them on: the first start on new hardware must be safe
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: esp32_rmt_led_strip
+    id: backlight
+    name: Backlight
+    chipset: WS2812
+    channel_colors: GRB
+    pin: GPIO3
+    num_leds: 12
+    restore_mode: RESTORE_DEFAULT_OFF
+    effects:
+      - addressable_rainbow:
+
+# For automations. The switch "Timer" also goes off when somebody stops it.
+event:
+  - platform: template
+    id: timer_finished
+    name: Timer Finished
+    device_id: timer_device
+    icon: mdi:timer-check
+    event_types: [finished]
+
+button:
+  - platform: restart
+    id: restart_button
+    name: Restart
+    entity_category: diagnostic
+
+sensor:
+  - platform: bme280_i2c
+    address: 0x76
+    temperature:
+      name: Temperature
+      on_value:
+        - lambda: id(tubes).set_temperature(x);
+    humidity:
+      name: Humidity
+      on_value:
+        - lambda: id(tubes).set_humidity(x);
+    pressure:
+      name: Pressure
+      on_value:
+        - lambda: id(tubes).set_pressure(x);
+    update_interval: 60s
+  # Diagnostics, mainly to find out why the Wi-Fi drops
+  - platform: wifi_signal
+    name: Wi-Fi Signal
+    update_interval: 60s
+  - platform: template
+    id: wifi_disconnects_sensor
+    # since the start
+    name: Wi-Fi Disconnects
+    icon: mdi:wifi-alert
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(wifi_disconnects);
+  - platform: uptime
+    name: Uptime
+  - platform: internal_temperature
+    name: Chip Temperature
+    entity_category: diagnostic
+    update_interval: 60s
+  - platform: debug
+    free:
+      name: Free Memory
+    min_free:
+      name: Lowest Free Memory
+    block:
+      name: Largest Free Memory Block
+    loop_time:
+      name: Loop Time
+  # whatever the brightness, kept over restarts. For the wear of each tube see packages/tube.yaml
+  - platform: duty_time
+    id: tubes_lit_time
+    name: Tubes Lit Time
+    device_id: wear_device
+    icon: mdi:clock-digital
+    entity_category: diagnostic
+    lambda: return id(tubes).is_lit(millis());
+    restore: true
+    # every update is written to the flash
+    update_interval: 15min
+    unit_of_measurement: h
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.000277778
+
+binary_sensor:
+  - platform: template
+    name: Neglect Warning
+    device_id: protection_device
+    device_class: problem
+    entity_category: diagnostic
+    lambda: |-
+      const auto worst = id(tubes).wear().get_most_neglected();
+      return id(tubes).wear().get_neglect_hours(worst.tube, worst.digit) >= id(neglect_limit).state;
+  - platform: status
+    name: Status
+
+text_sensor:
+  - platform: template
+    name: Most Neglected Digit
+    device_id: protection_device
+    icon: mdi:shield-alert
+    entity_category: diagnostic
+    update_interval: 5min
+    lambda: |-
+      const auto worst = id(tubes).wear().get_most_neglected();
+      if (id(tubes).wear().get_neglect_hours(worst.tube, worst.digit) < 1)
+        return {"None"};
+      return {str_sprintf("Tube %d, digit %d", worst.tube + 1, worst.digit)};
+  - platform: debug
+    reset_reason:
+      name: Reset Reason
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+    ssid:
+      name: Wi-Fi Network
+    bssid:
+      # which access point
+      name: Wi-Fi BSSID
+  - platform: version
+    name: Firmware

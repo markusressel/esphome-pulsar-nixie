@@ -3,13 +3,13 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-CONFIG = (ROOT / "nixiepixel.yaml").read_text()
+CONFIG = (ROOT / "packages" / "clock.yaml").read_text()
 ENTITIES = (ROOT / "docs" / "reference" / "entities.md").read_text()
 
 
 def test_all_entities_are_in_the_reference():
     # without the names of the sub-devices and of the device itself
-    configs = [CONFIG.split("\npackages:")[1], *(path.read_text() for path in (ROOT / "packages").glob("*.yaml"))]
+    configs = [CONFIG.split("\npackages:")[1], (ROOT / "packages" / "tube.yaml").read_text()]
     names = {name for text in configs for name in re.findall(r"^\s+(?:- )?name: (.+)$", text, re.MULTILINE)}
     assert len(names) > 60
     names = {name.replace("${tube}", "1-6").replace("${digit}", "0-9") for name in names}

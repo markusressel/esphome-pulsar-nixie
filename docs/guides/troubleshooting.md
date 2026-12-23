@@ -8,7 +8,7 @@
 
 ## The time is wrong
 
-Set both `timezone` entries in `nixiepixel.yaml` to your time zone, and update the clock. Home Assistant sets the clock whenever it is
+Set `timezone` in `nixiepixel.yaml` to your time zone, and update the clock. Home Assistant sets the clock whenever it is
 connected.
 
 For 12 instead of 24 hours use the setting **Hour Format**.
@@ -17,7 +17,7 @@ For 12 instead of 24 hours use the setting **Hour Format**.
 
 - The ESP32-C3 only knows 2.4 GHz.
 - Check the name and password in `secrets.yaml`. Both are case-sensitive.
-- A log with "Handshake Failed" can mean a weak signal. The transmit power is `output_power` in `nixiepixel.yaml`: with 8.5 dB our clock
+- A log with "Handshake Failed" can mean a weak signal. The transmit power is `output_power` in `packages/clock.yaml`: with 8.5 dB our clock
   couldn't join, with 18 dB it does.
 
 ## The clock restarts now and then

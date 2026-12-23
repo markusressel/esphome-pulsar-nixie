@@ -9,7 +9,7 @@
 | Tubes | 6 x IN-16 |
 | Controller | ESP32-C3 SuperMini, 4 MB flash |
 | Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
-| Configuration | [`nixiepixel.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/nixiepixel.yaml) |
+| Configuration | [`packages/clock.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/packages/clock.yaml) |
 
 ## Parts
 
