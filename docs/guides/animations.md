@@ -11,8 +11,8 @@ Two kinds of fades can be switched on and off, and combined:
 
 - **Wake Fade** and **Sleep Fade** fade the brightness of the whole display meanwhile, with every animation. Without them and
   without an animation the tubes switch at once.
-- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. "Count up", "Flip in sequence" and
-  "None" don't change with them, because all tubes are lit from the start.
+- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up" and "Flip in sequence"
+  all of them do that together. "None" doesn't change with them.
 
 The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
 the sleep animation.
@@ -49,7 +49,7 @@ The digits come in from the right. As a sleep animation it is called "Slide out"
 
 ### Flip in sequence
 
-All tubes are lit, and one after the other runs through 0-9.
+All tubes light up, and then one after the other runs through 0-9.
 
 ![Animation "Flip in sequence"](../images/animation-flip-in-sequence.svg)
 

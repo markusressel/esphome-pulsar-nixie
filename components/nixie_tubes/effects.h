@@ -216,7 +216,7 @@ constexpr uint8_t DOT_COUNT = 2;
 /// How long one tube flips through 0-9
 constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
 
-/// How long a digit or dot takes to appear. 0 if all of them are there from the start.
+/// How long a digit or dot takes to appear. In COUNT and FLIP_SEQUENCE all of them appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
   switch (animation) {
     case SwitchAnimation::ROLL:
@@ -224,6 +224,8 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
     case SwitchAnimation::SLIDE:
       return 150;
     case SwitchAnimation::CENTER:
+    case SwitchAnimation::COUNT:
+    case SwitchAnimation::FLIP_SEQUENCE:
       return 300;
     case SwitchAnimation::ONE_BY_ONE_FLIP:
     case SwitchAnimation::CENTER_FLIP:
@@ -247,7 +249,7 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
     case SwitchAnimation::SLIDE:
       return TUBE_COUNT * appear_duration(animation);
     case SwitchAnimation::FLIP_SEQUENCE:
-      return TUBE_COUNT * FLIP_TUBE_MS;
+      return appear_duration(animation) + TUBE_COUNT * FLIP_TUBE_MS;
     default:
       return 1000;
   }
@@ -330,7 +332,9 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
       case SwitchAnimation::FLIP_SEQUENCE:
       case SwitchAnimation::ONE_BY_ONE_FLIP:
       case SwitchAnimation::CENTER_FLIP: {
-        const uint32_t flip_start = animation == SwitchAnimation::FLIP_SEQUENCE ? i * FLIP_TUBE_MS : start;
+        // the first tube flips when all of them have appeared
+        const uint32_t flip_start =
+            animation == SwitchAnimation::FLIP_SEQUENCE ? appear_duration(animation) + i * FLIP_TUBE_MS : start;
         if (elapsed >= flip_start && elapsed - flip_start < FLIP_TUBE_MS)
           out[i] = (elapsed - flip_start) / FLIP_SEQUENCE_STEP_MS;
         break;

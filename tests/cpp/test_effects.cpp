@@ -188,10 +188,13 @@ TEST(SwitchAnimation, Slide) {
 
 TEST(SwitchAnimation, FlipSequence) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::FLIP_SEQUENCE, FROM, elapsed); };
-  EXPECT_EQ(frame(0), (Digits{0, 2, 3, 4, 5, 6}));
-  EXPECT_EQ(frame(99), (Digits{9, 2, 3, 4, 5, 6}));
-  EXPECT_EQ(frame(100), (Digits{1, 0, 3, 4, 5, 6}));
-  EXPECT_EQ(frame(599), (Digits{1, 2, 3, 4, 5, 9}));
+  // time to fade in before
+  EXPECT_EQ(frame(0), FROM);
+  EXPECT_EQ(frame(299), FROM);
+  EXPECT_EQ(frame(300), (Digits{0, 2, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(399), (Digits{9, 2, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(400), (Digits{1, 0, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(899), (Digits{1, 2, 3, 4, 5, 9}));
 }
 
 TEST(SwitchAnimation, OneByOneFlip) {
@@ -228,7 +231,13 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
   EXPECT_EQ(level(600, true), 0.0f);
   EXPECT_EQ(level(750, true), 0.5f);
   EXPECT_EQ(level(900, true), 1.0f);
-  EXPECT_EQ(appear_level(SwitchAnimation::COUNT, 0, 0, true), 1.0f);
+  // all together
+  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE}) {
+    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
+      EXPECT_EQ(appear_level(animation, tube_start(animation, tube), 150, true), 0.5f);
+    EXPECT_EQ(appear_level(animation, dot_start(animation, 1), 150, true), 0.5f);
+  }
+  EXPECT_EQ(appear_level(SwitchAnimation::NONE, 0, 0, true), 1.0f);
 }
 
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
