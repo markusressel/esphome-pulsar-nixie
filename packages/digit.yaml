@@ -3,6 +3,7 @@
 sensor:
   - platform: template
     name: Tube ${tube} Digit ${digit} Neglect
+    device_id: wear_device
     icon: mdi:shield-alert
     entity_category: diagnostic
     unit_of_measurement: h

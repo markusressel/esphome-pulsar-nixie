@@ -14,6 +14,7 @@ packages:
 number:
   - platform: template
     name: Tube ${tube} Brightness
+    device_id: brightness_device
     icon: mdi:brightness-6
     entity_category: config
     unit_of_measurement: "%"
@@ -30,6 +31,7 @@ sensor:
   - platform: template
     # converted to full brightness
     name: Tube ${tube} Wear
+    device_id: wear_device
     icon: mdi:timer-sand
     entity_category: diagnostic
     unit_of_measurement: h
@@ -40,6 +42,7 @@ sensor:
     lambda: return id(tubes).wear().get_lit_hours(${tube} - 1);
   - platform: template
     name: Tube ${tube} Highest Digit Neglect
+    device_id: wear_device
     icon: mdi:shield-alert
     entity_category: diagnostic
     unit_of_measurement: h

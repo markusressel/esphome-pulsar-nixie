@@ -21,6 +21,9 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 ## Settings in Home Assistant
 
+The entities are grouped into devices: "NixiePixel" (tubes, backlight, climate, system), "NixiePixel Effects", "NixiePixel
+Brightness", "NixiePixel Cathode Protection" and "NixiePixel Wear".
+
 - **Tubes**: on, off and brightness. A change of the brightness fades.
 - **Wake Animation**, **Sleep Animation**: what the digits and dots do meanwhile. Each sleep animation is the wake animation backwards.
   With "flipping", each tube runs through 0-9 when it appears or before it goes dark.

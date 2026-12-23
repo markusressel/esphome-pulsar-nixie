@@ -4,6 +4,16 @@ esphome:
   name: nixiepixel
   friendly_name: NixiePixel
   min_version: 2026.9.0
+  # Groups the entities in Home Assistant. Moving an entity to another device resets its saved setting once.
+  devices:
+    - id: effects_device
+      name: NixiePixel Effects
+    - id: brightness_device
+      name: NixiePixel Brightness
+    - id: protection_device
+      name: NixiePixel Cathode Protection
+    - id: wear_device
+      name: NixiePixel Wear
   on_boot:
     # after the I2C bus is up: shows the time before the network is there
     priority: -100
@@ -130,6 +140,7 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
   - platform: template
     name: Show Humidity
+    device_id: effects_device
     icon: mdi:water-percent
     entity_category: config
     optimistic: true
@@ -140,6 +151,7 @@ switch:
       - lambda: id(tubes).set_show_humidity(false);
   - platform: template
     name: Wake Fade
+    device_id: effects_device
     icon: mdi:brightness-6
     entity_category: config
     optimistic: true
@@ -150,6 +162,7 @@ switch:
       - lambda: id(tubes).set_wake_fade(false);
   - platform: template
     name: Sleep Fade
+    device_id: effects_device
     icon: mdi:brightness-6
     entity_category: config
     optimistic: true
@@ -161,6 +174,7 @@ switch:
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Cathode Protection
+    device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
     restore_mode: ALWAYS_OFF
@@ -180,6 +194,7 @@ switch:
   # The same digit on all tubes and steady dots, to compare the brightness. Needs the light "Tubes".
   - platform: template
     name: Calibration
+    device_id: brightness_device
     icon: mdi:tune
     entity_category: config
     restore_mode: ALWAYS_OFF
@@ -192,6 +207,7 @@ switch:
 number:
   - platform: template
     name: Dots Brightness
+    device_id: brightness_device
     icon: mdi:brightness-6
     entity_category: config
     unit_of_measurement: "%"
@@ -207,6 +223,7 @@ number:
   - platform: template
     id: neglect_limit
     name: Cathode Protection Limit
+    device_id: protection_device
     icon: mdi:shield-alert
     entity_category: config
     unit_of_measurement: h
@@ -222,6 +239,7 @@ number:
 select:
   - platform: template
     name: Digit Effect
+    device_id: effects_device
     icon: mdi:numeric
     entity_category: config
     options: ["None", Flip all, Flip in sequence]
@@ -235,6 +253,7 @@ select:
           id(tubes).set_digit_effect(EFFECTS[i]);
   - platform: template
     name: Nixie Effect
+    device_id: effects_device
     icon: mdi:animation-play
     entity_category: config
     options: ["None", Shift left, Shift right, Flip all, Flip in sequence]
@@ -247,6 +266,7 @@ select:
   - platform: template
     # for the nixie effect, the pressure and the humidity
     name: Show Every
+    device_id: effects_device
     icon: mdi:timer-refresh
     entity_category: config
     options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
@@ -257,6 +277,7 @@ select:
       - lambda: id(tubes).set_display_interval(i);
   - platform: template
     name: Show Pressure
+    device_id: effects_device
     icon: mdi:gauge
     entity_category: config
     options: ["Off", mbar, mmHg, inHg]
@@ -269,6 +290,7 @@ select:
   # both in the order of the enum
   - platform: template
     name: Wake Animation
+    device_id: effects_device
     icon: mdi:weather-sunset-up
     entity_category: config
     options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping"]
@@ -279,6 +301,7 @@ select:
       - lambda: id(tubes).set_wake_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
   - platform: template
     name: Sleep Animation
+    device_id: effects_device
     icon: mdi:weather-sunset-down
     entity_category: config
     options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping"]
@@ -290,6 +313,7 @@ select:
   - platform: template
     id: protection_tube
     name: Cathode Protection Tube
+    device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
     options: [All, "1", "2", "3", "4", "5", "6"]
@@ -299,6 +323,7 @@ select:
   - platform: template
     id: protection_digit
     name: Cathode Protection Digit
+    device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
     options: [All, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
@@ -308,6 +333,7 @@ select:
   - platform: template
     id: protection_period
     name: Cathode Protection Period
+    device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
     options: [1 minute, 5 minutes, 10 minutes, 30 minutes, 1 hour, 6 hours, 12 hours]
@@ -452,6 +478,7 @@ sensor:
   # whatever the brightness, kept over restarts. For the wear of each tube see packages/tube.yaml
   - platform: duty_time
     name: Tubes Lit Time
+    device_id: wear_device
     icon: mdi:clock-digital
     entity_category: diagnostic
     lambda: return id(tubes).is_lit(millis());
@@ -466,6 +493,7 @@ sensor:
 binary_sensor:
   - platform: template
     name: Cathode Protection Due
+    device_id: protection_device
     device_class: problem
     entity_category: diagnostic
     lambda: |-
@@ -477,6 +505,7 @@ binary_sensor:
 text_sensor:
   - platform: template
     name: Most Neglected Digit
+    device_id: protection_device
     icon: mdi:shield-alert
     entity_category: diagnostic
     update_interval: 5min
