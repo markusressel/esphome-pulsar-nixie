@@ -1,6 +1,6 @@
 # Install
 
-Read [Before you start](before-you-start.md) first: your board has to be **IN-16x6 v1.0**, and the clock has dangerous voltages inside.
+Read [Before you start](before-you-start.md) first: your board has to be [supported](../hardware/index.md), and the clock has dangerous voltages inside.
 
 ## Prepare
 

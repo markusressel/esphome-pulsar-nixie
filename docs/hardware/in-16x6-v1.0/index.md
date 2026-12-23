@@ -1,8 +1,15 @@
-# Hardware
+# IN-16x6 v1.0
 
-![Board IN-16x6 v1.0, front](../images/board-front.jpg)
+![Board IN-16x6 v1.0, front](../../images/board-in-16x6-v1.0.jpg)
 
-The board "IN-16x6 v1.0". The name and revision are printed above the connectors at the bottom right.
+| | |
+|---|---|
+| Status | **Supported**, runs on the author's clock |
+| How to recognize it | "IN-16x6 v1.0" is printed above the connectors at the bottom right |
+| Tubes | 6 x IN-16 |
+| Controller | ESP32-C3 SuperMini, 4 MB flash |
+| Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
+| Configuration | [`nixiepixel.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/nixiepixel.yaml) |
 
 ## Parts
 
@@ -30,7 +37,7 @@ The board "IN-16x6 v1.0". The name and revision are printed above the connectors
 | 7, 10 | The two pairs of dots (PWM) |
 | 20 | Buzzer (PWM, 3 kHz), must be low when silent |
 
-They come from the disassembly of the original firmware, see [The original firmware](../development/original-firmware.md).
+They come from the disassembly of the original firmware, see [The original firmware](original-firmware.md).
 
 ## Multiplexing
 

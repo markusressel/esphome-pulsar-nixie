@@ -27,7 +27,7 @@
 <p align="center"><img src="docs/images/animation-one-by-one-flipping.svg" width="80%" alt="Six nixie tubes wake up one after the other, show the time and fall asleep again"></p>
 
 <p align="center"><img src="https://github.com/user-attachments/assets/dc26b52f-6da8-4b92-8503-02cc8602415c" width="380" alt="The PulsarNixieClock: six nixie tubes in a wooden case"><br>
-<sub>The PulsarNixieClock. The board in this product photo is not the IN-16x6 v1.0: compare yours with <a href="docs/images/board-front.jpg">our photo</a>.</sub></p>
+<sub>The PulsarNixieClock. The board in this product photo is not the IN-16x6 v1.0: compare yours with <a href="docs/images/board-in-16x6-v1.0.jpg">our photo</a>.</sub></p>
 
 It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant, without the cloud.
 
@@ -38,20 +38,22 @@ It replaces the original firmware of the [PulsarNixieClock][product] and brings 
   show is a small, tested C++ component.
 - **More features** than the original: animations for switching on and off, brightness in 1 % steps and for each tube, any number from
   Home Assistant on the tubes, and an estimate of the tube wear.
-- **Part of Home Assistant**: every setting is an entity for your dashboards and automations, and changes arrive at once.
+- **No custom integration needed**: the clock uses the ESPHome integration that is part of Home Assistant. Every setting is an entity
+  for your dashboards and automations, and changes arrive at once.
 
 ## Supported hardware
 
-| | |
-|---|---|
-| Device | [PulsarNixieClock][product], 6 x IN-16 |
-| Board revision | **IN-16x6 v1.0**, printed on the board above the connectors at the bottom right ([photo](docs/reference/hardware.md)) |
-| Controller | ESP32-C3 SuperMini, 4 MB flash |
-| Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
+| Board | Controller | Status |
+|---|---|---|
+| **[IN-16x6 v1.0](docs/hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right | ESP32-C3 SuperMini | Supported |
+| [Others](docs/hardware/index.md), like the one in the product photo | | [Findings wanted](docs/hardware/add-a-board.md) |
 
 > [!CAUTION]
-> Only tested on this board revision. The clock exists with other boards, which may use other pins, and wrong pins can damage the tubes or the driver.
+> Only flash a supported board: others may use other pins, and wrong pins can damage the tubes or the driver.
 > The tubes run on about 170 V: read [Before you start](docs/getting-started/before-you-start.md) before you open the clock.
+
+**You have another board?** Let Claude or another coding agent analyse its original firmware, and open an issue with the findings, so that
+support for it can be added here. [Add your board](docs/hardware/add-a-board.md) has the steps and a prompt to copy.
 
 ## Features
 
@@ -95,8 +97,8 @@ The tubes have to come out for the USB port. Follow [Install](docs/getting-start
 - [Cathode protection](docs/guides/cathode-protection.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 - [Entities](docs/reference/entities.md)
-- [Hardware](docs/reference/hardware.md)
-- [Development](docs/development/index.md)
+- [Supported hardware](docs/hardware/index.md), [Add your board](docs/hardware/add-a-board.md)
+- [Development](docs/development/index.md), [Contributing](CONTRIBUTING.md)
 
 This is a hobby project, not made or supported by the maker of the clock.
 

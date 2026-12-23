@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://markusressel.github.io/esphome-pulsar-nixie/
+    about: Installation, entities and troubleshooting
+  - name: The original firmware in Home Assistant
+    url: https://github.com/markusressel/ha-pulsar-nixie/issues
+    about: Problems with the integration for the clock with its original firmware

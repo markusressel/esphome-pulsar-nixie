@@ -30,11 +30,17 @@ nav = [
   ] },
   { "Reference" = [
     { "Entities" = "reference/entities.md" },
-    { "Hardware" = "reference/hardware.md" },
+  ] },
+  { "Hardware" = [
+    { "Supported hardware" = "hardware/index.md" },
+    { "IN-16x6 v1.0" = [
+      { "Parts and pins" = "hardware/in-16x6-v1.0/index.md" },
+      { "The original firmware" = "hardware/in-16x6-v1.0/original-firmware.md" },
+    ] },
+    { "Add your board" = "hardware/add-a-board.md" },
   ] },
   { "Development" = [
     "development/index.md",
-    { "The original firmware" = "development/original-firmware.md" },
     { "Tube wear" = "development/tube-wear.md" },
   ] },
 ]

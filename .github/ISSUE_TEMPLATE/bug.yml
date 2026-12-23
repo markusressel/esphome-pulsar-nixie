@@ -1,0 +1,44 @@
+name: Something doesn't work
+description: A problem with this firmware on a supported board
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove your Wi-Fi name and password, API keys and addresses from everything you paste.** Never attach a backup of the clock.
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      description: What is printed on it, see [Supported hardware](https://markusressel.github.io/esphome-pulsar-nixie/dev/hardware/)
+      options:
+        - IN-16x6 v1.0
+        - Another one (please use the template "Another board")
+        - I don't know
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you installed (`git log -1 --oneline`), and the version of ESPHome (`esphome version`)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: With the steps that lead to it. A photo or video helps if it is about the tubes.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "`esphome logs nixiepixel.yaml --device <IP address>`"
+      render: text
+  - type: textarea
+    id: changes
+    attributes:
+      label: Your own changes
+      description: What you changed in the configuration, if anything

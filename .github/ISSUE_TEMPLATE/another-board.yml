@@ -1,0 +1,66 @@
+name: Another board
+description: Findings about a board that isn't supported yet
+title: "Board: "
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! [Add your board](https://markusressel.github.io/esphome-pulsar-nixie/dev/hardware/add-a-board/) explains how to find out the pins with a coding agent. Incomplete findings help too.
+
+        **Never attach the backup or parts of the original firmware**: they contain your Wi-Fi password and the closed code of the maker.
+  - type: input
+    id: board
+    attributes:
+      label: Print on the board
+      description: Name, revision, date
+      placeholder: IN-16x6 v2.0
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      description: The print on the module, or what `esptool flash-id` says (without the MAC address)
+  - type: input
+    id: firmware
+    attributes:
+      label: Version of the original firmware
+      placeholder: 6c3sq-1.4.0
+  - type: input
+    id: tubes
+    attributes:
+      label: Tubes
+      placeholder: 6 x IN-16
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos
+      description: Front and back of the board. Drop the files here.
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: Pins, driver of the tubes, multiplexing, I2C addresses. Say for each whether it is proven, likely or unknown, and how you know it.
+  - type: input
+    id: agent
+    attributes:
+      label: How were they made?
+      placeholder: Claude Code with the prompt of the documentation, checked twice
+  - type: dropdown
+    id: testing
+    attributes:
+      label: Would you test a firmware on your clock?
+      options:
+        - "Yes"
+        - Maybe
+        - "No"
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private data
+      options:
+        - label: This issue contains no Wi-Fi name or password, no MAC address, and no files or code of the original firmware
+          required: true

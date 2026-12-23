@@ -6,7 +6,7 @@
 #include "tube_frame.h"
 
 // What the tubes show over time, with the timings of the original firmware. No hardware access, so that it can be
-// tested on the PC. Addresses of the original functions: docs/development/original-firmware.md.
+// tested on the PC. Addresses of the original functions: docs/hardware/in-16x6-v1.0/original-firmware.md.
 namespace esphome::nixie_tubes {
 
 constexpr Digits all_tubes(uint8_t digit) { return {digit, digit, digit, digit, digit, digit}; }

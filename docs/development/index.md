@@ -33,6 +33,6 @@ GitHub runs the tests and builds the firmware for every push and pull request, a
 
 ## Background
 
-- [The original firmware](original-firmware.md): pins and timings, read from its disassembly
+- [Supported hardware](../hardware/index.md): a page per board, with the pins and what the original firmware does
 - [Tube wear](tube-wear.md): what is known about it, and the model
-- [Hardware](../reference/hardware.md)
+- [Contributing](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/CONTRIBUTING.md)

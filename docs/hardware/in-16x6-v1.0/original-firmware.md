@@ -1,4 +1,4 @@
-# The original firmware
+# The original firmware of IN-16x6 v1.0
 
 Of the PulsarNixieClock with six IN-16 tubes, board "IN-16x6 v1.0".
 

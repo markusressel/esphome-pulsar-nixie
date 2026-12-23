@@ -6,8 +6,8 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
 ![Six nixie tubes wake up one after the other, show the time and fall asleep again](images/animation-one-by-one-flipping.svg)
 
 !!! warning "Check your board first"
-    This firmware is made for the board **IN-16x6 v1.0** and only tested on it. Other revisions or models may use other pins, and
-    wrong pins can damage the tubes or the driver. See [Before you start](getting-started/before-you-start.md).
+    The clock exists with different boards, and wrong pins can damage the tubes or the driver. See
+    [Supported hardware](hardware/index.md). Yours isn't there? [Help to add it](hardware/add-a-board.md).
 
 ## Why?
 
@@ -16,7 +16,8 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
   show is a small, tested C++ component.
 - **More features** than the original: animations for switching on and off, brightness in 1 % steps and for each tube, any number from
   Home Assistant on the tubes, and an estimate of the tube wear.
-- **Part of Home Assistant**: every setting is an entity for your dashboards and automations, and changes arrive at once.
+- **No custom integration needed**: the clock uses the ESPHome integration that is part of Home Assistant. Every setting is an entity
+  for your dashboards and automations, and changes arrive at once.
 
 ## What it does
 
@@ -34,8 +35,8 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
 | | [ha-pulsar-nixie][ha-pulsar-nixie] | esphome-pulsar-nixie (this one) |
 |---|---|---|
 | Firmware of the clock | The original one stays | **Replaced** |
-| Connection | Its own integration, asks the clock every 30 s | ESPHome integration, changes arrive at once |
-| Installation | Copy an integration, nothing to open | USB cable, tubes have to come out once |
+| Integration | A custom one, from HACS. It asks the clock every 30 s. | **None to install**: ESPHome is part of Home Assistant. Changes arrive at once. |
+| Installation | The clock stays closed | USB cable, tubes have to come out once |
 
 They don't work together: ha-pulsar-nixie needs the original firmware.
 
@@ -44,6 +45,7 @@ They don't work together: ha-pulsar-nixie needs the original firmware.
 | I want to | Go to |
 |---|---|
 | See whether my clock fits, and what I lose | [Before you start](getting-started/before-you-start.md) |
+| Get my board supported | [Add your board](hardware/add-a-board.md) |
 | Install the firmware | [Install](getting-started/install.md) |
 | Get the original firmware back | [Back to the original](getting-started/restore.md) |
 | Know what an entity does | [Entities](reference/entities.md) |

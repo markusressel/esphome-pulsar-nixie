@@ -2,19 +2,17 @@
 
 ## Does your clock fit?
 
-| | |
-|---|---|
-| Device | [PulsarNixieClock][product] with 6 x IN-16 |
-| Board revision | **IN-16x6 v1.0** |
-| Controller | ESP32-C3 SuperMini, 4 MB flash |
-| Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
+Look at the print on the board and compare it with [Supported hardware](../hardware/index.md). So far that is one board:
 
-The revision is printed on the board, above the connectors at the bottom right:
+- **[IN-16x6 v1.0](../hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right:
 
-![The board, with "IN-16x6 v1.0" at the bottom right](../images/board-front.jpg)
+![The board, with "IN-16x6 v1.0" at the bottom right](../images/board-in-16x6-v1.0.jpg)
 
-!!! danger "Another revision or model?"
-    Don't flash it. The clock exists with other boards: the one in the product photos has another ESP32 module. The pins may differ, and wrong pins can damage the tubes or the driver.
+!!! danger "Another board?"
+    Don't flash it. The clock exists with other boards: the one in the product photos has a different ESP32 module. The pins may differ,
+    and wrong pins can damage the tubes or the driver.
+
+    You can help to get yours supported, with a coding agent: [Add your board](../hardware/add-a-board.md).
 
 ## High voltage
 
@@ -45,5 +43,3 @@ These features of the original firmware are missing:
 - [ESPHome](https://esphome.io) 2026.9 or newer and [esptool](https://github.com/espressif/esptool)
 - [just](https://github.com/casey/just), and for the tests, which run before flashing: `cmake`, `ninja`, `gtest` and
   [uv](https://docs.astral.sh/uv/)
-
-[product]: https://www.etsy.com/de-en/listing/1688699031/nixie-tube-clock-pulsar-in-16-6-tubes
