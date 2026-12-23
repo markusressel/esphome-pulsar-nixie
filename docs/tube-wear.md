@@ -22,11 +22,11 @@ No source has a figure for the poisoning of the IN-16, or says whether it contai
 - **Neglect** of a digit: grows by one hour per hour (at full brightness) in which other digits of the same tube are lit. One minute
   in which the digit itself is lit takes away one hour. This factor of 60 is **our guess**: the example above gives about 700, and
   equal use of all digits like in the data sheets gives 9.
-- **Limit**: 100 h by default. Mullard's 100 h are about how long one digit may stay lit. If the digits take turns, each one waits
+- **Neglect Warning Threshold**: 100 h by default. Mullard's 100 h are about how long one digit may stay lit. If the digits take turns, each one waits
   up to 900 h, so 100 h is cautious.
 
-Both start at 0, the hours with the original firmware are missing. If a digit has dark spots although it is under the limit, lower
-the limit. The counters are saved every 15 minutes and before a restart.
+Both start at 0, the hours with the original firmware are missing. If a digit has dark spots although it is under the threshold,
+lower the threshold. The counters are saved every 15 minutes and before a restart.
 
 [elekont]: https://www.elekont.ru/catalog/indikatory/in-16.html
 [soviet-tubes]: https://soviet-tubes.com/product/in-16-nixie-tube/

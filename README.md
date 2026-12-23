@@ -19,26 +19,60 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 5. [x] Cathode protection, hour beep, digit effects like the original, brightness per tube, animations for switching on and off
 6. [ ] Test these on the clock
 
-## Settings in Home Assistant
+## Entities in Home Assistant
 
-The entities are grouped into devices: "NixiePixel" (tubes, backlight, climate, system), "NixiePixel Effects", "NixiePixel
-Brightness", "NixiePixel Cathode Protection" and "NixiePixel Wear".
+Home Assistant can't show descriptions next to entities, so they are here, grouped by device.
+
+### NixiePixel
 
 - **Tubes**: on, off and brightness. A change of the brightness fades.
-- **Wake Animation**, **Sleep Animation**: what the digits and dots do meanwhile. Each sleep animation is the wake animation backwards.
-  With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
+- **Backlight**: the LEDs behind the tubes.
+- **Temperature**, **Humidity**, **Pressure**: measured by the sensor in the clock.
+- **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
+- **Restart**: restarts the clock.
+- **Status**: whether the clock is connected to Home Assistant.
+- **Wi-Fi Signal**, **Wi-Fi Network**, **Wi-Fi BSSID** (which access point), **IP Address**: the current connection.
+- **Wi-Fi Disconnects**: how often the Wi-Fi was lost since the last start.
+- **Uptime**, **Reset Reason**: when or how long ago the clock started, and why.
+- **Chip Temperature**, **Free Memory**, **Lowest Free Memory** (since the start), **Largest Free Memory Block**, **Loop Time**
+  (the longest pass of the main loop), **Firmware**: to find problems of the firmware.
+
+### NixiePixel Effects
+
+- **Wake Animation**, **Sleep Animation**: what the digits and dots do when "Tubes" is switched on or off. Each sleep animation is the
+  wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
-- **Digit Effect**, **Nixie Effect**, **Show Pressure**, **Show Humidity**, **Show Every**: like in the original firmware. The values appear
-  for 2 s each, with the nixie effect, and the time comes back.
-- **Hour Beep**: off by default. It also beeps at night, unless an automation switches it off.
-- **Cathode Protection**: burns deposits off rarely used digits for the chosen time, with full brightness, also when "Tubes" is off.
-  A single tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
-- **Tube 1-6 Wear**, **Tube 1-6 Highest Digit Neglect**, **Most Neglected Digit**, **Cathode Protection Due** and its limit: an estimate of the wear and the
-  cathode poisoning, see [docs/tube-wear.md](docs/tube-wear.md). There is also a sensor for each of the 60 digits.
-  Home Assistant records the history of all of them.
-- **Tube 1-6 Brightness**, **Dots Brightness**: to even out differences. Switch "Tubes" and **Calibration** on (an 8 on all tubes,
-  steady dots), and make the brighter ones darker until all look the same. Below about 25 % of "Tubes", the shortest possible
-  pulse limits the effect.
+- **Digit Effect**: how a digit changes to the next one, every time the time changes.
+- **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
+- **Show Pressure** (and its unit), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
+  with the nixie effect.
+
+### NixiePixel Brightness
+
+- **Tube 1-6 Brightness**, **Dots Brightness**: make single tubes or the dots darker, to even out differences.
+- **Calibration**: shows an 8 on all tubes and steady dots, to compare them. "Tubes" has to be on. Make the brighter ones darker until
+  all look the same. Below about 25 % of "Tubes", the shortest possible pulse limits the effect.
+
+### NixiePixel Cathode Protection
+
+Deposits build up on digits that are rarely lit (cathode poisoning), and they get dark spots. Lighting such a digit burns them off.
+
+- **Neglect Warning**: a digit has reached the threshold. Nothing starts by itself.
+- **Neglect Warning Threshold**: from how many hours of neglect (see below) the warning comes.
+- **Most Neglected Digit**: the digit that needs it most, "None" below one hour.
+- **Cathode Protection**: starts and stops the cleaning, with full brightness, also when "Tubes" is off. It stops by itself.
+- **Cathode Protection Tube**, **Cathode Protection Digit**, **Cathode Protection Duration**: what it lights, and for how long. A single
+  tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
+
+### NixiePixel Wear
+
+Estimates, see [docs/tube-wear.md](docs/tube-wear.md).
+
+- **Tubes Lit Time**: how long the tubes were on, whatever the brightness.
+- **Tube 1-6 Wear**: how long each tube was lit, converted to full brightness.
+- **Tube 1-6 Digit 0-9 Neglect**: how many hours the tube was lit without showing this digit. Each minute in which the digit is lit
+  takes away one hour.
+- **Tube 1-6 Highest Digit Neglect**: the neglect of the worst digit of the tube.
 
 ## Showing a text
 

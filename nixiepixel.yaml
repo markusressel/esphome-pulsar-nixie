@@ -222,7 +222,7 @@ number:
   # When a digit counts as neglected, see docs/tube-wear.md
   - platform: template
     id: neglect_limit
-    name: Cathode Protection Limit
+    name: Neglect Warning Threshold
     device_id: protection_device
     icon: mdi:shield-alert
     entity_category: config
@@ -332,7 +332,7 @@ select:
     optimistic: true
   - platform: template
     id: protection_period
-    name: Cathode Protection Period
+    name: Cathode Protection Duration
     device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
@@ -492,7 +492,7 @@ sensor:
 
 binary_sensor:
   - platform: template
-    name: Cathode Protection Due
+    name: Neglect Warning
     device_id: protection_device
     device_class: problem
     entity_category: diagnostic
