@@ -341,7 +341,8 @@ time:
     update_interval: never
 
 interval:
-  - interval: 100ms
+  # often enough for the dots to follow the animations
+  - interval: 20ms
     then:
       - lambda: |-
           static nixie_tubes::HourBeep hour_beep_timer;
@@ -353,8 +354,8 @@ interval:
           } else {
             id(tubes).clear(millis());
           }
-          id(dots_1).set_level(id(tubes).get_dots_level(millis()));
-          id(dots_2).set_level(id(tubes).get_dots_level(millis()));
+          id(dots_1).set_level(id(tubes).get_dots_level(0, millis()));
+          id(dots_2).set_level(id(tubes).get_dots_level(1, millis()));
 
 light:
   - platform: monochromatic

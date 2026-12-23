@@ -20,7 +20,7 @@ TEST(ClockDisplay, IsDarkAtFirst) {
   EXPECT_EQ(picture.digits, all_tubes(BLANK));
   EXPECT_EQ(picture.lit_us, all_lit(0));
   EXPECT_EQ(picture.only_tube, TUBE_COUNT);
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
 }
 
 TEST(ClockDisplay, ShowsTheTime) {
@@ -34,7 +34,7 @@ TEST(ClockDisplay, ShowsTheTime) {
 
   display.clear(1000);
   EXPECT_EQ(display.get_picture(1000).digits, all_tubes(BLANK));
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
 }
 
 TEST(ClockDisplay, EvensOutTheTubes) {
@@ -51,14 +51,14 @@ TEST(ClockDisplay, DotsBlinkWithTheirOwnBrightness) {
   ClockDisplay display = awake_display();
   display.set_brightness(0.5f);
   display.set_time(12, 0, 2, 0);
-  EXPECT_FLOAT_EQ(display.get_dots_level(3000), 0.55f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(0, 3000), 0.55f);
   display.set_dots_scale(0.5f);
-  EXPECT_FLOAT_EQ(display.get_dots_level(3000), 0.275f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(0, 3000), 0.275f);
   display.set_time(12, 0, 3, 1000);
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
   display.set_time(12, 0, 4, 2000);
   display.set_brightness(0.0f);
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
 }
 
 TEST(ClockDisplay, FlipsTheChangedDigits) {
@@ -106,10 +106,10 @@ TEST(ClockDisplay, CalibratesWithTheSameDigitAndSteadyDots) {
   EXPECT_TRUE(display.is_calibrating());
   EXPECT_EQ(display.get_picture(0).digits, all_tubes(8));
   EXPECT_EQ(display.get_picture(0).lit_us[0], 500);
-  EXPECT_EQ(display.get_dots_level(3000), 1.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 1.0f);
   display.set_calibrating(false);
   EXPECT_EQ(display.get_picture(0).digits, (Digits{1, 2, 0, 0, 0, 1}));
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
 }
 
 TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
@@ -124,7 +124,7 @@ TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
   EXPECT_EQ(picture.only_tube, TUBE_COUNT);
   display.set_awake(true, 3000);
   display.set_brightness(1.0f);
-  EXPECT_EQ(display.get_dots_level(3000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 3000), 0.0f);
 
   display.start_protection(4, 6, 60000, 0);
   picture = display.get_picture(3000);
@@ -154,17 +154,66 @@ TEST(ClockDisplay, WakesUpAndFallsAsleep) {
   display.set_awake(false, 10100);
   EXPECT_EQ(display.get_picture(10000).digits, time);
   EXPECT_EQ(display.get_picture(10000).lit_us, all_lit(SLOT_US));
-  EXPECT_FLOAT_EQ(display.get_dots_level(10000), 1.0f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(0, 10000), 1.0f);
   EXPECT_EQ(display.get_picture(10500).digits, time);
   EXPECT_EQ(display.get_picture(10500).lit_us, all_lit(250));
-  EXPECT_FLOAT_EQ(display.get_dots_level(10500), 0.25f);
+  EXPECT_FLOAT_EQ(display.get_dots_level(0, 10500), 0.25f);
   EXPECT_EQ(display.get_picture(10800).digits, (Digits{1, 2, 2, 2, 2, 0}));
   EXPECT_EQ(display.get_picture(10999).lit_us, all_lit(MIN_LIT_US));
   EXPECT_TRUE(display.is_animating());
   // dark afterwards, also when the light still fades
   EXPECT_EQ(display.get_picture(11000).lit_us, all_lit(0));
-  EXPECT_EQ(display.get_dots_level(11000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 11000), 0.0f);
   EXPECT_FALSE(display.is_animating());
+}
+
+TEST(ClockDisplay, DotsFollowTheTubesNextToThem) {
+  struct Case {
+    SwitchAnimation animation;
+    uint32_t left, right;  // when the pairs appear while waking up
+  };
+  for (const Case &c : {Case{SwitchAnimation::NONE, 0, 0}, Case{SwitchAnimation::ROLL, 200, 400},
+                        Case{SwitchAnimation::ONE_BY_ONE, 450, 750}, Case{SwitchAnimation::CENTER, 600, 600},
+                        Case{SwitchAnimation::COUNT, 0, 0}, Case{SwitchAnimation::SLIDE, 750, 450}}) {
+    ClockDisplay display;
+    display.set_wake_animation(c.animation);
+    display.set_sleep_animation(c.animation);
+    // also in a second in which the dots are off
+    display.set_time(12, 34, 51, 0);
+    display.set_awake(true, 0);
+    display.set_brightness(1.0f);
+    const uint32_t duration = switch_duration(c.animation);
+    for (uint32_t t = 0; t < duration; t += 10) {
+      EXPECT_EQ(display.get_dots_level(0, t) > 0, t >= c.left) << static_cast<int>(c.animation) << " at " << t;
+      EXPECT_EQ(display.get_dots_level(1, t) > 0, t >= c.right) << static_cast<int>(c.animation) << " at " << t;
+    }
+    EXPECT_EQ(display.get_dots_level(0, duration), 0.0f);
+
+    // backwards, if they were on
+    display.set_time(12, 34, 52, 5000);
+    display.set_awake(false, 5000);
+    display.set_time(12, 34, 53, 5010);
+    for (uint32_t t = 0; t < duration; t += 10) {
+      EXPECT_EQ(display.get_dots_level(0, 5000 + t) > 0, duration - t >= c.left) << static_cast<int>(c.animation) << " at " << t;
+      EXPECT_EQ(display.get_dots_level(1, 5000 + t) > 0, duration - t >= c.right) << static_cast<int>(c.animation) << " at " << t;
+    }
+    EXPECT_EQ(display.get_dots_level(0, 5000 + duration), 0.0f);
+  }
+}
+
+TEST(ClockDisplay, DotsStayOffWhenFallingAsleepWithoutThem) {
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_time(12, 34, 51, 0);
+  display.set_awake(false, 0);
+  display.set_time(12, 34, 52, 100);
+  EXPECT_EQ(display.get_dots_level(0, 200), 0.0f);
+  // but they come back in the middle of it
+  display.set_awake(true, 200);
+  EXPECT_GT(display.get_dots_level(0, 200), 0.0f);
+  display.set_time(12, 34, 53, 250);
+  display.set_awake(false, 300);
+  EXPECT_GT(display.get_dots_level(0, 300), 0.0f);
 }
 
 TEST(ClockDisplay, OnlyGetsDarkerWhileFallingAsleep) {
@@ -270,9 +319,9 @@ TEST(ClockDisplay, ShowsPressureAndHumidity) {
   display.set_time(12, 34, 30, 1000);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{_, _, 1, 0, 1, 3}));
   // the dots are off, except to calibrate them
-  EXPECT_EQ(display.get_dots_level(1000), 0.0f);
+  EXPECT_EQ(display.get_dots_level(0, 1000), 0.0f);
   display.set_calibrating(true);
-  EXPECT_EQ(display.get_dots_level(1000), 1.0f);
+  EXPECT_EQ(display.get_dots_level(0, 1000), 1.0f);
   display.set_calibrating(false);
   // the time goes on meanwhile
   display.set_time(12, 34, 31, 2000);
@@ -281,7 +330,7 @@ TEST(ClockDisplay, ShowsPressureAndHumidity) {
   display.set_time(12, 34, 34, 4999);
   EXPECT_EQ(display.get_picture(4999).digits, (Digits{_, _, _, _, 3, 5}));
   EXPECT_EQ(display.get_picture(5000).digits, (Digits{1, 2, 3, 4, 3, 4}));
-  EXPECT_EQ(display.get_dots_level(5000), 1.0f);
+  EXPECT_EQ(display.get_dots_level(0, 5000), 1.0f);
 }
 
 TEST(ClockDisplay, ShowsValuesWithTheNixieEffect) {
