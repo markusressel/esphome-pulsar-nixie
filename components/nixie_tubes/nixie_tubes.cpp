@@ -3,6 +3,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
 namespace esphome::nixie_tubes {
@@ -54,17 +55,20 @@ void NixieTubes::dump_config() {
     ESP_LOGCONFIG(TAG, "  Kept low: GPIO%d", pin);
 }
 
-void NixieTubes::set_time(uint8_t hour, uint8_t minute, uint8_t second) {
-  const uint8_t values[] = {hour, minute, second};
-  for (uint8_t i = 0; i < 3; i++) {
-    this->set_digit(i * 2, values[i] / 10);
-    this->set_digit(i * 2 + 1, values[i] % 10);
+void NixieTubes::loop() {
+  const Picture picture = this->get_picture(millis());
+  for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+    this->digits_[i] = picture.digits[i];
+    this->lit_us_[i] = picture.lit_us[i];
   }
-}
+  this->only_tube_ = picture.only_tube;
 
-void NixieTubes::clear() {
-  for (auto &digit : this->digits_)
-    digit = BLANK;
+  // the steps of the effects are shorter than the normal interval of the main loop
+  if (this->is_animating()) {
+    this->fast_loop_.start();
+  } else {
+    this->fast_loop_.stop();
+  }
 }
 
 void NixieTubes::stop() {
@@ -81,11 +85,14 @@ void NixieTubes::show_(uint16_t word) {
 // Runs in an interrupt: no logging, no blocking calls
 bool NixieTubes::on_timer(gptimer_handle_t timer, const gptimer_alarm_event_data_t *event, void *param) {
   auto *tubes = static_cast<NixieTubes *>(param);
-  std::array<uint8_t, TUBE_COUNT> digits{};
-  for (uint8_t i = 0; i < TUBE_COUNT; i++)
+  Digits digits;
+  LitTimes lit_us;
+  for (uint8_t i = 0; i < TUBE_COUNT; i++) {
     digits[i] = tubes->digits_[i];
+    lit_us[i] = tubes->lit_us_[i];
+  }
   // stopped: dark at once, also in the middle of a slot
-  const Step step = tubes->stopped_ ? Step{0, SLOT_US} : tubes->multiplexer_.next(digits, tubes->lit_us_);
+  const Step step = tubes->stopped_ ? Step{0, SLOT_US} : tubes->multiplexer_.next(digits, lit_us, tubes->only_tube_);
   tubes->show_(step.word);
 
   // from now on, not from the last alarm: a late interrupt must not shorten the next step or put its alarm in the past

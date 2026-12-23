@@ -37,6 +37,8 @@ ota:
     on_begin:
       # writing the flash can halt the tube task, and a halted tube stays lit
       - lambda: id(tubes).stop();
+      # nothing else runs during the update, so a beep would not end
+      - output.turn_off: buzzer
     on_error:
       - button.press: restart_button
 
@@ -66,15 +68,179 @@ nixie_tubes:
     # The original firmware sets 5 and 6 as outputs and never writes them, so they are low. Their purpose is unknown.
     - GPIO5
     - GPIO6
-    # Buzzer, active high. The pull-up it has after a reset could switch it on permanently.
-    - GPIO20
+    # Buzzer, active high. The pull-up it has after a reset could switch it on permanently. The output "buzzer" takes the
+    # pin over later, but not in safe mode.
+    - number: GPIO20
+      allow_other_uses: true
+
+script:
+  - id: beep
+    then:
+      - output.set_level:
+          id: buzzer
+          level: 25%
+      - delay: 500ms
+      - output.turn_off: buzzer
+
+switch:
+  - platform: template
+    id: hour_beep
+    name: Hour Beep
+    icon: mdi:bell
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+  # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
+  - platform: template
+    name: Cathode Protection
+    icon: mdi:shield-refresh
+    entity_category: config
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_protecting();
+    turn_on_action:
+      - lambda: |-
+          static const uint32_t MINUTES[] = {1, 5, 10, 30, 60, 360, 720};
+          const size_t tube = id(protection_tube).active_index().value_or(0);
+          const size_t digit = id(protection_digit).active_index().value_or(0);
+          const size_t period = id(protection_period).active_index().value_or(0);
+          // the first option of tube and digit is "All"
+          id(tubes).start_protection(tube == 0 ? nixie_tubes::TUBE_COUNT : tube - 1,
+                                     digit == 0 ? nixie_tubes::BLANK : digit - 1, MINUTES[period] * 60000, millis());
+    turn_off_action:
+      - lambda: id(tubes).stop_protection();
+
+  # The same digit on all tubes and steady dots, to compare the brightness. Needs the light "Tubes".
+  - platform: template
+    name: Calibration
+    icon: mdi:tune
+    entity_category: config
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_calibrating();
+    turn_on_action:
+      - lambda: id(tubes).set_calibrating(true);
+    turn_off_action:
+      - lambda: id(tubes).set_calibrating(false);
+
+number:
+  - platform: template
+    name: Tube 1 Brightness
+    <<: &tube_brightness
+      icon: mdi:brightness-6
+      entity_category: config
+      unit_of_measurement: "%"
+      min_value: 20
+      max_value: 100
+      step: 1
+      initial_value: 100
+      restore_value: true
+      optimistic: true
+    on_value:
+      - lambda: id(tubes).set_tube_scale(0, x / 100);
+  - platform: template
+    name: Tube 2 Brightness
+    <<: *tube_brightness
+    on_value:
+      - lambda: id(tubes).set_tube_scale(1, x / 100);
+  - platform: template
+    name: Tube 3 Brightness
+    <<: *tube_brightness
+    on_value:
+      - lambda: id(tubes).set_tube_scale(2, x / 100);
+  - platform: template
+    name: Tube 4 Brightness
+    <<: *tube_brightness
+    on_value:
+      - lambda: id(tubes).set_tube_scale(3, x / 100);
+  - platform: template
+    name: Tube 5 Brightness
+    <<: *tube_brightness
+    on_value:
+      - lambda: id(tubes).set_tube_scale(4, x / 100);
+  - platform: template
+    name: Tube 6 Brightness
+    <<: *tube_brightness
+    on_value:
+      - lambda: id(tubes).set_tube_scale(5, x / 100);
+  - platform: template
+    name: Dots Brightness
+    <<: *tube_brightness
+    min_value: 0
+    on_value:
+      - lambda: id(tubes).set_dots_scale(x / 100);
+
+# The effects and the cathode protection work like in the original firmware, see docs/original-firmware.md
+select:
+  - platform: template
+    name: Digit Effect
+    icon: mdi:numeric
+    entity_category: config
+    options: ["None", Flip all, Flip in sequence]
+    initial_option: "None"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          using nixie_tubes::Effect;
+          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE};
+          id(tubes).set_digit_effect(EFFECTS[i]);
+  - platform: template
+    name: Nixie Effect
+    icon: mdi:animation-play
+    entity_category: config
+    options: ["None", Shift left, Shift right, Flip all, Flip in sequence]
+    initial_option: "None"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
+  - platform: template
+    name: Nixie Effect Interval
+    icon: mdi:timer-refresh
+    entity_category: config
+    options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
+    initial_option: 1 minute
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_display_effect_interval(i);
+  - platform: template
+    id: protection_tube
+    name: Cathode Protection Tube
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [All, "1", "2", "3", "4", "5", "6"]
+    initial_option: All
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: protection_digit
+    name: Cathode Protection Digit
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [All, "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    initial_option: All
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: protection_period
+    name: Cathode Protection Period
+    icon: mdi:shield-refresh
+    entity_category: config
+    options: [1 minute, 5 minutes, 10 minutes, 30 minutes, 1 hour, 6 hours, 12 hours]
+    initial_option: 1 minute
+    restore_value: true
+    optimistic: true
 
 output:
   - platform: template
     id: tubes_brightness
     type: float
     write_action:
-      - lambda: id(tubes).set_brightness(state);
+      - lambda: |-
+          // switching on and off plays an animation, so the display needs to know the target of the fade
+          id(tubes).set_awake(id(tubes_light).remote_values.is_on(), millis());
+          id(tubes).set_brightness(state);
   - platform: ledc
     id: dots_1
     pin: GPIO7
@@ -83,6 +249,12 @@ output:
     id: dots_2
     pin: GPIO10
     frequency: 1000Hz
+  - platform: ledc
+    id: buzzer
+    pin:
+      number: GPIO20
+      allow_other_uses: true
+    frequency: 3000Hz
 
 i2c:
   sda:
@@ -108,17 +280,17 @@ interval:
   - interval: 100ms
     then:
       - lambda: |-
+          static nixie_tubes::HourBeep hour_beep_timer;
           auto now = id(ha_time).now();
           if (now.is_valid()) {
-            id(tubes).set_time(now.hour, now.minute, now.second);
+            id(tubes).set_time(now.hour, now.minute, now.second, millis());
+            if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
+              id(beep).execute();
           } else {
-            id(tubes).clear();
+            id(tubes).clear(millis());
           }
-          // on in every other second, as bright as the tubes
-          const bool on = now.is_valid() && now.second % 2 == 0;
-          const float brightness = on ? id(tubes).get_duty() : 0.0f;
-          id(dots_1).set_level(brightness);
-          id(dots_2).set_level(brightness);
+          id(dots_1).set_level(id(tubes).get_dots_level());
+          id(dots_2).set_level(id(tubes).get_dots_level());
 
 light:
   - platform: monochromatic

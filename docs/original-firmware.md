@@ -40,8 +40,30 @@ One 16 bit word, high byte first, highest bit first, shown with the rising edge 
 A task with priority 24 (`0x42009fb4`) shows one tube per 1 ms, so 6 ms for all. At night it adds 2 ms of darkness after each
 tube. There is no pause between two tubes.
 
-The "repair" mode lights one digit of one tube continuously for up to 12 hours (`0x4200a034`), so a single digit that stays lit
-for a while is within what the maker allows.
+## Effects
+
+Both effects block the clock loop (`0x42004e4a`) while they run. `components/nixie_tubes/effects.h` has the same timings.
+
+| Effect | What it does | Where |
+|---|---|---|
+| Shift left, right | Old digits, one dark tube and the new digits pass by in 7 steps of 100 ms | `0x4200a25c`, `0x4200a2fa` |
+| Flip all | 0 to 9 on all tubes at once, 50 ms each | `0x4200a1d4` |
+| Flip in sequence | 0 to 9 on one tube after the other, 10 ms each | `0x4200a0c2` |
+
+- "Digit effect" (`0x42004a68`): every second, only on the digits that change. Flip all or in sequence.
+- "Nixie effect" (`0x42004b2e`): on all tubes, when "Show every" is due (`0x42004ac0`): at second 0 and 30, or at second 30 of
+  every 1st, 2nd, 5th, 10th, 20th or 30th minute. It also leads to the date, temperature, pressure and humidity, if they are
+  switched on, for 2 s each. Our firmware doesn't have these.
+
+## Cathode protection ("repair mode")
+
+Runs for 1 minute to 12 hours with full brightness, also at night, with the dots off (`0x420056e4` to `0x42005898`). The digit is
+fixed or changes every second from 0 to 9 (`0x4200505a`). With a single tube, this tube is lit all the time without multiplexing
+(`0x4200a034`). It only runs when somebody starts it. So a single digit that stays lit is within what the maker allows.
+
+## Hour beep
+
+500 ms at 3 kHz with 25 % duty (`0x420044c4`), once in the first minute of an hour, not at night (`0x42004e6a`).
 
 ## Wi-Fi
 

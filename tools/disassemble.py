@@ -28,4 +28,5 @@ def main():
                                 f"--adjust-vma={address:#x}", part], stdout=asm, check=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -14,9 +14,23 @@ check:
 compile:
     esphome compile nixiepixel.yaml
 
-# Tests the tube driver against simulated shift registers
-test:
-    g++ -std=c++20 -Wall -Wextra -Werror -o "${TMPDIR:-/tmp}/nixiepixel-test" tests/test_tube_frame.cpp && "${TMPDIR:-/tmp}/nixiepixel-test"
+# Runs all tests. Fails under 100 % coverage of the code without ESPHome.
+[parallel]
+test: test-cpp test-tools
+
+# Tests what the clock shows and how it drives the tubes (GoogleTest)
+test-cpp:
+    cmake -S tests/cpp -B .build/tests -G Ninja > /dev/null
+    # the counters of an older build don't fit, and the build itself runs the tests once to list them
+    find .build/tests -name '*.gcda' -delete
+    cmake --build .build/tests
+    find .build/tests -name '*.gcda' -delete
+    ctest --test-dir .build/tests --output-on-failure --parallel --quiet
+    uvx gcovr --root . --filter components/ --exclude-throw-branches --fail-under-line 100 --fail-under-branch 100 --txt-summary --txt-metric branch --txt - .build/tests
+
+# Tests the scripts in tools/ (pytest)
+test-tools:
+    PYTHONPATH=tools uv run --no-project --with pytest --with pytest-cov pytest -q -p no:cacheprovider --cov=disassemble --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/tools
 
 # Creates secrets.yaml with a new API key. Never overwrites an existing one.
 secrets:

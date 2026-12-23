@@ -16,7 +16,26 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 2. [x] Pin assignment, from the disassembly: [docs/original-firmware.md](docs/original-firmware.md)
 3. [x] Firmware: tubes (dimmable), dots, LEDs, sensor, real-time clock. The tube driver is also tested on the PC.
 4. [x] First start on the clock (2026-12-23): tubes from 1 to 100 %, LEDs, sensor, clock chip, Home Assistant, update over Wi-Fi
-5. [ ] Cathode protection, buzzer, digit effects
+5. [x] Cathode protection, hour beep, digit effects like the original, brightness per tube, animations for switching on and off
+6. [ ] Test these on the clock
+
+## Settings in Home Assistant
+
+- **Tubes**: on, off and brightness. Switching on rolls through the digits until the time stands, switching off plays it backwards.
+- **Digit Effect**, **Nixie Effect** and its interval: like in the original firmware.
+- **Hour Beep**: off by default. It also beeps at night, unless an automation switches it off.
+- **Cathode Protection**: burns deposits off rarely used digits for the chosen time, with full brightness, also when "Tubes" is off.
+  A single tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
+- **Tube 1-6 Brightness**, **Dots Brightness**: to even out differences. Switch "Tubes" and **Calibration** on (an 8 on all tubes,
+  steady dots), and make the brighter ones darker until all look the same. Below about 25 % of "Tubes", the shortest possible
+  pulse limits the effect.
+
+## Tests
+
+`just test` runs the C++ tests (GoogleTest, also with sanitizers) and those of the scripts (pytest). It needs `cmake`, `ninja`,
+`gtest` and `uv`, and fails under 100 % line and branch coverage of `effects.h`, `clock_display.h`, `tube_frame.h` and
+`disassemble.py`. All decisions about what the clock shows belong into these headers. `nixie_tubes.cpp` and `nixiepixel.yaml` only
+connect them to the hardware and Home Assistant.
 
 ## First start
 
