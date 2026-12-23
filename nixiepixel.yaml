@@ -70,7 +70,7 @@ api:
               - api.respond:
                   success: false
                   error_message: >-
-                    Not possible: use up to 6 digits or spaces, ':' or '.' only before the last 2 or the last 4 of them,
+                    Not possible: use up to 6 digits, spaces or letters that look like digits (A B E G I L O Q S T Z), ':' or '.' only before the last 2 or the last 4 of them,
                     and 0 to 86400 seconds
     - action: start_timer
       variables:

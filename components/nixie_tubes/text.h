@@ -15,7 +15,19 @@ struct Text {
   std::array<bool, 2> dots{};
 };
 
-/// Reads digits, spaces (a dark tube) and ':' or '.' (a dot), aligned to the right. Returns false if the clock
+/// The digit that looks like a character ("leet speak"), or BLANK if there is none
+constexpr uint8_t similar_digit(char c) {
+  // two characters for each digit
+  constexpr std::string_view UPPER = "OOILZZEEAASSGGTTBBQQ", LOWER = "ooilzzeeaassGGttbbgq";
+  if (c >= '0' && c <= '9')
+    return c - '0';
+  size_t position = UPPER.find(c);
+  if (position == std::string_view::npos)
+    position = LOWER.find(c);
+  return position == std::string_view::npos ? BLANK : position / 2;
+}
+
+/// Reads digits, letters that look like digits, spaces (a dark tube) and ':' or '.' (a dot), aligned to the right. Returns false if the clock
 /// can't show it: another character, more than six digits, or a dot where the clock has none.
 inline bool parse_text(std::string_view text, Text &out) {
   Text result;
@@ -34,11 +46,9 @@ inline bool parse_text(std::string_view text, Text &out) {
     if (tube == 0)
       return false;
     tube--;
-    if (c >= '0' && c <= '9') {
-      result.digits[tube] = c - '0';
-    } else if (c != ' ') {
+    result.digits[tube] = similar_digit(c);
+    if (result.digits[tube] == BLANK && c != ' ')
       return false;
-    }
   }
   out = result;
   return true;

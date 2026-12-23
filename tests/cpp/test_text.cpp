@@ -35,8 +35,21 @@ TEST(Text, IsAlignedToTheRight) {
   }
 }
 
+TEST(Text, ShowsLettersAsSimilarDigits) {
+  auto digits = [](const char *text) {
+    Text parsed;
+    EXPECT_TRUE(parse_text(text, parsed)) << text;
+    return parsed.digits;
+  };
+  EXPECT_EQ(digits("LEET"), (Digits{_, _, 1, 3, 3, 7}));
+  EXPECT_EQ(digits("best"), (Digits{_, _, 8, 3, 5, 7}));
+  EXPECT_EQ(digits("OIZEAS"), (Digits{0, 1, 2, 3, 4, 5}));
+  EXPECT_EQ(digits("GTBgQ1"), (Digits{6, 7, 8, 9, 9, 1}));
+  EXPECT_EQ(digits("oilzq"), (Digits{_, 0, 1, 1, 2, 9}));
+}
+
 TEST(Text, RefusesWhatTheClockCannotShow) {
-  for (const char *invalid : {"1234567", "12a", "-5", "1:2", "12:", "12::34", ":123456", "12/34"}) {
+  for (const char *invalid : {"1234567", "12x", "HELLO", "off", "unknown", "LEETLEET", "-5", "1:2", "12:", "12::34", ":123456", "12/34"}) {
     Text text;
     text.digits = TIME;
     EXPECT_FALSE(parse_text(invalid, text)) << invalid;
