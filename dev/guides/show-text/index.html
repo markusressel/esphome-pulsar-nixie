@@ -596,6 +596,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#leet-speak" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leet speak
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-long" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1204,6 +1215,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#leet-speak" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leet speak
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-long" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1371,7 +1393,10 @@ last two and before the last four digits. An empty message brings the time back.
 </tr>
 </tbody>
 </table>
-<p>Letters that look like a digit work too ("leet speak"), so <code>"LEET"</code> shows 1337:</p>
+<p>Always use quotes: without them, YAML turns <code>12:34</code> into another number. Home Assistant shows an error if the clock can't display
+the message.</p>
+<h2 id="leet-speak">Leet speak<a class="headerlink" href="#leet-speak" title="Permanent link">&para;</a></h2>
+<p>Mostly a fun gimmick: letters that look like a digit work too, so <code>"LEET"</code> shows 1337.</p>
 <table>
 <thead>
 <tr>
@@ -1404,9 +1429,8 @@ last two and before the last four digits. An empty message brings the time back.
 </tr>
 </tbody>
 </table>
-<p>Capital and small letters are the same, except for G and g. A message with any other letter is refused.</p>
-<p>Always use quotes: without them, YAML turns <code>12:34</code> into another number. Home Assistant shows an error if the clock can't display
-the message.</p>
+<p>Capital and small letters are the same, except for G and g. A message with any other letter is refused, so many words don't work:
+<code>"BEST"</code> does, <code>"HELLO"</code> doesn't. Don't expect your guests to read it.</p>
 <h2 id="how-long">How long<a class="headerlink" href="#how-long" title="Permanent link">&para;</a></h2>
 <p><code>seconds</code> can be up to 86400 (a day). <code>0</code> keeps the message until the next one or a restart.</p>
 <h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
