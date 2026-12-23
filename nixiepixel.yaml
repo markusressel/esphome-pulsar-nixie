@@ -14,6 +14,8 @@ esphome:
       name: NixiePixel Cathode Protection
     - id: wear_device
       name: NixiePixel Wear
+    - id: timer_device
+      name: NixiePixel Timer
   on_boot:
     # after the I2C bus is up: shows the time before the network is there
     priority: -100
@@ -70,6 +72,21 @@ api:
                   error_message: >-
                     Not possible: use up to 6 digits or spaces, ':' or '.' only before the last 2 or the last 4 of them,
                     and 0 to 86400 seconds
+    - action: start_timer
+      variables:
+        seconds: int
+      then:
+        - if:
+            condition:
+              lambda: return seconds > 0 && id(tubes).start_timer(seconds, millis());
+            then:
+              - script.execute: silence
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Not possible: use 1 to 359999 seconds (99:59:59)"
 
 ota:
   - platform: esphome
@@ -129,8 +146,47 @@ script:
           level: 25%
       - delay: 500ms
       - output.turn_off: buzzer
+  # The alarm of the timer, with the rhythm of the original firmware: about 5 s
+  - id: timer_beeps
+    then:
+      - repeat:
+          count: 17
+          then:
+            - output.set_level:
+                id: buzzer
+                level: 25%
+            - delay: 200ms
+            - output.turn_off: buzzer
+            - delay: 100ms
+  - id: silence
+    then:
+      - script.stop: timer_beeps
+      - output.turn_off: buzzer
 
 switch:
+  - platform: template
+    name: Timer
+    device_id: timer_device
+    icon: mdi:timer
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tubes).is_timer_active();
+    turn_on_action:
+      - script.execute: silence
+      - lambda: |-
+          const uint32_t seconds = id(timer_hours).state * 3600 + id(timer_minutes).state * 60 + id(timer_seconds).state;
+          if (!id(tubes).start_timer(seconds, millis()))
+            ESP_LOGW("timer", "Set a duration first");
+    turn_off_action:
+      - lambda: id(tubes).stop_timer(millis());
+      - script.execute: silence
+  - platform: template
+    id: timer_alarm
+    name: Timer Alarm
+    device_id: timer_device
+    icon: mdi:bell
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
   - platform: template
     id: hour_beep
     name: Hour Beep
@@ -206,6 +262,45 @@ switch:
 
 number:
   - platform: template
+    id: timer_hours
+    name: Timer Hours
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: h
+    min_value: 0
+    max_value: 23
+    step: 1
+    mode: box
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: timer_minutes
+    name: Timer Minutes
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 59
+    step: 1
+    mode: box
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: timer_seconds
+    name: Timer Seconds
+    device_id: timer_device
+    icon: mdi:timer-edit
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 59
+    step: 1
+    mode: box
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+  - platform: template
     name: Dots Brightness
     device_id: brightness_device
     icon: mdi:brightness-6
@@ -264,7 +359,7 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
   - platform: template
-    # for the nixie effect, the pressure and the humidity
+    # for the nixie effect, the date, the pressure and the humidity
     name: Show Every
     device_id: effects_device
     icon: mdi:timer-refresh
@@ -275,6 +370,28 @@ select:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_display_interval(i);
+  - platform: template
+    name: Hour Format
+    icon: mdi:hours-12
+    entity_category: config
+    options: [24 h, 12 h]
+    initial_option: 24 h
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_twelve_hours(i == 1);
+  - platform: template
+    name: Show Date
+    device_id: effects_device
+    icon: mdi:calendar
+    entity_category: config
+    options: ["Off", DD.MM.YY, MM.DD.YY]
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_date_format(static_cast<nixie_tubes::DateFormat>(i));
   - platform: template
     name: Show Pressure
     device_id: effects_device
@@ -396,11 +513,17 @@ interval:
           static nixie_tubes::HourBeep hour_beep_timer;
           auto now = id(ha_time).now();
           if (now.is_valid()) {
+            id(tubes).set_date(now.day_of_month, now.month, now.year);
             id(tubes).set_time(now.hour, now.minute, now.second, millis());
             if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
               id(beep).execute();
           } else {
             id(tubes).clear(millis());
+          }
+          if (id(tubes).update_timer(millis())) {
+            id(timer_finished).trigger("finished");
+            if (id(timer_alarm).state)
+              id(timer_beeps).execute();
           }
           id(dots_1).set_level(id(tubes).get_dots_level(0, millis()));
           id(dots_2).set_level(id(tubes).get_dots_level(1, millis()));
@@ -425,6 +548,15 @@ light:
     restore_mode: RESTORE_DEFAULT_OFF
     effects:
       - addressable_rainbow:
+
+# For automations. The switch "Timer" also goes off when somebody stops it.
+event:
+  - platform: template
+    id: timer_finished
+    name: Timer Finished
+    device_id: timer_device
+    icon: mdi:timer-check
+    event_types: [finished]
 
 button:
   - platform: restart

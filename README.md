@@ -61,12 +61,13 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **[Animations](docs/guides/animations.md)** when the tubes switch on and off, with or without a fade, and effects when the digits
   change, like in the original firmware.
 - **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, e.g. a temperature.
+- **[Timer](docs/guides/timer.md)** with an alarm, the **date**, and 12 or 24 hours.
 - **[Tube care](docs/guides/cathode-protection.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them.
 - **Climate**: temperature, humidity and pressure, also on the tubes.
 - **Backlight** with colors and a rainbow effect, and an hour beep.
 - **Keeps time without a network**, from the battery-backed clock chip.
 
-The timer, the web interface and [a few other features](docs/getting-started/before-you-start.md#what-you-lose) of the original firmware
+The web interface and [a few other features](docs/getting-started/before-you-start.md#what-you-lose) of the original firmware
 are missing.
 
 ## Related project
@@ -93,6 +94,7 @@ The tubes have to come out for the USB port. Follow [Install](docs/getting-start
   [Back to the original](docs/getting-started/restore.md)
 - [Animations and effects](docs/guides/animations.md)
 - [Show a text](docs/guides/show-text.md)
+- [Timer](docs/guides/timer.md)
 - [Brightness](docs/guides/brightness.md)
 - [Cathode protection](docs/guides/cathode-protection.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)

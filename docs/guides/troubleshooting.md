@@ -11,6 +11,8 @@
 Set both `timezone` entries in `nixiepixel.yaml` to your time zone, and update the clock. Home Assistant sets the clock whenever it is
 connected.
 
+For 12 instead of 24 hours use the setting **Hour Format**.
+
 ## The clock doesn't join the Wi-Fi
 
 - The ESP32-C3 only knows 2.4 GHz.

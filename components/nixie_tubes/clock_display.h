@@ -9,6 +9,13 @@
 namespace esphome::nixie_tubes {
 
 enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
+enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
+
+/// Three numbers with two digits each
+constexpr Digits digit_pairs(uint8_t left, uint8_t middle, uint8_t right) {
+  return {static_cast<uint8_t>(left / 10),   static_cast<uint8_t>(left % 10),  static_cast<uint8_t>(middle / 10),
+          static_cast<uint8_t>(middle % 10), static_cast<uint8_t>(right / 10), static_cast<uint8_t>(right % 10)};
+}
 
 struct Picture {
   Digits digits;
@@ -20,16 +27,15 @@ struct Picture {
 class ClockDisplay {
  public:
   void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now) {
-    Digits digits;
-    const uint8_t values[] = {hour, minute, second};
-    for (uint8_t i = 0; i < TUBE_COUNT; i++)
-      digits[i] = i % 2 == 0 ? values[i / 2] / 10 : values[i / 2] % 10;
+    if (this->twelve_hours_)
+      hour = hour % 12 == 0 ? 12 : hour % 12;
+    const Digits digits = digit_pairs(hour, minute, second);
     this->dots_on_ = second % 2 == 0;
     if (digits == this->time_)
       return;
     this->time_ = digits;
-    // the time comes back by itself after the values
-    if (this->value_ != Value::NONE)
+    // the time comes back by itself after the values and the timer
+    if (this->value_ != Value::NONE || this->timer_active_)
       return;
     const bool due = display_effect_due(this->display_interval_, minute, second);
     if (due && this->show_value_after_(Value::NONE, now))
@@ -41,11 +47,54 @@ class ClockDisplay {
   void clear(uint32_t now) {
     this->time_ = all_tubes(BLANK);
     this->dots_on_ = false;
-    // a text doesn't need the time
-    if (this->value_ == Value::TEXT)
+    this->day_ = 0;
+    // a text and the timer don't need the time
+    if (this->value_ == Value::TEXT || this->timer_active_)
       return;
     this->value_ = Value::NONE;
     this->animation_.show(this->time_, Effect::NONE, false, now);
+  }
+
+  void set_twelve_hours(bool twelve_hours) { this->twelve_hours_ = twelve_hours; }
+
+  /// Counts down instead of the time, also while the tubes are off. A text shows up in between, the values wait. Returns
+  /// false and changes nothing if the clock can't show the duration.
+  bool start_timer(uint32_t seconds, uint32_t now) {
+    if (seconds == 0 || seconds > MAX_TIMER_S)
+      return false;
+    this->timer_active_ = true;
+    this->timer_ended_ = false;
+    this->timer_start_ = now;
+    this->timer_duration_ = seconds * 1000;
+    // the last command wins, also over a text without an end
+    this->show_time_again_(now);
+    return true;
+  }
+  /// Also ends the zeros and the alarm after it
+  void stop_timer(uint32_t now) {
+    if (!this->timer_active_)
+      return;
+    this->timer_active_ = false;
+    if (this->value_ == Value::NONE)
+      this->show_time_again_(now);
+  }
+  /// Until the time comes back, so also during the alarm
+  bool is_timer_active() const { return this->timer_active_; }
+  /// Returns true once when the timer has run out: time for the alarm. Shows zeros for TIMER_END_MS and then the time.
+  bool update_timer(uint32_t now) {
+    if (!this->timer_active_)
+      return false;
+    const uint32_t elapsed = now - this->timer_start_;
+    if (this->timer_ended_) {
+      if (elapsed >= TIMER_END_MS)
+        this->stop_timer(now);
+      return false;
+    }
+    if (elapsed < this->timer_duration_)
+      return false;
+    this->timer_ended_ = true;
+    this->timer_start_ = now;
+    return true;
   }
 
   /// Shows a text (see parse_text()) instead of the time and the values, for the duration or with 0 until the next text.
@@ -116,6 +165,13 @@ class ClockDisplay {
   void set_display_interval(uint8_t option) { this->display_interval_ = option; }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
+  void set_date_format(DateFormat format) { this->date_format_ = format; }
+  /// The year can have two or four digits
+  void set_date(uint8_t day, uint8_t month, uint16_t year) {
+    this->day_ = day;
+    this->month_ = month;
+    this->year_ = year % 100;
+  }
   void set_pressure_unit(PressureUnit unit) { this->pressure_unit_ = unit; }
   void set_pressure(float hectopascal) { this->pressure_ = hectopascal; }
   void set_show_humidity(bool show) { this->show_humidity_ = show; }
@@ -135,6 +191,8 @@ class ClockDisplay {
   Picture get_picture(uint32_t now) {
     if (this->is_value_over_(now) && !this->show_value_after_(this->value_, now))
       this->show_time_again_(now);
+    if (this->timer_active_ && this->value_ == Value::NONE)
+      this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
@@ -152,7 +210,7 @@ class ClockDisplay {
     return picture;
   }
   /// The PWM level of a pair of dots (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
-  /// seconds, are off while a value is shown, and steady in a text. In the wake-up and sleep animations they are lit together with the tubes
+  /// seconds, are off while a value is shown, and steady in a date and a text. In the wake-up and sleep animations they are lit together with the tubes
   /// next to them.
   float get_dots_level(uint8_t pair, uint32_t now) const {
     if (this->is_protecting())
@@ -170,7 +228,7 @@ class ClockDisplay {
 
  protected:
   /// In the order in which they are shown
-  enum class Value : uint8_t { NONE, PRESSURE, HUMIDITY, TEXT };
+  enum class Value : uint8_t { NONE, DATE, PRESSURE, HUMIDITY, TEXT };
 
   bool is_value_over_(uint32_t now) const {
     const uint32_t elapsed = now - this->value_start_;
@@ -178,22 +236,38 @@ class ClockDisplay {
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
     return this->value_ != Value::NONE && elapsed >= effect_duration(this->display_effect_) + VALUE_MS;
   }
+  /// The time, or the timer while it is active
   void show_time_again_(uint32_t now) {
     this->value_ = Value::NONE;
-    this->animation_.show(this->time_, this->display_effect_, true, now);
+    this->animation_.show(this->timer_active_ ? this->get_timer_digits_(now) : this->time_, this->display_effect_, true, now);
+  }
+  /// Rounded up: it starts with the whole duration, and ends when it reaches 0
+  uint32_t get_timer_seconds_(uint32_t now) const {
+    const uint32_t elapsed = now - this->timer_start_;
+    return this->timer_ended_ || elapsed >= this->timer_duration_ ? 0 : (this->timer_duration_ - elapsed + 999) / 1000;
+  }
+  Digits get_timer_digits_(uint32_t now) const {
+    const uint32_t seconds = this->get_timer_seconds_(now);
+    return digit_pairs(seconds / 3600, seconds / 60 % 60, seconds % 60);
   }
   bool is_dots_pair_on_(uint8_t pair, uint32_t now) const {
     if (this->value_ == Value::TEXT)
       return this->text_dots_[pair];
     if (this->value_ != Value::NONE)
-      return false;
+      return this->value_ == Value::DATE;
+    if (this->timer_active_)
+      return this->get_timer_seconds_(now) % 2 == 0;
     return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
   }
 
   /// Shows the next value that is switched on and known. Returns false if there is none.
   bool show_value_after_(Value last, uint32_t now) {
     Digits digits;
-    if (last < Value::PRESSURE && this->pressure_unit_ != PressureUnit::OFF && !std::isnan(this->pressure_)) {
+    if (last < Value::DATE && this->date_format_ != DateFormat::OFF && this->day_ > 0) {
+      const bool day_first = this->date_format_ == DateFormat::DAY_FIRST;
+      digits = digit_pairs(day_first ? this->day_ : this->month_, day_first ? this->month_ : this->day_, this->year_);
+      this->value_ = Value::DATE;
+    } else if (last < Value::PRESSURE && this->pressure_unit_ != PressureUnit::OFF && !std::isnan(this->pressure_)) {
       const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
                            : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
                                                                         : 1.0f;
@@ -246,6 +320,9 @@ class ClockDisplay {
 
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   static constexpr uint32_t VALUE_MS = 2000;
+  /// As long as the alarm of the original firmware
+  static constexpr uint32_t TIMER_END_MS = 5000;
+  static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
 
   Animation animation_;
   Protection protection_;
@@ -257,6 +334,17 @@ class ClockDisplay {
   uint32_t value_start_{0};
   uint32_t text_duration_{0};
   std::array<bool, 2> text_dots_{};
+  bool twelve_hours_{false};
+  bool timer_active_{false};
+  /// It shows zeros. Then the start is the time when it ran out.
+  bool timer_ended_{false};
+  uint32_t timer_start_{0};
+  uint32_t timer_duration_{0};
+  DateFormat date_format_{DateFormat::OFF};
+  /// 0 as long as the date is not known
+  uint8_t day_{0};
+  uint8_t month_{0};
+  uint8_t year_{0};
   PressureUnit pressure_unit_{PressureUnit::OFF};
   float pressure_{NAN};
   bool show_humidity_{false};

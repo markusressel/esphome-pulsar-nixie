@@ -55,7 +55,9 @@ Both effects block the clock loop (`0x42004e4a`) while they run. `components/nix
 - "Digit effect" (`0x42004a68`): every second, only on the digits that change. Flip all or in sequence.
 - "Nixie effect" (`0x42004b2e`): on all tubes, when "Show every" is due (`0x42004ac0`): at second 0 and 30, or at second 30 of
   every 1st, 2nd, 5th, 10th, 20th or 30th minute. It also leads to the date, temperature, pressure and humidity, if they are
-  switched on, for 2 s each. Ours has the pressure and the humidity, rounded instead of cut off.
+  switched on, for 2 s each. Ours has all but the temperature, rounded instead of cut off.
+- The date (`0x42004c52`) is DD MM YY or MM DD YY, with both pairs of dots lit.
+- With 12 hours, 0 is shown as 12, and the leading zero stays (`0x42004870`).
 
 ## Cathode protection ("repair mode")
 
@@ -66,6 +68,12 @@ fixed or changes every second from 0 to 9 (`0x4200505a`). With a single tube, th
 ## Hour beep
 
 500 ms at 3 kHz with 25 % duty (`0x420044c4`), once in the first minute of an hour, not at night (`0x42004e6a`).
+
+## Timer
+
+Counts down in hours, minutes and seconds, rounded down, with the digit effect (`0x420050c4`). At the end it beeps for 5 s if the alarm is
+on, 200 ms with 100 ms of silence between (`0x42004516`), and shows zeros until somebody switches it off. Ours rounds up, and gives the
+time back after the 5 s.
 
 ## Wi-Fi
 

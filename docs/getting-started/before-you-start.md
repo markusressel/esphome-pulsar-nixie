@@ -28,11 +28,9 @@ You do this at your own risk.
 These features of the original firmware are missing:
 
 - its web interface and its Wi-Fi access point
-- the timer
-- showing the date and the temperature by itself. [Show a text](../guides/show-text.md) can do both from Home Assistant.
+- showing the temperature by itself. [Show a text](../guides/show-text.md) can do it from Home Assistant.
 - the night times. An automation can dim or switch off the tubes instead.
 - the LED effects "color change" and "fade"
-- a 12 hour display
 
 [Back to the original](restore.md) works with the backup you make during the installation.
 

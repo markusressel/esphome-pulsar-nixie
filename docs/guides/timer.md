@@ -1,0 +1,47 @@
+# Timer
+
+The clock counts down instead of showing the time, and beeps at the end.
+
+## In Home Assistant
+
+On the device "NixiePixel Timer":
+
+1. Set **Timer Hours**, **Timer Minutes** and **Timer Seconds**.
+2. Switch **Timer** on. Switching it off stops the timer, or silences the alarm.
+
+At the end the tubes show zeros for 5 seconds. With **Timer Alarm** on, the clock beeps meanwhile. Then the time comes back.
+
+## In automations
+
+The action `esphome.nixiepixel_start_timer` starts it with any duration, up to 359999 seconds (99:59:59):
+
+```yaml
+action: esphome.nixiepixel_start_timer
+data:
+  seconds: 600
+```
+
+A running timer starts again with the new duration.
+
+The event **Timer Finished** tells when it has run out, but not when somebody stopped it:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.nixiepixel_timer_timer_finished
+    not_from: unavailable
+    not_to: unavailable
+actions:
+  - action: notify.notify
+    data:
+      message: "The timer has run out."
+```
+
+The entity ID may differ on your system.
+
+## Good to know
+
+- The timer also runs and beeps while "Tubes" is off.
+- A [text](show-text.md) shows up in between, and the timer goes on in the background. The date, the pressure and the humidity wait.
+- Starting the timer replaces a text.
+- A restart of the clock ends the timer.

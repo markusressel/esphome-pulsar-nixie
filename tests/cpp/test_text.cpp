@@ -8,7 +8,7 @@ constexpr uint8_t _ = BLANK;
 using Dots = std::array<bool, 2>;
 
 /// Switched on with full brightness, shows 12:34:56
-ClockDisplay clock_with_time() {
+static ClockDisplay clock_with_time() {
   ClockDisplay display;
   display.set_brightness(1.0f);
   display.set_awake(true, 0U - 1500);

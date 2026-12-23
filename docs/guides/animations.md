@@ -69,7 +69,8 @@ Like "From the center", and each pair runs through 0-9 when it appears. As a sle
 
 Both have the timings of the original firmware.
 
-## Pressure and humidity
+## Date, pressure and humidity
 
-**Show Pressure** (in mbar, mmHg or inHg) and **Show Humidity** show the values for 2 seconds each, as often as **Show Every** says. They
-come and go with the nixie effect.
+**Show Date** (as DD.MM.YY or MM.DD.YY), **Show Pressure** (in mbar, mmHg or inHg) and **Show Humidity** show the values for 2 seconds
+each, in this order, as often as **Show Every** says. They come and go with the nixie effect. The dots are lit with the date, and dark with
+the other values.

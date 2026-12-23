@@ -1,6 +1,6 @@
 # Entities
 
-Home Assistant can't show descriptions next to entities, so they are here. The clock appears as five devices, which group
+Home Assistant can't show descriptions next to entities, so they are here. The clock appears as six devices, which group
 the entities.
 
 ## NixiePixel
@@ -8,6 +8,7 @@ the entities.
 - **Tubes**: on, off and brightness. A change of the brightness fades.
 - **Backlight**: the LEDs behind the tubes.
 - **Temperature**, **Humidity**, **Pressure**: measured by the sensor in the clock.
+- **Hour Format**: 24 h or 12 h. With 12 h, midnight and noon are 12.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Restart**: restarts the clock.
 - **Status**: whether the clock is connected to Home Assistant.
@@ -24,8 +25,17 @@ the entities.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
-- **Show Pressure** (and its unit), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
+- **Show Date** (and its order), **Show Pressure** (and its unit), **Show Humidity**: shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
+
+## NixiePixel Timer
+
+See [Timer](../guides/timer.md).
+
+- **Timer**: starts and stops the countdown.
+- **Timer Hours**, **Timer Minutes**, **Timer Seconds**: how long it runs when this switch starts it.
+- **Timer Alarm**: whether the clock beeps at the end.
+- **Timer Finished**: an event for automations, when the timer has run out.
 
 ## NixiePixel Brightness
 
@@ -57,3 +67,4 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 ## Actions
 
 - **`esphome.nixiepixel_show_text`**: uses the clock as a display, see [Show a text](../guides/show-text.md).
+- **`esphome.nixiepixel_start_timer`**: starts the timer with a duration in seconds, see [Timer](../guides/timer.md).

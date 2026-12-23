@@ -24,6 +24,7 @@ nav = [
   { "Guides" = [
     { "Animations and effects" = "guides/animations.md" },
     { "Show a text" = "guides/show-text.md" },
+    { "Timer" = "guides/timer.md" },
     { "Brightness" = "guides/brightness.md" },
     { "Cathode protection" = "guides/cathode-protection.md" },
     { "Troubleshooting" = "guides/troubleshooting.md" },
