@@ -1,6 +1,6 @@
 # Tests of the code without hardware access (the headers in components/nixie_tubes): just test
 cmake_minimum_required(VERSION 3.20)
-project(nixiepixel_tests CXX)
+project(esphome_pulsar_nixie_tests CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

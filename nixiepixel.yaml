@@ -1,4 +1,4 @@
-# The clock: tubes, dots, LEDs, sensor, real-time clock. The pins come from the original firmware, see docs/original-firmware.md.
+# The PulsarNixieClock with six IN-16 tubes, board "IN-16x6 v1.0": tubes, dots, LEDs, sensor, real-time clock. The pins come from the original firmware, see docs/original-firmware.md.
 
 esphome:
   name: nixiepixel

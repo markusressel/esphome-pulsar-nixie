@@ -1,7 +1,30 @@
-# NixiePixel
+# ESPHome firmware for the PulsarNixieClock
 
-Custom firmware for the PulsarNixieClock (six IN-16 tubes, board "IN-16x6 v1.0", original firmware `6c3sq-1.4.0`),
-based on ESPHome. The original firmware loses the Wi-Fi after some hours to days and only comes back after a power cycle.
+Custom firmware for the [PulsarNixieClock][product] with six IN-16 tubes, based on [ESPHome](https://esphome.io). It replaces the
+original firmware, which loses the Wi-Fi after some hours to days on our clock and only comes back after a power cycle.
+
+This is a hobby project and not made or supported by the maker of the clock.
+
+## Supported hardware
+
+| | |
+|---|---|
+| Device | PulsarNixieClock, 6 x IN-16 ([product page][product]) |
+| Board revision | **IN-16x6 v1.0**, printed on the board above the connectors at the bottom right |
+| Controller | ESP32-C3 SuperMini, 4 MB flash |
+| Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
+
+**Only tested on this board revision.** Compare the print on your board before you flash it: other revisions or models (other tubes, another
+number of tubes) may use other pins, and wrong pins can damage the tubes or the driver. There is a photo under [Hardware](#hardware).
+
+## Which project do I need?
+
+- **[ha-pulsar-nixie][ha-pulsar-nixie]**: a Home Assistant integration for the clock with its **original firmware**. Nothing is flashed.
+- **esphome-pulsar-nixie** (this one): **replaces the firmware**. The clock then connects through the ESPHome integration of Home Assistant,
+  and ha-pulsar-nixie doesn't work with it anymore.
+
+[product]: https://www.etsy.com/de-en/listing/1688699031/nixie-tube-clock-pulsar-in-16-6-tubes
+[ha-pulsar-nixie]: https://github.com/markusressel/ha-pulsar-nixie
 
 ## Safety
 
@@ -127,7 +150,7 @@ backup is unusable: `just restore-1-2-0`, then update to 1.4.0 in its web interf
 
 ## Hardware
 
-![Board](docs/photos/board-front.jpg)
+![Board IN-16x6 v1.0, front](docs/photos/board-front.jpg)
 
 | Part | What it is | Certainty |
 |---|---|---|

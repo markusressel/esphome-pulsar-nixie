@@ -1,5 +1,7 @@
 # The original firmware
 
+Of the PulsarNixieClock with six IN-16 tubes, board "IN-16x6 v1.0".
+
 Read from the disassembly (`tools/disassemble.py`) of `6c3sq-1.4.0`; the pin setup of `1.2.0` is the same. Arduino core 2.0.x,
 ESP-IDF 4.4.6. A second, independent disassembly came to the same pins and tube data. Addresses are those of `firmware.bin` (1.4.0).
 
