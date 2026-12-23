@@ -9,6 +9,7 @@ the entities.
 - **Backlight**: the LEDs behind the tubes.
 - **Temperature**, **Humidity**, **Pressure**: measured by the sensor in the clock.
 - **Hour Format**: 24 h or 12 h. With 12 h, midnight and noon are 12.
+- **Time Format**: with or without the seconds.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Restart**: restarts the clock.
 - **Status**: whether the clock is connected to Home Assistant.
@@ -24,6 +25,7 @@ the entities.
   wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Wake Digit Fade**, **Sleep Digit Fade**: whether each digit and dot fades when it appears or disappears in the animation.
+- **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long.
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.

@@ -516,3 +516,66 @@ TEST(ClockDisplay, OtherPicturesDontFade) {
     EXPECT_EQ(picture.old_lit_us, all_lit(0)) << i;
   }
 }
+
+TEST(ClockDisplay, DotsLightUpForTheirDuration) {
+  struct Case {
+    DotsMode mode;
+    uint32_t duration;
+    bool even_start, even_end, odd_start, odd_end;  // in an even and an odd second: at 0 and at 300 ms
+  };
+  for (const Case &c : {Case{DotsMode::EVERY_2_SECONDS, 1000, true, true, false, false},
+                        Case{DotsMode::EVERY_2_SECONDS, 300, true, false, false, false},
+                        Case{DotsMode::EVERY_SECOND, 300, true, false, true, false},
+                        Case{DotsMode::EVERY_SECOND, 1000, true, true, true, true},
+                        Case{DotsMode::STEADY, 300, true, true, true, true}, Case{DotsMode::OFF, 300, false, false, false, false}}) {
+    ClockDisplay display = awake_display();
+    display.set_brightness(1.0f);
+    display.set_dots_mode(c.mode);
+    display.set_dots_duration(c.duration);
+    // no dots without the time
+    EXPECT_EQ(display.get_dot_level(0, 0), 0.0f);
+    for (uint8_t dot = 0; dot < DOT_COUNT; dot++) {
+      display.set_time(12, 0, 2, 2000);
+      display.set_time(12, 0, 2, 2200);  // still the same second
+      EXPECT_EQ(display.get_dot_level(dot, 2000) > 0, c.even_start);
+      EXPECT_EQ(display.get_dot_level(dot, 2299) > 0, c.even_start);
+      EXPECT_EQ(display.get_dot_level(dot, 2300) > 0, c.even_end);
+      display.set_time(12, 0, 3, 3000);
+      EXPECT_EQ(display.get_dot_level(dot, 3000) > 0, c.odd_start);
+      EXPECT_EQ(display.get_dot_level(dot, 3300) > 0, c.odd_end);
+    }
+    // also in the animations
+    display.set_time(12, 0, 4, 4000);
+    display.set_awake(false, 4000);
+    EXPECT_EQ(display.get_dot_level(0, 4100) > 0, c.mode != DotsMode::OFF);
+    display.get_picture(6000);
+    display.set_awake(true, 7000);
+    EXPECT_EQ(display.get_dot_level(0, 8400) > 0, c.mode != DotsMode::OFF);
+  }
+}
+
+TEST(ClockDisplay, ShowsTheTimeWithoutSeconds) {
+  constexpr uint8_t _ = BLANK;
+  ClockDisplay display = awake_display();
+  display.set_brightness(1.0f);
+  display.set_show_seconds(false);
+  display.set_time(12, 34, 28, 0);
+  EXPECT_EQ(display.get_picture(0).digits, (Digits{1, 2, 3, 4, _, _}));
+  EXPECT_EQ(display.get_dot_level(0, 0), 1.0f);
+  EXPECT_EQ(display.get_dot_level(1, 0), 0.0f);
+  // the dots still follow the seconds
+  display.set_time(12, 34, 29, 1000);
+  EXPECT_EQ(display.get_dot_level(0, 1000), 0.0f);
+  // the effect of the whole display comes though no digit changes
+  display.set_display_interval(1);
+  display.set_display_effect(Effect::SHIFT_LEFT);
+  display.set_time(12, 34, 30, 2000);
+  display.set_time(12, 34, 30, 2050);
+  EXPECT_EQ(display.get_picture(2050).digits, (Digits{2, 3, 4, _, _, _}));
+  EXPECT_EQ(display.get_picture(2600).digits, (Digits{1, 2, 3, 4, _, _}));
+  EXPECT_FALSE(display.is_animating());
+  // changes at once
+  display.set_show_seconds(true);
+  display.set_time(12, 34, 30, 2700);
+  EXPECT_EQ(display.get_picture(2700).digits, (Digits{1, 2, 3, 4, 3, 0}));
+}

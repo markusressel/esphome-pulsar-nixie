@@ -399,6 +399,20 @@ number:
     on_value:
       - lambda: id(tubes).set_effect_speed(x);
   - platform: template
+    name: Dots Blink Duration
+    device_id: effects_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: ms
+    min_value: 50
+    max_value: 1000
+    step: 50
+    initial_value: 1000
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_dots_duration(x);
+  - platform: template
     name: Dots Brightness
     device_id: brightness_device
     icon: mdi:brightness-6
@@ -478,6 +492,28 @@ select:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_twelve_hours(i == 1);
+  - platform: template
+    name: Time Format
+    icon: mdi:clock-digital
+    entity_category: config
+    options: ["hh:mm:ss", "hh:mm"]
+    initial_option: "hh:mm:ss"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_show_seconds(i == 0);
+  - platform: template
+    name: Dots Blink
+    device_id: effects_device
+    icon: mdi:dots-horizontal
+    entity_category: config
+    options: [Every 2 seconds, Every second, Always on, "Off"]
+    initial_option: Every 2 seconds
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
   - platform: template
     name: Show Date
     device_id: effects_device

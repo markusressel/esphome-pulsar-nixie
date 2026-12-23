@@ -86,6 +86,16 @@ At 100 % speed, the flips and shifts have the timings of the original firmware.
 - **Effect Speed**, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
   and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
 
+## Time and dots
+
+- **Time Format** (on the device "NixiePixel"): "hh:mm:ss", or "hh:mm" on the first four tubes. The last two tubes and the dot before
+  them are dark then. The timer always has its seconds.
+- **Dots Blink**: whether the dots light up every 2 seconds, every second, always or never.
+- **Dots Blink Duration**: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
+  with "Every second" they are always on.
+
+The timer, the date and a text have their own dots.
+
 ## Date, temperature, pressure and humidity
 
 **Show Date** (as DD.MM.YY or MM.DD.YY), **Show Temperature** (in °C or °F), **Show Pressure** (in mbar, mmHg or inHg) and **Show Humidity** show the values for 2 seconds

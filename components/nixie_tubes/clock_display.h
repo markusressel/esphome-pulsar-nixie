@@ -10,6 +10,8 @@ namespace esphome::nixie_tubes {
 
 enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
 enum class TemperatureUnit : uint8_t { OFF, CELSIUS, FAHRENHEIT };
+/// When the dots light up, for the duration of set_dots_duration()
+enum class DotsMode : uint8_t { EVERY_2_SECONDS, EVERY_SECOND, STEADY, OFF };
 enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
 
 /// Three numbers with two digits each
@@ -33,24 +35,31 @@ class ClockDisplay {
   void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now) {
     if (this->twelve_hours_)
       hour = hour % 12 == 0 ? 12 : hour % 12;
-    const Digits digits = digit_pairs(hour, minute, second);
-    this->dots_on_ = second % 2 == 0;
-    if (digits == this->time_)
+    Digits digits = digit_pairs(hour, minute, second);
+    if (!this->show_seconds_)
+      digits[4] = digits[5] = BLANK;
+    const bool new_second = second != this->second_;
+    if (!new_second && digits == this->time_)
       return;
+    if (new_second) {
+      this->second_ = second;
+      this->second_start_ = now;
+    }
     this->time_ = digits;
     // the time comes back by itself after the values and the timer
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
-    const bool due = display_effect_due(this->display_interval_, minute, second);
+    const bool due = new_second && display_effect_due(this->display_interval_, minute, second);
     if (due && this->show_value_after_(Value::NONE, now))
       return;
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
-    this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now);
+    this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now,
+                          whole_display);
   }
   /// The time is not known
   void clear(uint32_t now) {
     this->time_ = all_tubes(BLANK);
-    this->dots_on_ = false;
+    this->second_ = UNKNOWN;
     this->day_ = 0;
     // a text and the timer don't need the time
     if (this->value_ == Value::TEXT || this->timer_active_)
@@ -59,6 +68,11 @@ class ClockDisplay {
     this->animation_.show(this->time_, Effect::NONE, false, now);
   }
 
+  /// Without them the last two tubes and the dot before them stay dark
+  void set_show_seconds(bool show) { this->show_seconds_ = show; }
+  void set_dots_mode(DotsMode mode) { this->dots_mode_ = mode; }
+  /// From the change of the second. 1000 ms are the whole second.
+  void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
   void set_twelve_hours(bool twelve_hours) { this->twelve_hours_ = twelve_hours; }
 
   /// Counts down instead of the time, also while the tubes are off. A text shows up in between, the values wait. Returns
@@ -142,7 +156,7 @@ class ClockDisplay {
     // turning around in the middle of the other animation continues from there
     const float left = this->get_switch_time_left_(now);
     // they are on while the tubes wake up, so also when that is interrupted
-    this->switch_dots_on_ = awake || left > 0.0f || this->dots_on_;
+    this->switch_dots_on_ = this->dots_mode_ != DotsMode::OFF && (awake || left > 0.0f || this->are_time_dots_on_(now));
     this->awake_ = awake;
     const uint32_t duration = this->get_switch_duration_();
     this->switch_start_ = now - static_cast<uint32_t>(left * duration);
@@ -253,7 +267,7 @@ class ClockDisplay {
     return picture;
   }
   /// The PWM level of a dot (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
-  /// seconds, are off while a value is shown, and steady in a date and a text. They take part in the wake-up and sleep animations.
+  /// seconds (see set_dots_mode()), are off while a value is shown, and steady in a date and a text. They take part in the wake-up and sleep animations.
   float get_dot_level(uint8_t dot, uint32_t now) const {
     if (this->is_protecting())
       return 0.0f;
@@ -303,7 +317,19 @@ class ClockDisplay {
       return this->value_ == Value::DATE;
     if (this->timer_active_)
       return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
-    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
+    if (dot == 1 && !this->show_seconds_)
+      return false;
+    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->are_time_dots_on_(now);
+  }
+  bool are_time_dots_on_(uint32_t now) const {
+    if (this->second_ == UNKNOWN || this->dots_mode_ == DotsMode::OFF)
+      return false;
+    if (this->dots_mode_ == DotsMode::STEADY)
+      return true;
+    if (this->dots_mode_ == DotsMode::EVERY_2_SECONDS && this->second_ % 2 == 1)
+      return false;
+    // the next second can come a bit late: no gap then
+    return this->dots_duration_ >= 1000 || now - this->second_start_ < this->dots_duration_;
   }
 
   /// In the chosen unit, or -1 if it is switched off, unknown or can't be shown
@@ -387,6 +413,8 @@ class ClockDisplay {
   }
 
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
+  /// The second as long as the time is not known
+  static constexpr uint8_t UNKNOWN = 255;
   static constexpr uint32_t VALUE_MS = 2000;
   /// 12 hours, like in the original firmware
   static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
@@ -444,7 +472,11 @@ class ClockDisplay {
   SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};
   std::array<float, TUBE_COUNT> tube_scales_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   float dots_scale_{1.0f};
-  bool dots_on_{false};
+  bool show_seconds_{true};
+  DotsMode dots_mode_{DotsMode::EVERY_2_SECONDS};
+  uint32_t dots_duration_{1000};
+  uint8_t second_{UNKNOWN};
+  uint32_t second_start_{0};
   bool calibrating_{false};
 };
 

@@ -162,9 +162,9 @@ class Speed {
 /// Goes from one picture to the next with an effect.
 class Animation {
  public:
-  /// Does nothing if this is already the target. A running effect jumps to its end.
-  void show(const Digits &target, Effect effect, bool every_tube, uint32_t now) {
-    if (target == this->to_)
+  /// Does nothing if this is already the target, unless the effect has to `repeat` it. A running effect jumps to its end.
+  void show(const Digits &target, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
+    if (target == this->to_ && !repeat)
       return;
     this->from_ = this->to_;
     this->to_ = target;
