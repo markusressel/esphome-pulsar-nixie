@@ -19,7 +19,7 @@
 | U3, BT1 | DS3231SN real-time clock with a CR1220 | seen |
 | Bottom center | BME280/BMP280 on I2C (the original firmware reports a BME280) | seen |
 | Buzzer, Q15 | Hour beep | seen |
-| Top right | Converter with trimmer, probably the high voltage | likely |
+| Top right | Converter with trimmer, probably the high voltage. **Don't turn the trimmer.** | likely |
 | Q1-Q6, Q9-Q14 | Six identical pairs, one high-side switch per tube | likely |
 | Q7, Q8 | Separator dots | likely |
 | U5-U8 | Two 8 bit shift registers and the drivers for the digits | likely |
