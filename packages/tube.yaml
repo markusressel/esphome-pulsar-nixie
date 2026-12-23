@@ -39,8 +39,7 @@ sensor:
     update_interval: 5min
     lambda: return id(tubes).wear().get_lit_hours(${tube} - 1);
   - platform: template
-    # of its most neglected digit
-    name: Tube ${tube} Neglect
+    name: Tube ${tube} Highest Digit Neglect
     icon: mdi:shield-alert
     entity_category: diagnostic
     unit_of_measurement: h
