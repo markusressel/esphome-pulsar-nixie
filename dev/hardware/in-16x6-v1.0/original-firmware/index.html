@@ -1588,7 +1588,7 @@ fixed or changes every second from 0 to 9 (<code>0x4200505a</code>). With a sing
 <h2 id="timer">Timer<a class="headerlink" href="#timer" title="Permanent link">&para;</a></h2>
 <p>Counts down in hours, minutes and seconds, rounded down, with the digit effect (<code>0x420050c4</code>). At the end it beeps for 5 s if the alarm is
 on, 200 ms with 100 ms of silence between (<code>0x42004516</code>), and shows zeros until somebody switches it off. Ours rounds up, and gives the
-time back after the 5 s.</p>
+time back after a while.</p>
 <h2 id="wi-fi">Wi-Fi<a class="headerlink" href="#wi-fi" title="Permanent link">&para;</a></h2>
 <ul>
 <li>At the start it waits up to 60 s for the connection. If the result is <code>WL_CONNECT_FAILED</code>, it assumes a wrong password and

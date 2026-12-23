@@ -1317,7 +1317,12 @@
 <li>Set <strong>Timer Hours</strong>, <strong>Timer Minutes</strong> and <strong>Timer Seconds</strong>.</li>
 <li>Switch <strong>Timer</strong> on. Switching it off stops the timer, or silences the alarm.</li>
 </ol>
-<p>At the end the tubes show zeros for 5 seconds. With <strong>Timer Alarm</strong> on, the clock beeps meanwhile. Then the time comes back.</p>
+<p>At the end the tubes show blinking zeros, and then the time comes back:</p>
+<ul>
+<li><strong>Timer End Duration</strong>: how long the zeros stay, 30 seconds by default.</li>
+<li><strong>Timer Blink</strong>: whether they blink.</li>
+<li><strong>Timer Alarm</strong>: whether the clock beeps for the first 5 seconds.</li>
+</ul>
 <h2 id="in-automations">In automations<a class="headerlink" href="#in-automations" title="Permanent link">&para;</a></h2>
 <p>The action <code>esphome.nixiepixel_start_timer</code> starts it with any duration, up to 359999 seconds (99:59:59):</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_timer</span>
