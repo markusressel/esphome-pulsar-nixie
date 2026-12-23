@@ -19,7 +19,7 @@
       
       
       
-        <link rel="prev" href="../cathode-protection/">
+        <link rel="prev" href="../use-as-package/">
       
       
         <link rel="next" href="../../reference/entities/">
@@ -452,6 +452,8 @@
       
         
       
+        
+      
     
     
     
@@ -673,6 +675,33 @@
     
   
   Cathode protection
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-as-package/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use as a package
 
     
   </span>
@@ -1398,6 +1427,8 @@
       
         
       
+        
+      
     
     
     
@@ -1445,14 +1476,14 @@
 <li>The clock needs to know the time once: from Home Assistant, or from its clock chip. An empty battery (CR1220) loses it when unplugged.</li>
 </ul>
 <h2 id="the-time-is-wrong">The time is wrong<a class="headerlink" href="#the-time-is-wrong" title="Permanent link">&para;</a></h2>
-<p>Set both <code>timezone</code> entries in <code>nixiepixel.yaml</code> to your time zone, and update the clock. Home Assistant sets the clock whenever it is
+<p>Set <code>timezone</code> in <code>nixiepixel.yaml</code> to your time zone, and update the clock. Home Assistant sets the clock whenever it is
 connected.</p>
 <p>For 12 instead of 24 hours use the setting <strong>Hour Format</strong>.</p>
 <h2 id="the-clock-doesnt-join-the-wi-fi">The clock doesn't join the Wi-Fi<a class="headerlink" href="#the-clock-doesnt-join-the-wi-fi" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The ESP32-C3 only knows 2.4 GHz.</li>
 <li>Check the name and password in <code>secrets.yaml</code>. Both are case-sensitive.</li>
-<li>A log with "Handshake Failed" can mean a weak signal. The transmit power is <code>output_power</code> in <code>nixiepixel.yaml</code>: with 8.5 dB our clock
+<li>A log with "Handshake Failed" can mean a weak signal. The transmit power is <code>output_power</code> in <code>packages/clock.yaml</code>: with 8.5 dB our clock
   couldn't join, with 18 dB it does.</li>
 </ul>
 <h2 id="the-clock-restarts-now-and-then">The clock restarts now and then<a class="headerlink" href="#the-clock-restarts-now-and-then" title="Permanent link">&para;</a></h2>
@@ -1501,7 +1532,7 @@ show what happened.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../cathode-protection/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Cathode protection">
+          <a href="../use-as-package/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Use as a package">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1511,7 +1542,7 @@ show what happened.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Cathode protection
+                Use as a package
               </div>
             </div>
           </a>
