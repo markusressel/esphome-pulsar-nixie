@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [cpp, tools]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4
+      - name: Install GoogleTest
+        if: matrix.part == 'cpp'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build libgtest-dev
+      - run: just test-${{ matrix.part }}
+      # the pictures of the documentation are drawn by the code of the firmware
+      - name: Pictures are up to date
+        if: matrix.part == 'tools'
+        run: |
+          just docs-images
+          git diff --exit-code docs/images
+
+  firmware:
+    runs-on: ubuntu-latest
+    env:
+      ESPHOME_VERSION: 2026.9.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4
+      # ESP-IDF and its compiler
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/esphome
+          key: esphome-${{ runner.os }}-${{ env.ESPHOME_VERSION }}
+      - run: uv tool install "esphome==$ESPHOME_VERSION"
+      # with the placeholders of the example for the Wi-Fi
+      - run: just secrets
+      - run: just compile
