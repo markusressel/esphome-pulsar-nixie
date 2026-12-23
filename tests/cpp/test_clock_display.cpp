@@ -186,6 +186,55 @@ TEST(ClockDisplay, OnlyGetsDarkerWhileFallingAsleep) {
   }
 }
 
+TEST(ClockDisplay, WakesUpWithoutAFade) {
+  ClockDisplay display;
+  display.set_wake_fade(false);
+  display.set_time(12, 34, 50, 0);
+  display.set_awake(true, 0);
+  display.set_brightness(0.01f, 0.5f);
+  EXPECT_EQ(display.get_picture(0).lit_us, all_lit(550));
+  // the light can take longer than the animation
+  display.set_brightness(0.4f, 0.5f);
+  EXPECT_EQ(display.get_picture(1600).lit_us, all_lit(550));
+  display.set_brightness(0.5f, 0.5f);
+  // later changes fade
+  display.set_brightness(0.6f, 1.0f);
+  EXPECT_EQ(display.get_picture(5000).lit_us, all_lit(640));
+}
+
+TEST(ClockDisplay, FallsAsleepWithoutAFade) {
+  ClockDisplay display = awake_display();
+  display.set_sleep_fade(false);
+  display.set_brightness(0.5f);
+  display.set_awake(false, 0);
+  display.set_brightness(0.1f, 0.0f);
+  EXPECT_EQ(display.get_picture(1499).lit_us, all_lit(550));
+  EXPECT_EQ(display.get_picture(1500).lit_us, all_lit(0));
+}
+
+TEST(ClockDisplay, SwitchesAtOnceWithoutAnimationAndFade) {
+  ClockDisplay display;
+  display.set_wake_animation(SwitchAnimation::NONE);
+  display.set_sleep_animation(SwitchAnimation::NONE);
+  display.set_time(12, 34, 50, 0);
+  display.set_awake(true, 0);
+  display.set_brightness(1.0f);
+  // with a fade it takes its time
+  EXPECT_EQ(display.get_picture(0).digits, (Digits{1, 2, 3, 4, 5, 0}));
+  EXPECT_TRUE(display.is_animating());
+  display.set_awake(false, 5000);
+  EXPECT_GT(display.get_picture(5900).lit_us[0], 0);
+
+  display.set_wake_fade(false);
+  display.set_sleep_fade(false);
+  display.set_awake(true, 10000);
+  display.set_brightness(0.0f, 1.0f);
+  EXPECT_EQ(display.get_picture(10000).lit_us, all_lit(SLOT_US));
+  EXPECT_FALSE(display.is_animating());
+  display.set_awake(false, 11000);
+  EXPECT_EQ(display.get_picture(11000).lit_us, all_lit(0));
+}
+
 TEST(ClockDisplay, TurnsAroundInTheMiddleOfTheAnimation) {
   ClockDisplay display = awake_display();
   const Digits time{1, 2, 3, 4, 5, 0};

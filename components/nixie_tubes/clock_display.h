@@ -44,8 +44,14 @@ class ClockDisplay {
     this->dots_on_ = false;
   }
 
-  /// From 0 (off) to 1
-  void set_brightness(float brightness) { this->lit_us_ = lit_time(brightness); }
+  /// From 0 (off) to 1. While the light fades, `target` is where it goes to.
+  void set_brightness(float brightness, float target) {
+    this->lit_us_ = lit_time(brightness);
+    this->target_lit_us_ = lit_time(target);
+    if (this->lit_us_ == this->target_lit_us_)
+      this->skip_fade_ = false;
+  }
+  void set_brightness(float brightness) { this->set_brightness(brightness, brightness); }
   /// Switches the tubes on or off with an animation. Call it before set_brightness(): falling asleep fades from the
   /// brightness the tubes had.
   void set_awake(bool awake, uint32_t now) {
@@ -55,14 +61,18 @@ class ClockDisplay {
     // turning around in the middle of the other animation continues from there
     const float left = this->get_switch_time_left_(now);
     this->awake_ = awake;
-    const uint32_t duration = switch_duration(this->get_switch_animation_());
+    const uint32_t duration = this->get_switch_duration_();
     this->switch_start_ = now - static_cast<uint32_t>(left * duration);
     this->switching_ = true;
+    this->skip_fade_ = awake && !this->wake_fade_;
     this->sleep_lit_us_ = lit_us;
     this->sleep_time_left_ = 1.0f - left;
   }
   void set_wake_animation(SwitchAnimation animation) { this->wake_animation_ = animation; }
   void set_sleep_animation(SwitchAnimation animation) { this->sleep_animation_ = animation; }
+  /// Whether the brightness fades meanwhile, or the tubes have their full brightness from the start or until the end
+  void set_wake_fade(bool fade) { this->wake_fade_ = fade; }
+  void set_sleep_fade(bool fade) { this->sleep_fade_ = fade; }
   /// Makes a tube darker than the others, from 0 to 1. Evens out differences between the tubes.
   void set_tube_scale(uint8_t tube, float scale) {
     if (tube < TUBE_COUNT)
@@ -110,7 +120,7 @@ class ClockDisplay {
     }
     if (this->calibrating_)
       picture.digits = all_tubes(CALIBRATION_DIGIT);
-    const uint32_t duration = switch_duration(this->get_switch_animation_()), elapsed = now - this->switch_start_;
+    const uint32_t duration = this->get_switch_duration_(), elapsed = now - this->switch_start_;
     if (elapsed >= duration)
       this->switching_ = false;
     if (this->switching_)
@@ -154,18 +164,27 @@ class ClockDisplay {
     return true;
   }
   SwitchAnimation get_switch_animation_() const { return this->awake_ ? this->wake_animation_ : this->sleep_animation_; }
+  uint32_t get_switch_duration_() const {
+    const SwitchAnimation animation = this->get_switch_animation_();
+    // without an animation and a fade there is nothing to wait for
+    if (animation == SwitchAnimation::NONE && !(this->awake_ ? this->wake_fade_ : this->sleep_fade_))
+      return 0;
+    return switch_duration(animation);
+  }
   /// The part of the running wake-up or sleep animation that is still to come, from 1 to 0
   float get_switch_time_left_(uint32_t now) const {
-    const uint32_t duration = switch_duration(this->get_switch_animation_()), elapsed = now - this->switch_start_;
+    const uint32_t duration = this->get_switch_duration_(), elapsed = now - this->switch_start_;
     return this->switching_ && elapsed < duration ? static_cast<float>(duration - elapsed) / duration : 0.0f;
   }
   /// The brightness of the tubes, which fades while they fall asleep. (The light fades it while they wake up.)
   uint16_t get_lit_time_(uint32_t now) const {
     if (this->awake_)
-      return this->lit_us_;
+      return this->skip_fade_ ? this->target_lit_us_ : this->lit_us_;
     const float left = this->get_switch_time_left_(now);
     if (left <= 0.0f)
       return 0;
+    if (!this->sleep_fade_)
+      return this->sleep_lit_us_;
     const float fade = left / this->sleep_time_left_;
     // squared, so that it looks even
     return scaled_lit_time(this->sleep_lit_us_, fade * fade);
@@ -187,12 +206,17 @@ class ClockDisplay {
   bool show_humidity_{false};
   float humidity_{NAN};
   uint16_t lit_us_{0};
+  uint16_t target_lit_us_{0};
   uint16_t sleep_lit_us_{0};
   /// The part of the sleep animation that was still to come when it started
   float sleep_time_left_{1.0f};
   uint32_t switch_start_{0};
   bool switching_{false};
   bool awake_{false};
+  bool wake_fade_{true};
+  bool sleep_fade_{true};
+  /// Until the light has reached the target
+  bool skip_fade_{false};
   SwitchAnimation wake_animation_{SwitchAnimation::ROLL};
   SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};
   std::array<float, TUBE_COUNT> tube_scales_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};

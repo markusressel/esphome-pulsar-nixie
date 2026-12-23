@@ -21,8 +21,9 @@ based on ESPHome. The original firmware loses the Wi-Fi after some hours to days
 
 ## Settings in Home Assistant
 
-- **Tubes**: on, off and brightness. The brightness fades when switching on and off.
+- **Tubes**: on, off and brightness. A change of the brightness fades.
 - **Wake Animation**, **Sleep Animation**: what the digits do meanwhile. Each sleep animation is the wake animation backwards.
+- **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Digit Effect**, **Nixie Effect**, **Show Pressure**, **Show Humidity**, **Show Every**: like in the original firmware. The values appear
   for 2 s each, with the nixie effect, and the time comes back.
 - **Hour Beep**: off by default. It also beeps at night, unless an automation switches it off.

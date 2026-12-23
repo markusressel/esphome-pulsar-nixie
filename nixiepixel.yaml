@@ -107,6 +107,26 @@ switch:
       - lambda: id(tubes).set_show_humidity(true);
     turn_off_action:
       - lambda: id(tubes).set_show_humidity(false);
+  - platform: template
+    name: Wake Fade
+    icon: mdi:brightness-6
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_wake_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_wake_fade(false);
+  - platform: template
+    name: Sleep Fade
+    icon: mdi:brightness-6
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_sleep_fade(true);
+    turn_off_action:
+      - lambda: id(tubes).set_sleep_fade(false);
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Cathode Protection
@@ -243,7 +263,7 @@ select:
     name: Wake Animation
     icon: mdi:weather-sunset-up
     entity_category: config
-    options: [Fade, Roll, One by one, From the center, Count up, Slide in]
+    options: ["None", Roll, One by one, From the center, Count up, Slide in]
     initial_option: Roll
     restore_value: true
     optimistic: true
@@ -253,7 +273,7 @@ select:
     name: Sleep Animation
     icon: mdi:weather-sunset-down
     entity_category: config
-    options: [Fade, Roll, One by one, To the center, Count down, Slide out]
+    options: ["None", Roll, One by one, To the center, Count down, Slide out]
     initial_option: Roll
     restore_value: true
     optimistic: true
@@ -294,8 +314,11 @@ output:
     write_action:
       - lambda: |-
           // switching on and off plays an animation, so the display needs to know the target of the fade
-          id(tubes).set_awake(id(tubes_light).remote_values.is_on(), millis());
-          id(tubes).set_brightness(state);
+          auto *light = id(tubes_light);
+          float target;
+          light->remote_values.as_brightness(&target);
+          id(tubes).set_awake(light->remote_values.is_on(), millis());
+          id(tubes).set_brightness(state, light->gamma_correct_lut(target));
   - platform: ledc
     id: dots_1
     pin: GPIO7

@@ -126,9 +126,9 @@ class Animation {
   uint32_t start_{0};
 };
 
-/// How the tubes wake up. Falling asleep is the same backwards. The brightness fades in addition to it.
+/// How the tubes wake up. Falling asleep is the same backwards. The brightness can fade in addition to it.
 enum class SwitchAnimation : uint8_t {
-  FADE,        // only the brightness changes
+  NONE,        // the digits stay
   ROLL,        // the tubes start from the left, roll through the digits and settle in the same order
   ONE_BY_ONE,  // the tubes appear from the left
   CENTER,      // the tubes appear in pairs from the center
@@ -136,6 +136,7 @@ enum class SwitchAnimation : uint8_t {
   SLIDE,       // the digits come in from the right
 };
 
+/// For NONE it is the length of the fade.
 constexpr uint32_t switch_duration(SwitchAnimation animation) {
   switch (animation) {
     case SwitchAnimation::ROLL:

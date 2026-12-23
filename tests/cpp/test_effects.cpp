@@ -149,7 +149,7 @@ TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
     for (uint32_t elapsed = 0; elapsed < duration; elapsed += 50)
       EXPECT_EQ(switch_frame(animation, all_tubes(BLANK), elapsed), all_tubes(BLANK)) << i;
   }
-  EXPECT_EQ(switch_frame(SwitchAnimation::FADE, FROM, 0), FROM);
+  EXPECT_EQ(switch_frame(SwitchAnimation::NONE, FROM, 0), FROM);
 }
 
 TEST(DisplayEffect, RunsAsOftenAsChosen) {
