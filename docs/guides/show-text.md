@@ -22,16 +22,19 @@ last two and before the last four digits. An empty message brings the time back.
 | `"12.34.56"` | All, with both dots |
 | `"1.5"` | Not possible, there is no dot before the last digit |
 
-Letters that look like a digit work too ("leet speak"), so `"LEET"` shows 1337:
+Always use quotes: without them, YAML turns `12:34` into another number. Home Assistant shows an error if the clock can't display
+the message.
+
+## Leet speak
+
+Mostly a fun gimmick: letters that look like a digit work too, so `"LEET"` shows 1337.
 
 | Digit | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Letters | O | I, L | Z | E | A | S | G | T | B | g, Q |
 
-Capital and small letters are the same, except for G and g. A message with any other letter is refused.
-
-Always use quotes: without them, YAML turns `12:34` into another number. Home Assistant shows an error if the clock can't display
-the message.
+Capital and small letters are the same, except for G and g. A message with any other letter is refused, so many words don't work:
+`"BEST"` does, `"HELLO"` doesn't. Don't expect your guests to read it.
 
 ## How long
 
