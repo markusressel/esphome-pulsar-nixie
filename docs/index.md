@@ -1,0 +1,47 @@
+# esphome-pulsar-nixie
+
+A custom firmware for the [PulsarNixieClock][product] with six IN-16 tubes, based on [ESPHome](https://esphome.io). It brings the
+clock into Home Assistant without the cloud: brightness, animations, tube care, and any number you want to show.
+
+![Six nixie tubes wake up one after the other, show the time and fall asleep again](images/animation-one-by-one-flipping.svg)
+
+!!! warning "Check your board first"
+    This firmware is made for the board **IN-16x6 v1.0** and only tested on it. Other revisions or models may use other pins, and
+    wrong pins can damage the tubes or the driver. See [Before you start](getting-started/before-you-start.md).
+
+## What it does
+
+- **Brightness**: from 1 to 100 %, also for each tube and the dots, to even out differences.
+- **Animations** when the tubes switch on and off, and effects when the digits change. See [Animations and effects](guides/animations.md).
+- **A display for Home Assistant**: an action shows any number, e.g. a temperature or a countdown. See [Show a text](guides/show-text.md).
+- **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them. See
+  [Cathode protection](guides/cathode-protection.md).
+- **Climate**: temperature, humidity and pressure of the sensor in the clock.
+- **Backlight**: the 12 LEDs as a light with colors and a rainbow effect.
+- **Keeps time without a network**: from its battery-backed clock chip.
+
+## Which project do I need?
+
+| | [ha-pulsar-nixie][ha-pulsar-nixie] | esphome-pulsar-nixie (this one) |
+|---|---|---|
+| Firmware of the clock | The original one stays | **Replaced** |
+| Connection | Its own integration, asks the clock every 30 s | ESPHome integration, changes arrive at once |
+| Installation | Copy an integration, nothing to open | USB cable, tubes have to come out once |
+
+They don't work together: ha-pulsar-nixie needs the original firmware.
+
+## Where to go
+
+| I want to | Go to |
+|---|---|
+| See whether my clock fits, and what I lose | [Before you start](getting-started/before-you-start.md) |
+| Install the firmware | [Install](getting-started/install.md) |
+| Get the original firmware back | [Back to the original](getting-started/restore.md) |
+| Know what an entity does | [Entities](reference/entities.md) |
+| Fix a problem | [Troubleshooting](guides/troubleshooting.md) |
+| Know how it works | [Development](development/index.md) |
+
+This is a hobby project, not made or supported by the maker of the clock.
+
+[product]: https://www.etsy.com/de-en/listing/1688699031/nixie-tube-clock-pulsar-in-16-6-tubes
+[ha-pulsar-nixie]: https://github.com/markusressel/ha-pulsar-nixie

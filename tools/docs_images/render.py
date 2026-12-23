@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Draws the animated pictures of the documentation from the code of the firmware: render.py <out dir>"""
+import subprocess
+import sys
+import tempfile
+from itertools import groupby
+from pathlib import Path
+
+HERE = Path(__file__).parent
+COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
+# in the order of SwitchAnimation, without NONE
+NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping"]
+DARK = 15
+# the digits as thin wires, 30 x 56
+DIGITS = [
+    "M15 2C5 2 3 14 3 28S5 54 15 54 27 42 27 28 25 2 15 2Z",
+    "M8 11L17 2V54",
+    "M4 15C4 6 9 2 15 2S26 7 26 15C26 27 5 40 4 54H27",
+    "M4 2H26L13 22C22 22 27 28 27 37S22 54 14 54 4 50 3 43",
+    "M21 54V2L3 38H28",
+    "M25 2H7L5 25C8 21 11 20 15 20 23 20 27 27 27 37S22 54 14 54 5 50 3 44",
+    "M22 2C10 12 3 24 3 38 3 48 8 54 15 54S27 48 27 38 22 23 15 23 4 29 3 38",
+    "M3 2H27C18 18 12 34 11 54",
+    "M15 26C8 26 5 20 5 14S9 2 15 2 25 8 25 14 22 26 15 26 3 32 3 40 8 54 15 54 27 48 27 40 22 26 15 26Z",
+    "M8 54C20 44 27 32 27 18 27 8 22 2 15 2S3 8 3 18 8 33 15 33 26 27 27 18",
+]
+DEFS = f"""<defs>
+<linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".22" stop-color="#fff" stop-opacity=".03"/><stop offset=".8" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1e23"/><stop offset="1" stop-color="#0e1013"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#ff6a1a" stop-opacity=".5"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>
+{"".join(f'<g id="d{i}"><ellipse cx="15" cy="28" rx="30" ry="44" fill="url(#halo)"/><path d="{path}" stroke="#ff5a14" stroke-width="5" opacity=".55"/><path d="{path}" stroke="#ffc078" stroke-width="2.2"/></g>' for i, path in enumerate(DIGITS))}
+<g id="tube"><path d="M0 24C0 8 9 0 23 0S46 8 46 24V96H0Z" fill="#0a0b0d"/><g transform="translate(8 28)" stroke="#8a5a3c" stroke-width=".7" opacity=".45"><path d="{DIGITS[8]}"/><path d="{DIGITS[3]}"/><path d="{DIGITS[4]}"/></g></g>
+<g id="front"><path d="M0 24C0 8 9 0 23 0S46 8 46 24V96H0Z" fill="url(#glass)" stroke="#59616e" stroke-width="1.2"/><path d="M-2 95H48V104H-2Z" fill="#2b2f37" stroke="#3b414d"/></g>
+<g id="dots"><circle cx="0" cy="-10" r="8" fill="url(#halo)"/><circle cx="0" cy="10" r="8" fill="url(#halo)"/><circle cx="0" cy="-10" r="2.6" fill="#ffb060"/><circle cx="0" cy="10" r="2.6" fill="#ffb060"/></g>
+</defs>"""
+
+
+def number(value: float) -> str:
+    return f"{value:.5f}".rstrip("0").rstrip(".") or "0"
+
+
+def shown(timeline: list[tuple[int, bool]], total: int, element: str) -> str:
+    """An element that is visible at the times of the timeline: (from which ms, visible)"""
+    changes = [next(group) for _, group in groupby(timeline, key=lambda entry: entry[1])]
+    if len(changes) == 1:
+        return element.format("") if changes[0][1] else ""
+    times = ";".join(number(at / total) for at, _ in changes)
+    values = ";".join("1" if visible else "0" for _, visible in changes)
+    animate = f'<animate attributeName="opacity" calcMode="discrete" dur="{total}ms" repeatCount="indefinite" keyTimes="{times}" values="{values}"/>'
+    return element.format(animate)
+
+
+def clock(title: str, frames: list[tuple[int, list[int]]]) -> str:
+    """Wakes up, shows the time, and falls asleep backwards. Without animations in the viewer it shows the time."""
+    awake, dark = 2200, 700
+    duration = frames[-1][0]
+    total = duration + awake + duration + dark
+    timeline = frames + [(duration + awake + duration - at, digits) for at, digits in reversed(frames[:-1])]
+    timeline.append((total - dark, [DARK] * 6))
+    out = []
+    xs = [22, 76, 152, 206, 282, 336]
+    for tube, x in enumerate(xs):
+        digits = "".join(shown([(at, d[tube] == digit) for at, d in timeline], total,
+                               f'<g opacity="{int(digit == tube + 1)}"><use href="#d{digit}"/>{{}}</g>') for digit in range(10))
+        out.append(f'<g transform="translate({x} 18)"><use href="#tube"/><g transform="translate(8 28)">{digits}</g><use href="#front"/></g>')
+    for pair, x in enumerate((137, 267)):
+        lit = [(at, d[pair * 2 + 1] != DARK and d[pair * 2 + 2] != DARK) for at, d in timeline]
+        out.append(f'<g transform="translate({x} 76)">{shown(lit, total, "<g><use href=" + chr(34) + "#dots" + chr(34) + "/>{}</g>")}</g>')
+    return svg(404, 142, title, f'<rect width="404" height="142" rx="16" fill="url(#panel)"/>{"".join(out)}')
+
+
+def icon(animated: bool) -> str:
+    """One tube with a digit, or one that counts"""
+    if animated:
+        # in the order of a second hand, 1 s each
+        digits = "".join(shown([(i * 1000, i == digit) for i in range(10)], 10000, f'<g opacity="{int(digit == 5)}"><use href="#d{digit}"/>{{}}</g>')
+                         for digit in range(10))
+    else:
+        digits = '<use href="#d5"/>'
+    return svg(256, 256, "esphome-pulsar-nixie",
+               '<rect x="8" y="8" width="240" height="240" rx="44" fill="url(#panel)" stroke="#30343c" stroke-width="4"/>'
+               f'<g transform="translate(82 28) scale(1.95)"><use href="#tube"/><g transform="translate(8 28)">{digits}</g><use href="#front"/></g>'
+               '<g transform="translate(46 140) scale(1.95)"><use href="#dots"/></g><g transform="translate(210 140) scale(1.95)"><use href="#dots"/></g>')
+
+
+def svg(width: int, height: int, title: str, body: str) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" fill="none" '
+            f'stroke-linecap="round" stroke-linejoin="round"><title>{title}</title>{DEFS}{body}</svg>\n')
+
+
+def main() -> None:
+    out = Path(sys.argv[1])
+    with tempfile.TemporaryDirectory() as directory:
+        program = Path(directory) / "frames"
+        subprocess.run(["c++", "-std=c++20", f"-I{COMPONENT}", HERE / "frames.cpp", "-o", program], check=True)
+        lines = subprocess.run([program], check=True, capture_output=True, text=True).stdout.splitlines()
+    rows = [list(map(int, line.split())) for line in lines]
+    for animation, group in groupby(rows, key=lambda row: row[0]):
+        name = NAMES[animation - 1]
+        (out / f"animation-{name}.svg").write_text(clock(f"Animation: {name}", [(row[1], row[2:]) for row in group]))
+    (out / "icon.svg").write_text(icon(animated=False))
+    (out / "icon-animated.svg").write_text(icon(animated=True))
+
+
+if __name__ == "__main__":
+    main()

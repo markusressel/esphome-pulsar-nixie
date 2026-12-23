@@ -1,0 +1,50 @@
+# Install
+
+Read [Before you start](before-you-start.md) first: your board has to be **IN-16x6 v1.0**, and the clock has dangerous voltages inside.
+
+## Prepare
+
+```shell
+git clone https://github.com/markusressel/esphome-pulsar-nixie
+cd esphome-pulsar-nixie
+just secrets      # creates secrets.yaml with a new API key
+```
+
+1. Enter the name and password of your Wi-Fi in `secrets.yaml`.
+2. Not in the time zone of Berlin? Change both `timezone` entries in `nixiepixel.yaml`.
+3. `just compile` builds the firmware without touching the clock.
+
+## Flash over USB
+
+The USB port is only reachable with the tubes removed. Unplug everything, let the capacitors discharge, and take the tubes out.
+Remember the place of each one. Then connect only USB, not the normal supply.
+
+1. **`just backup`** saves the original firmware with its settings to `backups/`. It only reads. Keep a second copy somewhere else.
+2. **`just flash`** builds, tests and writes the new firmware. It refuses to run without a backup. If the clock isn't
+   `/dev/ttyACM0`, pass the port: `just flash /dev/ttyACM1`.
+3. The log has to show two I2C devices, `0x68` (clock chip) and `0x76` (climate sensor), and the IP address.
+4. Home Assistant finds the clock by itself, under Settings > Devices & services. It asks for the encryption key: that is
+   `api_encryption_key` in `secrets.yaml`.
+5. **`just flash <IP address>`** updates it over Wi-Fi. Try this now: USB is not reachable once the tubes are back in.
+6. Leave the light "Tubes" off.
+
+!!! warning "The backup contains your Wi-Fi password"
+    Don't share it.
+
+## First start with the tubes
+
+Unplug USB, wait for the capacitors, insert the tubes, and connect the normal supply.
+
+1. Tubes and dots have to stay dark after the start.
+2. Switch the backlight on: red has to be red.
+3. Switch "Tubes" on with 50 %. There has to be exactly one digit per tube, and the right time. **If not, unplug the clock at once.**
+4. Try 100 % and 1 %: every digit lights up evenly and without flicker.
+
+## Update
+
+```shell
+git pull
+just flash <IP address>
+```
+
+The settings and the wear of the tubes survive an update.

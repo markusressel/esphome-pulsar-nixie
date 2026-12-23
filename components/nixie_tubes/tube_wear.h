@@ -2,7 +2,7 @@
 
 #include "clock_display.h"
 
-// Estimates the wear of the tubes from what they showed. Nothing is measured. The reasons and sources: docs/tube-wear.md.
+// Estimates the wear of the tubes from what they showed. Nothing is measured. The reasons and sources: docs/development/tube-wear.md.
 namespace esphome::nixie_tubes {
 
 /// One minute of a lit digit makes up for this many minutes in which the other digits of the tube were lit.

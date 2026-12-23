@@ -1,0 +1,38 @@
+# Development
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| [`nixiepixel.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/nixiepixel.yaml), `packages/` | The ESPHome configuration: pins, entities, actions |
+| `components/nixie_tubes/clock_display.h` | Decides everything the clock shows |
+| `components/nixie_tubes/effects.h`, `text.h` | Effects, animations, messages |
+| `components/nixie_tubes/tube_frame.h` | The words for the shift registers and the multiplexing |
+| `components/nixie_tubes/tube_wear.h` | The estimate of the wear, see [Tube wear](tube-wear.md) |
+| `components/nixie_tubes/nixie_tubes.cpp` | The thin layer to the hardware: timer interrupt, pins, storage |
+| `tests/` | Tests that run on the PC |
+| `tools/` | Backup, disassembler, pictures of this documentation |
+
+All decisions about what the clock shows belong into the headers: they don't access the hardware, so they are tested on the PC.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `just test` | C++ tests (GoogleTest, also with sanitizers) and the tests of the scripts (pytest). Fails under 100 % line and branch coverage. |
+| `just check` | Checks the configuration |
+| `just compile` | Builds the firmware |
+| `just flash <port or IP address>` | Tests, builds and installs it. Needs a backup. |
+| `just docs` | Builds this documentation into `site/`. Broken links fail. |
+| `just docs-serve` | Serves it on http://localhost:8001 and rebuilds it on changes |
+| `just docs-images` | Draws the icon and the pictures of the animations from `effects.h`. Run it after changing an animation. |
+
+The tests need `cmake`, `ninja`, `gtest` and [uv](https://docs.astral.sh/uv/).
+
+GitHub runs the tests and builds the firmware for every push and pull request, and publishes this documentation from `main`.
+
+## Background
+
+- [The original firmware](original-firmware.md): pins and timings, read from its disassembly
+- [Tube wear](tube-wear.md): what is known about it, and the model
+- [Hardware](../reference/hardware.md)

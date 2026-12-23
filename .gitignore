@@ -7,4 +7,6 @@
 /.esphome/
 __pycache__/
 /.build/
+/site/
+/.cache/
 .coverage*

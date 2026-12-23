@@ -77,3 +77,15 @@ restore port="/dev/ttyACM0": check-backup
 restore-1-2-0 port="/dev/ttyACM0":
     cd backups/2026-10-21_original && sha256sum -c SHA256SUMS
     esptool --chip esp32c3 --port {{ port }} write-flash 0 backups/2026-10-21_original/backup.bin
+
+# Builds the documentation site into site/ (strict: broken links fail)
+docs:
+    uvx zensical build --clean --strict
+
+# Serves the documentation on http://localhost:<port>, rebuilt on changes
+docs-serve port="8001":
+    uvx zensical serve --dev-addr localhost:{{ port }}
+
+# Draws the icon and the animations of the documentation from the code of the firmware
+docs-images:
+    python3 tools/docs_images/render.py docs/images

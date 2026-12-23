@@ -1,0 +1,88 @@
+# The documentation site, built with Zensical (https://zensical.org): `just docs`, `just docs-serve`.
+# .github/workflows/docs.yml publishes it to GitHub Pages, a version per release (see [project.extra.version]).
+
+[project]
+site_name = "esphome-pulsar-nixie"
+site_description = "An ESPHome firmware for the PulsarNixieClock with six IN-16 tubes"
+site_author = "Markus Ressel"
+site_url = "https://markusressel.github.io/esphome-pulsar-nixie/"
+repo_url = "https://github.com/markusressel/esphome-pulsar-nixie"
+repo_name = "markusressel/esphome-pulsar-nixie"
+edit_uri = "edit/main/docs/"
+copyright = "Copyright &copy; Markus Ressel, AGPL-3.0"
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    { "Before you start" = "getting-started/before-you-start.md" },
+    { "Install" = "getting-started/install.md" },
+    { "Back to the original" = "getting-started/restore.md" },
+  ] },
+  { "Guides" = [
+    { "Animations and effects" = "guides/animations.md" },
+    { "Show a text" = "guides/show-text.md" },
+    { "Brightness" = "guides/brightness.md" },
+    { "Cathode protection" = "guides/cathode-protection.md" },
+    { "Troubleshooting" = "guides/troubleshooting.md" },
+  ] },
+  { "Reference" = [
+    { "Entities" = "reference/entities.md" },
+    { "Hardware" = "reference/hardware.md" },
+  ] },
+  { "Development" = [
+    "development/index.md",
+    { "The original firmware" = "development/original-firmware.md" },
+    { "Tube wear" = "development/tube-wear.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+# drawn by `just docs-images`
+logo = "images/icon.svg"
+favicon = "images/icon.svg"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+
+# A version selector in the header: the versions are deployed with mike (Zensical's fork, until Zensical versions
+# documentation itself) to the branch gh-pages, `dev` for main and X.Y.Z for each release, the newest one also as
+# `latest`.
+[project.extra.version]
+provider = "mike"
+alias = true
+
+[project.plugins.mike]
+# an alias (latest) redirects to its version; GitHub Pages doesn't need to follow symlinks
+alias_type = "redirect"
+canonical_version = "latest"

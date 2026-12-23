@@ -1,6 +1,6 @@
 # Tube wear and cathode poisoning
 
-The clock can't measure the state of its tubes. `components/nixie_tubes/tube_wear.h` estimates it from what they showed.
+The clock can't measure the state of its tubes. [`tube_wear.h`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/components/nixie_tubes/tube_wear.h) estimates it from what they showed.
 
 ## What is known (researched 2026-12-23)
 
