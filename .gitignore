@@ -2,6 +2,8 @@
 /backups/*
 !/backups/README.md
 /secrets.yaml
+# own mapping of secrets from other projects
+/local/
 /.esphome/
 __pycache__/
 /.build/

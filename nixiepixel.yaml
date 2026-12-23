@@ -85,8 +85,8 @@ ota:
 
 wifi:
   networks:
-    - ssid: !secret turris_iot_ssid
-      password: !secret turris_iot_pass
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
       hidden: true
   # needed for the hidden network
   fast_connect: true

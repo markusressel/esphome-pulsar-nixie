@@ -167,7 +167,11 @@ backup is unusable: `just restore-1-2-0`, then update to 1.4.0 in its web interf
 
 ```shell
 just backup       # only reads
-just secrets      # once: creates secrets.yaml
+just secrets      # once: creates secrets.yaml, then enter your Wi-Fi there
 just test
 just compile
 ```
+
+## License
+
+[AGPL-3.0](LICENSE)
