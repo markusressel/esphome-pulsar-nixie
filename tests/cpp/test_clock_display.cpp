@@ -81,6 +81,111 @@ TEST(ClockDisplay, StartsAnEffectOnlyOncePerSecond) {
   EXPECT_EQ(display.get_picture(1360).digits, (Digits{1, 2, 0, 0, 0, 7}));
 }
 
+/// Shows the pictures from `from` to `to`, like the clock does
+static Digits run(ClockDisplay &display, uint32_t from, uint32_t to) {
+  Digits digits{};
+  for (uint32_t now = from; now <= to; now += 10)
+    digits = display.get_picture(now).digits;
+  return digits;
+}
+
+TEST(ClockDisplay, TheEffectEndsWhenTheSecondChanges) {
+  struct Case {
+    Effect effect;
+    uint16_t speed;
+    uint32_t start;  // in the second before 13:00:00
+  };
+  // 12:59:59 to 13:00:00 changes five digits
+  for (const Case &c : {Case{Effect::FLIP_ALL, 100, 500}, Case{Effect::FLIP_SEQUENCE, 100, 500}, Case{Effect::FLIP_SEQUENCE, 200, 750},
+                        Case{Effect::FADE, 100, 600}, Case{Effect::CROSSFADE, 100, 600}, Case{Effect::FLIP_ALL, 50, 0}}) {
+    ClockDisplay display = awake_display();
+    display.set_effect_speed(c.speed);
+    display.set_time(12, 59, 59, 1000);
+    display.set_digit_effect(c.effect);
+    if (c.start > 0) {
+      EXPECT_EQ(run(display, 1000, 1000 + c.start - 10), (Digits{1, 2, 5, 9, 5, 9})) << c.start;
+      EXPECT_FALSE(display.is_animating());
+    }
+    run(display, 1000 + c.start, 1990);
+    EXPECT_TRUE(display.is_animating());
+    display.set_time(13, 0, 0, 2000);
+    EXPECT_EQ(display.get_picture(2000).digits, (Digits{1, 3, 0, 0, 0, 0}));
+    EXPECT_FALSE(display.is_animating());
+  }
+}
+
+TEST(ClockDisplay, TheEffectOfOneDigitInSequenceIsShort) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  display.set_time(23, 59, 58, 1000);
+  run(display, 1000, 1890);
+  EXPECT_FALSE(display.is_animating());
+  EXPECT_EQ(run(display, 1900, 1950), (Digits{2, 3, 5, 9, 5, 5}));
+  // a second that comes early or late changes nothing
+  display.set_time(23, 59, 59, 1980);
+  EXPECT_EQ(run(display, 1980, 2000), (Digits{2, 3, 5, 9, 5, 9}));
+  // over midnight
+  EXPECT_EQ(run(display, 2010, 3010), all_tubes(0));
+  EXPECT_FALSE(display.is_animating());
+  display.set_time(0, 0, 0, 3020);
+  EXPECT_EQ(display.get_picture(3020).digits, all_tubes(0));
+  EXPECT_FALSE(display.is_animating());
+}
+
+TEST(ClockDisplay, AWrongGuessOfTheNextSecondIsCorrected) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::FLIP_ALL);
+  // summer time starts
+  display.set_time(1, 59, 59, 1000);
+  run(display, 1000, 1990);
+  display.set_time(3, 0, 0, 2000);
+  EXPECT_EQ(run(display, 2000, 2490), (Digits{0, 9, 0, 0, 0, 0}));
+  EXPECT_EQ(display.get_picture(2500).digits, (Digits{0, 3, 0, 0, 0, 0}));
+}
+
+TEST(ClockDisplay, TheEffectComesAfterTheChangeIfItCannotComeBefore) {
+  enum { TOO_LONG, TOO_LATE, STILL_BUSY };
+  for (int reason : {TOO_LONG, TOO_LATE, STILL_BUSY}) {
+    ClockDisplay display = awake_display();
+    display.set_time(12, 0, 1, 1000);
+    display.get_picture(1000);
+    display.set_digit_effect(Effect::FLIP_ALL);
+    if (reason == TOO_LONG)
+      display.set_effect_speed(49);
+    if (reason == STILL_BUSY) {
+      display.set_display_effect(Effect::FLIP_SEQUENCE);
+      display.show_text("42", 0, 1100);
+      display.show_text("", 0, 1200);
+    }
+    run(display, reason == TOO_LATE ? 1600 : 1200, 1990);
+    EXPECT_FALSE(display.is_animating()) << reason;
+    EXPECT_EQ(display.get_picture(1990).digits, (Digits{1, 2, 0, 0, 0, 1})) << reason;
+    display.set_time(12, 0, 2, 2000);
+    display.get_picture(2000);
+    EXPECT_TRUE(display.is_animating()) << reason;
+  }
+}
+
+TEST(ClockDisplay, OnlyTheTimeIsAheadOfTheSecond) {
+  enum { TIMER, TEXT, FACE, WHOLE_DISPLAY, WITHOUT_SECONDS };
+  for (int shown : {TIMER, TEXT, FACE, WHOLE_DISPLAY, WITHOUT_SECONDS}) {
+    ClockDisplay display = awake_display();
+    display.set_digit_effect(Effect::FLIP_ALL);
+    display.set_show_seconds(shown != WITHOUT_SECONDS);
+    if (shown == FACE)
+      display.set_face(Face::UNIX);
+    if (shown == WHOLE_DISPLAY)
+      display.set_display_effect(Effect::SHIFT_LEFT);
+    display.set_time(12, 0, 29, 1000);
+    if (shown == TIMER)
+      display.start_timer(60, 1000);
+    if (shown == TEXT)
+      display.show_text("42", 0, 1000);
+    run(display, 1000, 1990);
+    EXPECT_FALSE(display.is_animating()) << shown;
+  }
+}
+
 TEST(ClockDisplay, MovesTheWholeDisplayAtTheInterval) {
   ClockDisplay display = awake_display();
   display.set_digit_effect(Effect::FLIP_ALL);

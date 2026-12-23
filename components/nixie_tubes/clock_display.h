@@ -31,11 +31,7 @@ class ClockDisplay {
   /// Local time with 24 hours. Some faces need the Unix time too.
   void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now, uint32_t timestamp = 0) {
     this->moment_ = {hour, minute, second, 0, timestamp};
-    if (this->twelve_hours_)
-      hour = hour % 12 == 0 ? 12 : hour % 12;
-    Digits digits = digit_pairs(hour, minute, second);
-    if (!this->show_seconds_)
-      digits[4] = digits[5] = BLANK;
+    Digits digits = this->get_time_digits_(hour, minute, second);
     const bool new_second = second != this->second_;
     if (!new_second && digits == this->time_)
       return;
@@ -58,6 +54,7 @@ class ClockDisplay {
         return;
       digits = face.digits;
     }
+    // does nothing if show_next_second_() was right
     this->animation_.show(digits, whole_display ? this->display_effect_ : this->digit_effect_, whole_display, now,
                           whole_display);
   }
@@ -221,7 +218,7 @@ class ClockDisplay {
   /// The brightness of the dots compared to the tubes, from 0 to 1
   void set_dots_scale(float scale) { this->dots_scale_ = scale; }
 
-  /// Every time the time changes, on the digits that change
+  /// Every time the time changes, on the digits that change. It ends when the second changes.
   void set_digit_effect(Effect effect) { this->digit_effect_ = effect; }
   /// On the whole display, when it is due and before and after the values
   void set_display_effect(Effect effect) { this->display_effect_ = effect; }
@@ -270,6 +267,7 @@ class ClockDisplay {
       this->show_time_again_(now);
     if (this->timer_active_ && this->value_ == Value::NONE)
       this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
+    this->show_next_second_(now);
     FacePicture face;
     // a face doesn't interrupt an effect: some change faster than it ends
     if (!this->animation_.is_running() && this->get_shown_face_(now, face))
@@ -329,6 +327,36 @@ class ClockDisplay {
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
     const uint32_t duration = this->requested_ ? this->request_duration_ : this->value_ == Value::FACE ? FACE_MS : VALUE_MS;
     return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + duration;
+  }
+  Digits get_time_digits_(uint8_t hour, uint8_t minute, uint8_t second) const {
+    if (this->twelve_hours_)
+      hour = hour % 12 == 0 ? 12 : hour % 12;
+    Digits digits = digit_pairs(hour, minute, second);
+    if (!this->show_seconds_)
+      digits[4] = digits[5] = BLANK;
+    return digits;
+  }
+  /// Starts the digit effect before the second changes, so that the new digits are there when it does and the dots light
+  /// up. If that is not possible, set_time() starts it.
+  void show_next_second_(uint32_t now) {
+    FacePicture face;
+    if (this->second_ == UNKNOWN || this->value_ != Value::NONE || this->timer_active_ || this->animation_.is_running() ||
+        this->get_shown_face_(now, face))
+      return;
+    const uint32_t second_of_day =
+        (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
+    const uint8_t minute = second_of_day / 60 % 60, second = second_of_day % 60;
+    // the effect of the whole display goes first
+    if (this->display_effect_ != Effect::NONE && display_effect_due(this->display_interval_, minute, second))
+      return;
+    const Digits next = this->get_time_digits_(second_of_day / 3600, minute, second);
+    const uint32_t duration = this->animation_.get_duration_to(next, this->digit_effect_);
+    if (duration == 0 || duration > 1000)
+      return;
+    const uint32_t start = this->second_start_ + 1000 - duration;
+    // not from the middle of the effect if it was too early for it until now, e.g. after a value
+    if (now - start < MAX_EFFECT_DELAY_MS)
+      this->animation_.show(next, this->digit_effect_, false, start);
   }
   /// The time or the face instead of it, or the timer while it is active
   void show_time_again_(uint32_t now) {
@@ -514,6 +542,7 @@ class ClockDisplay {
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
   static constexpr uint32_t VALUE_MS = 2000;
+  static constexpr uint32_t MAX_EFFECT_DELAY_MS = 100;
   /// Enough for all turns of the binary time
   static constexpr uint32_t FACE_MS = 6000;
   /// 12 hours, like in the original firmware

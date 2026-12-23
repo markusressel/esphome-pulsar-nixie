@@ -56,6 +56,16 @@ constexpr uint32_t effect_duration(Effect effect) {
   }
 }
 
+/// How long an effect takes if it only plays on the digits that change
+constexpr uint32_t changed_digits_duration(Effect effect, const Digits &from, const Digits &to) {
+  uint32_t changed = 0;
+  for (uint8_t i = 0; i < TUBE_COUNT; i++)
+    changed += from[i] != to[i];
+  if (effect == Effect::FLIP_SEQUENCE)
+    return changed * 10 * FLIP_SEQUENCE_STEP_MS;
+  return changed == 0 ? 0 : effect_duration(effect);
+}
+
 /// The picture `elapsed` ms after the effect started. Returns true when it is over (the picture is `to` then).
 /// The flips run through 0-9: on every tube, or without `every_tube` only where the digit changes.
 inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed,
@@ -185,6 +195,10 @@ class Animation {
   void set_speed(uint16_t percent) { this->speed_.set_percent(percent); }
   /// How long an effect takes on all tubes at this speed
   uint32_t get_duration(Effect effect) const { return this->speed_.to_real(effect_duration(effect)); }
+  /// The same from the current picture to the target, only on the digits that change
+  uint32_t get_duration_to(const Digits &target, Effect effect) const {
+    return this->speed_.to_real(changed_digits_duration(effect, this->to_, target));
+  }
   bool is_running() const { return this->effect_ != Effect::NONE; }
 
  protected:
