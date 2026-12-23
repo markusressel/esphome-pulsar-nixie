@@ -1,0 +1,142 @@
+#include <gtest/gtest.h>
+
+#include <random>
+
+#include "clock_display.h"
+
+using namespace esphome::nixie_tubes;
+
+/// Does random things to a clock in a random order, like a user and automations do, and checks what must always be true
+class RandomClock {
+ public:
+  explicit RandomClock(uint32_t seed) : random_(seed), now_(this->random_()), change_(this->now_) {
+    this->display_.set_date(24, 12, 2026);
+    this->display_.set_temperature(21.6f);
+    this->display_.set_pressure(1013.0f);
+    this->display_.set_humidity(34.0f);
+    this->tick_();
+  }
+
+  void run(uint32_t duration_ms, bool with_commands) {
+    for (const uint32_t start = this->now_; this->now_ - start < duration_ms;) {
+      if (with_commands && this->below_(100) == 0)
+        this->do_something_();
+      this->now_ += 1 + this->below_(20);
+      if (this->now_ - this->change_ >= 1000) {
+        this->change_ += 1000;
+        this->second_of_day_ = (this->second_of_day_ + 1) % 86400;
+        this->tick_();
+      }
+      this->display_.update_timer(this->now_);
+      this->check_(this->display_.get_picture(this->now_));
+      if (::testing::Test::HasFailure())
+        return;
+    }
+  }
+
+  /// Ends everything that hides the time, and sets normal speeds. The effects and formats stay as they are.
+  void calm_down() {
+    this->display_.stop_timer(this->now_);
+    this->display_.stop_protection();
+    this->display_.set_calibrating(false);
+    this->display_.show_values("", 0, this->now_);
+    this->display_.show_text("", 0, this->now_);
+    this->display_.set_face(Face::TIME);
+    this->display_.set_twelve_hours(false);
+    this->display_.set_show_seconds(true);
+    this->display_.set_effect_speed(70 + this->below_(100));
+    this->display_.set_switch_speed(100);
+    this->display_.set_brightness(1.0f);
+    this->display_.set_awake(true, this->now_);
+    // every 30 minutes at :30
+    this->display_.set_display_interval(6);
+    this->second_of_day_ = 12 * 3600 + 5 * 60;
+    this->tick_();
+  }
+  /// The effect ends when the second changes, so the time is right then
+  void expect_the_time() {
+    const uint32_t change = this->change_;
+    while (this->change_ == change && !::testing::Test::HasFailure())
+      this->run(1, false);
+    // a change is noticed up to 20 ms late, so the clock expects the next one up to 20 ms too late
+    this->run(20, false);
+    const uint32_t s = this->second_of_day_;
+    EXPECT_EQ(this->display_.get_picture(this->now_).digits, digit_pairs(s / 3600, s / 60 % 60, s % 60));
+  }
+
+ protected:
+  uint32_t below_(uint32_t limit) { return this->random_() % limit; }
+  void tick_() {
+    const uint32_t s = this->second_of_day_;
+    this->display_.set_time(s / 3600, s / 60 % 60, s % 60, this->now_, 1798000000 + s);
+  }
+  void do_something_() {
+    const uint32_t now = this->now_;
+    ClockDisplay &display = this->display_;
+    switch (this->below_(24)) {
+      case 0: display.start_timer(this->below_(20), now); break;
+      case 1: display.stop_timer(now); break;
+      case 2: display.show_text("LEET 42", this->below_(5000), now); break;
+      case 3: display.show_text("", 0, now); break;
+      case 4: display.show_values("date,binary,humidity,unix_time", this->below_(3000), now); break;
+      case 5: display.show_values("", 0, now); break;
+      case 6: display.set_face(static_cast<Face>(this->below_(7))); break;
+      case 7: display.set_extra_face(static_cast<Face>(this->below_(7))); break;
+      case 8: display.set_digit_effect(static_cast<Effect>(this->below_(7))); break;
+      case 9: display.set_display_effect(static_cast<Effect>(this->below_(7))); break;
+      case 10: display.set_effect_speed(10 + this->below_(400)); break;
+      case 11: display.set_switch_speed(10 + this->below_(400)); break;
+      case 12: display.set_awake(this->below_(2), now); break;
+      case 13: display.set_brightness(this->below_(101) / 100.0f); break;
+      case 14: display.set_wake_animation(static_cast<SwitchAnimation>(this->below_(9))); break;
+      case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(9))); break;
+      case 16: display.start_protection(this->below_(7), this->below_(11), this->below_(5000), now); break;
+      case 17: display.set_calibrating(this->below_(2)); break;
+      case 18: display.set_show_humidity(this->below_(2)); break;
+      case 19: display.set_dots_mode(static_cast<DotsMode>(this->below_(4))); break;
+      case 20: display.set_show_seconds(this->below_(2)); break;
+      case 21: display.set_countdown_target(1798000000 + this->below_(90000)); break;
+      case 22: this->second_of_day_ = this->below_(86400); break;  // the clock is set
+      case 23: display.clear(now); break;
+    }
+  }
+  void check_(const Picture &picture) {
+    for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+      ASSERT_LE(picture.digits[i], BLANK);
+      ASSERT_LE(picture.old_digits[i], BLANK);
+      ASSERT_LE(picture.lit_us[i] + picture.old_lit_us[i], SLOT_US);
+      for (uint16_t lit_us : {picture.lit_us[i], picture.old_lit_us[i]})
+        ASSERT_TRUE(lit_us == 0 || lit_us >= MIN_LIT_US) << lit_us;
+    }
+    ASSERT_LE(picture.only_tube, TUBE_COUNT);
+    for (uint8_t dot = 0; dot < DOT_COUNT; dot++) {
+      const float level = this->display_.get_dot_level(dot, this->now_);
+      ASSERT_TRUE(level >= 0.0f && level <= 1.0f) << level;
+    }
+    if (!this->display_.is_lit(this->now_)) {
+      ASSERT_EQ(picture.lit_us, LitTimes{});
+    }
+  }
+
+  std::mt19937 random_;
+  ClockDisplay display_;
+  uint32_t now_;
+  /// Of the second
+  uint32_t change_;
+  uint32_t second_of_day_{43170};
+};
+
+TEST(Random, TheTimeAlwaysComesBack) {
+  for (uint32_t seed = 0; seed < 200; seed++) {
+    SCOPED_TRACE(seed);
+    RandomClock clock(seed);
+    clock.run(60000, true);
+    clock.calm_down();
+    // the values of the schedule can still be on
+    clock.run(20000, false);
+    for (int i = 0; i < 10; i++)
+      clock.expect_the_time();
+    if (HasFailure())
+      return;
+  }
+}

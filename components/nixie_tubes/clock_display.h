@@ -55,7 +55,7 @@ class ClockDisplay {
       this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
     } else if (!is_face && !this->animation_.is_whole_display_running(now)) {
       // does nothing if show_next_() was right. get_picture() updates the faces, and the time after a longer effect
-      this->show_(digits, this->digit_effect_, false, now);
+      this->show_(digits, this->get_late_effect_(digits), false, now);
     }
   }
   /// The time is not known
@@ -348,17 +348,24 @@ class ClockDisplay {
     this->ahead_ = false;
     this->animation_.show(digits, effect, every_tube, now, repeat);
   }
+  /// The digit effect if it starts after the change of the second. If it would still run when the next one has to start, all
+  /// later ones would be late as well: none then, so that the next one is in time.
+  Effect get_late_effect_(const Digits &digits) const {
+    const uint32_t duration = this->animation_.get_duration_to(digits, this->digit_effect_);
+    return duration > 500 && duration <= 1000 ? Effect::NONE : this->digit_effect_;
+  }
   /// What changes with the seconds: the timer, a face or the time
   void show_current_(uint32_t now) {
     FacePicture face;
     if (this->is_timer_shown_()) {
-      this->show_(this->get_timer_digits_(now), this->digit_effect_, false, now);
+      const Digits digits = this->get_timer_digits_(now);
+      this->show_(digits, this->get_late_effect_(digits), false, now);
     } else if (this->get_shown_face_(now, face)) {
       // a face doesn't interrupt an effect: some change faster than it ends
       if (!this->animation_.is_running())
-        this->show_(face.digits, face.with_effect ? this->digit_effect_ : Effect::NONE, false, now);
+        this->show_(face.digits, face.with_effect ? this->get_late_effect_(face.digits) : Effect::NONE, false, now);
     } else if (this->value_ == Value::NONE) {
-      this->show_(this->time_, this->digit_effect_, false, now);
+      this->show_(this->time_, this->get_late_effect_(this->time_), false, now);
     }
   }
   /// The digits after the next change of the second, and when that is. Returns false if they are not known yet.

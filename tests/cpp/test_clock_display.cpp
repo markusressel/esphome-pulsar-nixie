@@ -166,6 +166,23 @@ TEST(ClockDisplay, TheEffectComesAfterTheChangeIfItCannotComeBefore) {
   }
 }
 
+TEST(ClockDisplay, ALateEffectDoesNotDelayAllLaterOnes) {
+  ClockDisplay display = awake_display();
+  display.set_time(12, 0, 1, 1000);
+  display.get_picture(1000);
+  display.set_digit_effect(Effect::FLIP_ALL);
+  display.set_effect_speed(80);  // 625 ms
+  // too late for this second: the digit changes without the effect
+  display.set_time(12, 0, 2, 2000);
+  EXPECT_EQ(display.get_picture(2000).digits, (Digits{1, 2, 0, 0, 0, 2}));
+  EXPECT_FALSE(display.is_animating());
+  run(display, 2010, 2990);
+  EXPECT_TRUE(display.is_animating());
+  display.set_time(12, 0, 3, 3000);
+  EXPECT_EQ(display.get_picture(3000).digits, (Digits{1, 2, 0, 0, 0, 3}));
+  EXPECT_FALSE(display.is_animating());
+}
+
 TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
   enum { TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE };
   for (int shown : {TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE}) {
@@ -571,9 +588,10 @@ TEST(ClockDisplay, EffectsHaveTheirOwnSpeed) {
   display.set_time(12, 0, 1, 0);
   display.set_effect_speed(50);
   display.set_digit_effect(Effect::FLIP_ALL);
+  display.get_picture(0);
+  EXPECT_EQ(display.get_picture(720).digits, (Digits{1, 2, 0, 0, 0, 7}));
   display.set_time(12, 0, 2, 1000);
-  EXPECT_EQ(display.get_picture(1720).digits, (Digits{1, 2, 0, 0, 0, 7}));
-  EXPECT_EQ(display.get_picture(2000).digits, (Digits{1, 2, 0, 0, 0, 2}));
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 2, 0, 0, 0, 2}));
   EXPECT_FALSE(display.is_animating());
   // a value stays for 2 s after the effect
   display.set_display_effect(Effect::FLIP_ALL);
