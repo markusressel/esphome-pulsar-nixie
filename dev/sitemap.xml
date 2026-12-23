@@ -7,9 +7,6 @@
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/</loc>
       </url>
       <url>
-        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/original-firmware/</loc>
-      </url>
-      <url>
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/tube-wear/</loc>
       </url>
       <url>
@@ -37,9 +34,18 @@
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/troubleshooting/</loc>
       </url>
       <url>
-        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/reference/entities/</loc>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/hardware/</loc>
       </url>
       <url>
-        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/reference/hardware/</loc>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/hardware/add-a-board/</loc>
+      </url>
+      <url>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/hardware/in-16x6-v1.0/</loc>
+      </url>
+      <url>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/hardware/in-16x6-v1.0/original-firmware/</loc>
+      </url>
+      <url>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/reference/entities/</loc>
       </url>
 </urlset>

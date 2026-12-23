@@ -731,8 +731,6 @@
       
         
       
-        
-      
     
     
     
@@ -804,33 +802,6 @@
 
                 
               
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="./reference/hardware/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Hardware
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
             </ul>
           </nav>
         
@@ -873,14 +844,14 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="./development/" class="md-nav__link ">
+            <a href="./hardware/" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-  Development
+  Hardware
 
     
   </span>
@@ -902,7 +873,72 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Development
+  Hardware
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./hardware/in-16x6-v1.0/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  IN-16x6 v1.0
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  IN-16x6 v1.0
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -916,7 +952,7 @@
   
   
     <li class="md-nav__item">
-      <a href="./development/original-firmware/" class="md-nav__link">
+      <a href="./hardware/in-16x6-v1.0/original-firmware/" class="md-nav__link">
         
   
   
@@ -934,6 +970,118 @@
     </li>
   
 
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./hardware/add-a-board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Add your board
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./development/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Development
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
                 
               
                 
@@ -1097,8 +1245,8 @@ clock into Home Assistant without the cloud: brightness, animations, tube care, 
 <p><img alt="Six nixie tubes wake up one after the other, show the time and fall asleep again" src="images/animation-one-by-one-flipping.svg" /></p>
 <div class="admonition warning">
 <p class="admonition-title">Check your board first</p>
-<p>This firmware is made for the board <strong>IN-16x6 v1.0</strong> and only tested on it. Other revisions or models may use other pins, and
-wrong pins can damage the tubes or the driver. See <a href="getting-started/before-you-start/">Before you start</a>.</p>
+<p>The clock exists with different boards, and wrong pins can damage the tubes or the driver. See
+<a href="hardware/">Supported hardware</a>. Yours isn't there? <a href="hardware/add-a-board/">Help to add it</a>.</p>
 </div>
 <h2 id="why">Why?<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1107,7 +1255,8 @@ wrong pins can damage the tubes or the driver. See <a href="getting-started/befo
   show is a small, tested C++ component.</li>
 <li><strong>More features</strong> than the original: animations for switching on and off, brightness in 1 % steps and for each tube, any number from
   Home Assistant on the tubes, and an estimate of the tube wear.</li>
-<li><strong>Part of Home Assistant</strong>: every setting is an entity for your dashboards and automations, and changes arrive at once.</li>
+<li><strong>No custom integration needed</strong>: the clock uses the ESPHome integration that is part of Home Assistant. Every setting is an entity
+  for your dashboards and automations, and changes arrive at once.</li>
 </ul>
 <h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1136,13 +1285,13 @@ wrong pins can damage the tubes or the driver. See <a href="getting-started/befo
 <td><strong>Replaced</strong></td>
 </tr>
 <tr>
-<td>Connection</td>
-<td>Its own integration, asks the clock every 30 s</td>
-<td>ESPHome integration, changes arrive at once</td>
+<td>Integration</td>
+<td>A custom one, from HACS. It asks the clock every 30 s.</td>
+<td><strong>None to install</strong>: ESPHome is part of Home Assistant. Changes arrive at once.</td>
 </tr>
 <tr>
 <td>Installation</td>
-<td>Copy an integration, nothing to open</td>
+<td>The clock stays closed</td>
 <td>USB cable, tubes have to come out once</td>
 </tr>
 </tbody>
@@ -1160,6 +1309,10 @@ wrong pins can damage the tubes or the driver. See <a href="getting-started/befo
 <tr>
 <td>See whether my clock fits, and what I lose</td>
 <td><a href="getting-started/before-you-start/">Before you start</a></td>
+</tr>
+<tr>
+<td>Get my board supported</td>
+<td><a href="hardware/add-a-board/">Add your board</a></td>
 </tr>
 <tr>
 <td>Install the firmware</td>
