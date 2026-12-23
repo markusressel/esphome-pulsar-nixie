@@ -14,7 +14,7 @@ The revision is printed on the board, above the connectors at the bottom right:
 ![The board, with "IN-16x6 v1.0" at the bottom right](../images/board-front.jpg)
 
 !!! danger "Another revision or model?"
-    Don't flash it. The pins may differ, and wrong pins can damage the tubes or the driver.
+    Don't flash it. The clock exists with other boards: the one in the product photos has another ESP32 module. The pins may differ, and wrong pins can damage the tubes or the driver.
 
 ## High voltage
 

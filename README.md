@@ -26,6 +26,9 @@
 
 <p align="center"><img src="docs/images/animation-one-by-one-flipping.svg" width="80%" alt="Six nixie tubes wake up one after the other, show the time and fall asleep again"></p>
 
+<p align="center"><img src="https://github.com/user-attachments/assets/dc26b52f-6da8-4b92-8503-02cc8602415c" width="380" alt="The PulsarNixieClock: six nixie tubes in a wooden case"><br>
+<sub>The PulsarNixieClock. The board in this product photo is not the IN-16x6 v1.0: compare yours with <a href="docs/images/board-front.jpg">our photo</a>.</sub></p>
+
 It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant, without the cloud.
 
 ## Why?
@@ -47,7 +50,7 @@ It replaces the original firmware of the [PulsarNixieClock][product] and brings 
 | Original firmware | `6c3sq-1.4.0`. `1.2.0` uses the same pins. |
 
 > [!CAUTION]
-> Only tested on this board revision. Other revisions or models may use other pins, and wrong pins can damage the tubes or the driver.
+> Only tested on this board revision. The clock exists with other boards, which may use other pins, and wrong pins can damage the tubes or the driver.
 > The tubes run on about 170 V: read [Before you start](docs/getting-started/before-you-start.md) before you open the clock.
 
 ## Features
