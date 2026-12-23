@@ -188,6 +188,17 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
   - platform: template
+    name: Timer Blink
+    device_id: timer_device
+    icon: mdi:alarm-light
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_timer_blink(true);
+    turn_off_action:
+      - lambda: id(tubes).set_timer_blink(false);
+  - platform: template
     id: hour_beep
     name: Hour Beep
     icon: mdi:bell
@@ -300,6 +311,22 @@ number:
     initial_value: 0
     restore_value: true
     optimistic: true
+  # How long the zeros stay at the end. Not shorter than the alarm.
+  - platform: template
+    name: Timer End Duration
+    device_id: timer_device
+    icon: mdi:timer-alert
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_timer_end(x * 1000);
   - platform: template
     name: Dots Brightness
     device_id: brightness_device

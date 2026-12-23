@@ -22,6 +22,8 @@ TEST(Timer, CountsDownEndsOnceAndGivesTheTimeBack) {
   ClockDisplay display = clock_with_time();
   EXPECT_FALSE(display.is_timer_active());
   EXPECT_FALSE(display.update_timer(0));
+  display.set_timer_end(5000);
+  display.set_timer_blink(false);
   ASSERT_TRUE(display.start_timer(3661, 1000));
   EXPECT_TRUE(display.is_timer_active());
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 1, 0, 1, 0, 1}));
@@ -45,6 +47,27 @@ TEST(Timer, CountsDownEndsOnceAndGivesTheTimeBack) {
   EXPECT_FALSE(display.update_timer(end + 5010));
   EXPECT_FALSE(display.is_timer_active());
   EXPECT_EQ(display.get_picture(end + 5010).digits, (Digits{0, 1, 3, 5, 5, 8}));
+}
+
+TEST(Timer, BlinksAtTheEnd) {
+  ClockDisplay display = clock_with_time();
+  display.start_timer(1, 0);
+  EXPECT_EQ(display.get_picture(600).digits, (Digits{0, 0, 0, 0, 0, 1}));
+  EXPECT_TRUE(display.update_timer(1000));
+  EXPECT_EQ(display.get_picture(1000).digits, ZEROS);
+  EXPECT_EQ(display.get_dots_level(0, 1499), 1.0f);
+  EXPECT_EQ(display.get_picture(1500).digits, all_tubes(BLANK));
+  EXPECT_EQ(display.get_dots_level(0, 1500), 0.0f);
+  EXPECT_EQ(display.get_picture(2000).digits, ZEROS);
+  // a text doesn't blink
+  display.show_text("42", 1000, 2500);
+  EXPECT_EQ(display.get_picture(2500).digits, (Digits{_, _, _, _, 4, 2}));
+  // 30 s by default, and the time doesn't blink either
+  EXPECT_FALSE(display.update_timer(30999));
+  EXPECT_TRUE(display.is_timer_active());
+  EXPECT_FALSE(display.update_timer(31500));
+  EXPECT_FALSE(display.is_timer_active());
+  EXPECT_EQ(display.get_picture(31500).digits, TIME);
 }
 
 TEST(Timer, RefusesWhatTheClockCannotShow) {

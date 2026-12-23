@@ -73,7 +73,7 @@ fixed or changes every second from 0 to 9 (`0x4200505a`). With a single tube, th
 
 Counts down in hours, minutes and seconds, rounded down, with the digit effect (`0x420050c4`). At the end it beeps for 5 s if the alarm is
 on, 200 ms with 100 ms of silence between (`0x42004516`), and shows zeros until somebody switches it off. Ours rounds up, and gives the
-time back after the 5 s.
+time back after a while.
 
 ## Wi-Fi
 

@@ -9,7 +9,11 @@ On the device "NixiePixel Timer":
 1. Set **Timer Hours**, **Timer Minutes** and **Timer Seconds**.
 2. Switch **Timer** on. Switching it off stops the timer, or silences the alarm.
 
-At the end the tubes show zeros for 5 seconds. With **Timer Alarm** on, the clock beeps meanwhile. Then the time comes back.
+At the end the tubes show blinking zeros, and then the time comes back:
+
+- **Timer End Duration**: how long the zeros stay, 30 seconds by default.
+- **Timer Blink**: whether they blink.
+- **Timer Alarm**: whether the clock beeps for the first 5 seconds.
 
 ## In automations
 

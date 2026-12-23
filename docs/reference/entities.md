@@ -34,7 +34,9 @@ See [Timer](../guides/timer.md).
 
 - **Timer**: starts and stops the countdown.
 - **Timer Hours**, **Timer Minutes**, **Timer Seconds**: how long it runs when this switch starts it.
-- **Timer Alarm**: whether the clock beeps at the end.
+- **Timer Alarm**: whether the clock beeps for 5 seconds at the end.
+- **Timer End Duration**: how long the zeros stay at the end.
+- **Timer Blink**: whether they blink.
 - **Timer Finished**: an event for automations, when the timer has run out.
 
 ## NixiePixel Brightness

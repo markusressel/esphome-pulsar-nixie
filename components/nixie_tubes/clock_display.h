@@ -78,15 +78,18 @@ class ClockDisplay {
     if (this->value_ == Value::NONE)
       this->show_time_again_(now);
   }
+  /// How long the zeros stay
+  void set_timer_end(uint32_t duration_ms) { this->timer_end_ms_ = duration_ms; }
+  void set_timer_blink(bool blink) { this->timer_blink_ = blink; }
   /// Until the time comes back, so also during the alarm
   bool is_timer_active() const { return this->timer_active_; }
-  /// Returns true once when the timer has run out: time for the alarm. Shows zeros for TIMER_END_MS and then the time.
+  /// Returns true once when the timer has run out: time for the alarm. Shows zeros for a while and then the time.
   bool update_timer(uint32_t now) {
     if (!this->timer_active_)
       return false;
     const uint32_t elapsed = now - this->timer_start_;
     if (this->timer_ended_) {
-      if (elapsed >= TIMER_END_MS)
+      if (elapsed >= this->timer_end_ms_)
         this->stop_timer(now);
       return false;
     }
@@ -194,6 +197,8 @@ class ClockDisplay {
     if (this->timer_active_ && this->value_ == Value::NONE)
       this->animation_.show(this->get_timer_digits_(now), this->digit_effect_, false, now);
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
+    if (this->is_blinked_off_(now))
+      picture.digits = all_tubes(BLANK);
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
       picture.lit_us.fill(SLOT_US);
@@ -246,6 +251,11 @@ class ClockDisplay {
     const uint32_t elapsed = now - this->timer_start_;
     return this->timer_ended_ || elapsed >= this->timer_duration_ ? 0 : (this->timer_duration_ - elapsed + 999) / 1000;
   }
+  /// The dark half of the blinking zeros at the end of the timer
+  bool is_blinked_off_(uint32_t now) const {
+    return this->timer_ended_ && this->timer_active_ && this->timer_blink_ && this->value_ == Value::NONE &&
+           (now - this->timer_start_) / BLINK_MS % 2 == 1;
+  }
   Digits get_timer_digits_(uint32_t now) const {
     const uint32_t seconds = this->get_timer_seconds_(now);
     return digit_pairs(seconds / 3600, seconds / 60 % 60, seconds % 60);
@@ -256,7 +266,7 @@ class ClockDisplay {
     if (this->value_ != Value::NONE)
       return this->value_ == Value::DATE;
     if (this->timer_active_)
-      return this->get_timer_seconds_(now) % 2 == 0;
+      return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
     return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->dots_on_;
   }
 
@@ -320,8 +330,8 @@ class ClockDisplay {
 
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   static constexpr uint32_t VALUE_MS = 2000;
-  /// As long as the alarm of the original firmware
-  static constexpr uint32_t TIMER_END_MS = 5000;
+  /// Half of the period
+  static constexpr uint32_t BLINK_MS = 500;
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
 
   Animation animation_;
@@ -340,6 +350,8 @@ class ClockDisplay {
   bool timer_ended_{false};
   uint32_t timer_start_{0};
   uint32_t timer_duration_{0};
+  uint32_t timer_end_ms_{30000};
+  bool timer_blink_{true};
   DateFormat date_format_{DateFormat::OFF};
   /// 0 as long as the date is not known
   uint8_t day_{0};
