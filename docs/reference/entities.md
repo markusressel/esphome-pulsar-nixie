@@ -70,3 +70,5 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 
 - **`esphome.nixiepixel_show_text`**: uses the clock as a display, see [Show a text](../guides/show-text.md).
 - **`esphome.nixiepixel_start_timer`**: starts the timer with a duration in seconds, see [Timer](../guides/timer.md).
+- **`esphome.nixiepixel_start_cathode_protection`**: cleans a digit, a tube or all of them, see
+  [Cathode protection](../guides/cathode-protection.md#clean-the-digits).

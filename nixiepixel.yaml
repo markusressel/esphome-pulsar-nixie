@@ -87,6 +87,24 @@ api:
               - api.respond:
                   success: false
                   error_message: "Not possible: use 1 to 359999 seconds (99:59:59)"
+    - action: start_cathode_protection
+      variables:
+        tube: string
+        digit: string
+        minutes: int
+      then:
+        - if:
+            condition:
+              lambda: |-
+                return id(tubes).request_protection(std::string_view(tube.c_str(), tube.size()),
+                                                    std::string_view(digit.c_str(), digit.size()), minutes, millis());
+            then:
+              - api.respond:
+                  success: true
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Not possible: use tube 1 to 6 or all, digit 0 to 9 or all, and 1 to 720 minutes"
 
 ota:
   - platform: esphome

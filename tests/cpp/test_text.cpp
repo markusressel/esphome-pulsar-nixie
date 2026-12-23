@@ -103,3 +103,45 @@ TEST(ShowText, StaysDarkWhileTheTubesAreOff) {
   EXPECT_FALSE(display.is_lit(0));
   EXPECT_EQ(display.get_dots_level(0, 0), 0.0f);
 }
+
+TEST(Choice, IsOneDigitOrAll) {
+  uint8_t out = 42;
+  for (const char *invalid : {"", "0", "7", "12", "a", "ALL", " 1", "-1"})
+    EXPECT_FALSE(parse_choice(invalid, 1, 6, out)) << invalid;
+  EXPECT_EQ(out, 42);
+  EXPECT_TRUE(parse_choice("1", 1, 6, out));
+  EXPECT_EQ(out, 1);
+  EXPECT_TRUE(parse_choice("6", 1, 6, out));
+  EXPECT_EQ(out, 6);
+  for (const char *all : {"all", "All"}) {
+    out = 0;
+    EXPECT_TRUE(parse_choice(all, 1, 6, out));
+    EXPECT_EQ(out, ALL);
+  }
+}
+
+TEST(RequestProtection, LightsWhatWasAskedFor) {
+  ClockDisplay display = clock_with_time();
+  ASSERT_TRUE(display.request_protection("3", "0", 2, 1000));
+  Picture picture = display.get_picture(1000 + 119999);
+  EXPECT_EQ(picture.only_tube, 2);
+  EXPECT_EQ(picture.digits, all_tubes(0));
+  EXPECT_NE(display.get_picture(1000 + 120000).digits, all_tubes(0));
+  EXPECT_FALSE(display.is_protecting());
+
+  ASSERT_TRUE(display.request_protection("all", "all", 720, 0));
+  picture = display.get_picture(4000);
+  EXPECT_EQ(picture.only_tube, TUBE_COUNT);
+  EXPECT_EQ(picture.digits, all_tubes(4));
+  display.get_picture(720 * 60000 - 1);
+  EXPECT_TRUE(display.is_protecting());
+}
+
+TEST(RequestProtection, RefusesWhatIsNotPossible) {
+  ClockDisplay display = clock_with_time();
+  EXPECT_FALSE(display.request_protection("7", "0", 1, 0));
+  EXPECT_FALSE(display.request_protection("1", "10", 1, 0));
+  EXPECT_FALSE(display.request_protection("1", "0", 0, 0));
+  EXPECT_FALSE(display.request_protection("1", "0", 721, 0));
+  EXPECT_FALSE(display.is_protecting());
+}

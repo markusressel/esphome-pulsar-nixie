@@ -188,6 +188,16 @@ class ClockDisplay {
   void start_protection(uint8_t tube, uint8_t digit, uint32_t duration_ms, uint32_t now) {
     this->protection_.start(tube, digit, duration_ms, now);
   }
+  /// The same for an action of Home Assistant: tube "1" to "6", digit "0" to "9", or "all". Returns false and changes nothing
+  /// if a value is not possible.
+  bool request_protection(std::string_view tube, std::string_view digit, int32_t minutes, uint32_t now) {
+    uint8_t tube_number, digit_number;
+    if (!parse_choice(tube, 1, TUBE_COUNT, tube_number) || !parse_choice(digit, 0, 9, digit_number) || minutes < 1 ||
+        minutes > MAX_PROTECTION_MINUTES)
+      return false;
+    this->start_protection(tube_number == ALL ? TUBE_COUNT : tube_number - 1, digit_number, minutes * 60000, now);
+    return true;
+  }
   void stop_protection() { this->protection_.stop(); }
   bool is_protecting() const { return this->protection_.is_active(); }
 
@@ -330,6 +340,8 @@ class ClockDisplay {
 
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   static constexpr uint32_t VALUE_MS = 2000;
+  /// 12 hours, like in the original firmware
+  static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
   /// Half of the period
   static constexpr uint32_t BLINK_MS = 500;
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;

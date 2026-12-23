@@ -44,4 +44,19 @@ inline bool parse_text(std::string_view text, Text &out) {
   return true;
 }
 
+/// What parse_choice() returns for "all"
+constexpr uint8_t ALL = 255;
+
+/// Reads one digit from `min` to `max`, or "all". Returns false for anything else.
+inline bool parse_choice(std::string_view text, uint8_t min, uint8_t max, uint8_t &out) {
+  if (text == "all" || text == "All") {
+    out = ALL;
+    return true;
+  }
+  if (text.size() != 1 || text[0] < '0' + min || text[0] > '0' + max)
+    return false;
+  out = text[0] - '0';
+  return true;
+}
+
 }  // namespace esphome::nixie_tubes

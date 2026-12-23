@@ -31,6 +31,18 @@ The entity ID may differ on your system.
 Choose the tube, the digit and the duration, and switch **Cathode Protection** on. It lights them with full brightness, also when "Tubes" is
 off, and stops by itself. "All" digits take turns, one second each.
 
+Automations can do it in one step. `tube` is 1 to 6 or `all`, `digit` is 0 to 9 or `all`, and `minutes` goes up to 720 (12 hours):
+
+```yaml
+action: esphome.nixiepixel_start_cathode_protection
+data:
+  tube: "1"
+  digit: "7"
+  minutes: 10
+```
+
+Switching **Cathode Protection** off stops it early.
+
 The flipping [effects and animations](animations.md) light each digit only for a fraction of a second. That is too short to clean it.
 
 !!! warning "A single tube"
