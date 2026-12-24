@@ -1,7 +1,8 @@
 # esphome-pulsar-nixie
 
 A custom firmware for the [PulsarNixieClock][product] with six IN-16 tubes, based on [ESPHome](https://esphome.io). It brings the
-clock into Home Assistant without the cloud: brightness, animations, tube care, and any number you want to show.
+clock into Home Assistant: brightness, animations, tube care, and any number you want to show. Like the original it works
+locally, but it reports changes by itself (push), while the original has to be polled.
 
 ![Six nixie tubes wake up one after the other, show the time and fall asleep again](images/animation-one-by-one-flipping.svg)
 

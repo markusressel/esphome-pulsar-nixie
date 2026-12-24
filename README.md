@@ -29,7 +29,8 @@
 <p align="center"><img src="https://github.com/user-attachments/assets/dc26b52f-6da8-4b92-8503-02cc8602415c" width="380" alt="The PulsarNixieClock: six nixie tubes in a wooden case"><br>
 <sub>The PulsarNixieClock. The board in this product photo is not the IN-16x6 v1.0: compare yours with <a href="docs/images/board-in-16x6-v1.0.jpg">our photo</a>.</sub></p>
 
-It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant, without the cloud.
+It replaces the original firmware of the [PulsarNixieClock][product] and brings the clock into Home Assistant.
+Like the original it works locally, but it reports changes by itself (push), while the original has to be polled.
 
 ## Why?
 
