@@ -288,7 +288,7 @@ class ClockDisplay {
   }
   void stop_protection() { this->protection_.stop(); }
   bool is_protecting() const { return this->protection_.is_active(); }
-  /// Something with an end is running that a restart would lose: the timer, the cathode protection, or what is shown on cue
+  /// Something with an end is running that a restart would lose: the timer, the digit cleaning, or what is shown on cue
   bool is_busy() const {
     return this->timer_active_ || this->is_protecting() || this->requested_ ||
            (this->value_ == Value::TEXT && this->text_duration_ > 0);

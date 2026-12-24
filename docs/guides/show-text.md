@@ -44,8 +44,8 @@ Capital and small letters are the same, except for G and g. A message with any o
 
 - "Tubes" has to be on.
 - A message appears with the nixie effect. A new one while another is shown uses the digit effect, on the digits that change.
-- The date, the temperature, the pressure and the humidity wait meanwhile, and a running [timer](timer.md) goes on in the background. The cathode protection goes first.
-- The same message for many hours wears the tubes unevenly, see [Cathode protection](cathode-protection.md).
+- The date, the temperature, the pressure and the humidity wait meanwhile, and a running [timer](timer.md) goes on in the background. The digit cleaning goes first.
+- The same message for many hours wears the tubes unevenly, see [Digit cleaning](digit-cleaning.md).
 
 ## Examples
 

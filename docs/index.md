@@ -28,7 +28,7 @@ locally, but it reports changes by itself (push), while the original has to be p
 - **Clock faces**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more. See [Clock faces](guides/clock-faces.md).
 - **Timer** with an alarm, the **date**, and 12 or 24 hours. See [Timer](guides/timer.md).
 - **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them. See
-  [Cathode protection](guides/cathode-protection.md).
+  [Digit cleaning](guides/digit-cleaning.md).
 - **Climate**: temperature, humidity and pressure of the sensor in the clock.
 - **Backlight**: the 12 LEDs as a light with colors and a rainbow effect.
 - **Keeps time without a network**: from its battery-backed clock chip.

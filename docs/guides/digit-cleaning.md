@@ -1,4 +1,4 @@
-# Cathode protection
+# Digit cleaning
 
 Deposits build up on digits that are rarely lit. Such a digit gets dark spots, which is called cathode poisoning. In a clock this
 happens to the first tube, which never shows more than 2. Lighting the digit burns the deposits off.
@@ -16,7 +16,7 @@ An automation can send you a message:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: binary_sensor.nixiepixel_cathode_protection_neglect_warning
+    entity_id: binary_sensor.nixiepixel_digit_cleaning_neglect_warning
     to: "on"
 actions:
   - action: notify.notify
@@ -28,20 +28,21 @@ The entity ID may differ on your system.
 
 ## Clean the digits
 
-Choose the tube, the digit and the duration, and switch **Cathode Protection** on. It lights them with full brightness, also when "Tubes" is
-off, and stops by itself. "All" digits take turns, one second each.
+Choose **Cleaning Tube**, **Cleaning Digit** and **Cleaning Duration**, and switch **Clean Digits Now** on. The clock then lights
+these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
+turns, one second each.
 
 Automations can do it in one step. `tube` is 1 to 6 or `all`, `digit` is 0 to 9 or `all`, and `minutes` goes up to 720 (12 hours):
 
 ```yaml
-action: esphome.nixiepixel_start_cathode_protection
+action: esphome.nixiepixel_start_digit_cleaning
 data:
   tube: "1"
   digit: "7"
   minutes: 10
 ```
 
-Switching **Cathode Protection** off stops it early.
+Switching **Clean Digits Now** off stops it early.
 
 The flipping [effects and animations](animations.md) light each digit only for a fraction of a second. That is too short to clean it.
 

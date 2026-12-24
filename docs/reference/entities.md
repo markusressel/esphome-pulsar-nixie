@@ -55,15 +55,16 @@ See [Timer](../guides/timer.md).
 - **Calibration**: shows an 8 on all tubes and steady dots, to compare them. "Tubes" has to be on. Make the brighter ones darker until
   all look the same. Below about 25 % of "Tubes", the shortest possible pulse limits the effect.
 
-## NixiePixel Cathode Protection
+## NixiePixel Digit Cleaning
 
 Deposits build up on digits that are rarely lit (cathode poisoning), and they get dark spots. Lighting such a digit burns them off.
 
 - **Neglect Warning**: a digit has reached the threshold. Nothing starts by itself.
 - **Neglect Warning Threshold**: from how many hours of neglect (see below) the warning comes.
 - **Most Neglected Digit**: the digit that needs it most, "None" below one hour.
-- **Cathode Protection**: starts and stops the cleaning, with full brightness, also when "Tubes" is off. It stops by itself.
-- **Cathode Protection Tube**, **Cathode Protection Digit**, **Cathode Protection Duration**: what it lights, and for how long. A single
+- **Clean Digits Now**: lights the digits below with full brightness instead of showing the time, also when "Tubes" is off. It
+  switches itself off when it is done, so it is normally off.
+- **Cleaning Tube**, **Cleaning Digit**, **Cleaning Duration**: what it lights, and for how long. A single
   tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
 
 ## NixiePixel Wear
@@ -83,5 +84,5 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 - **`esphome.nixiepixel_show_value`**: shows the date, a value of the sensor or a clock face once, see
   [Show values on cue](../guides/show-values.md).
 - **`esphome.nixiepixel_start_timer`**: starts the timer with a duration in seconds, see [Timer](../guides/timer.md).
-- **`esphome.nixiepixel_start_cathode_protection`**: cleans a digit, a tube or all of them, see
-  [Cathode protection](../guides/cathode-protection.md#clean-the-digits).
+- **`esphome.nixiepixel_start_digit_cleaning`**: cleans a digit, a tube or all of them, see
+  [Digit cleaning](../guides/digit-cleaning.md#clean-the-digits).

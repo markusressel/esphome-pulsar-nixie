@@ -91,7 +91,7 @@ struct Step {
 /// one digit blends into the next, the old one comes first and then the new one.
 class Multiplexer {
  public:
-  /// With `only_tube` this tube is lit all the time, without multiplexing (for the cathode protection).
+  /// With `only_tube` this tube is lit all the time, without multiplexing (for the digit cleaning).
   Step next(const Digits &digits, const LitTimes &lit_times, uint8_t only_tube = TUBE_COUNT,
             const Digits &old_digits = {}, const LitTimes &old_lit_times = {}) {
     if (only_tube < TUBE_COUNT) {

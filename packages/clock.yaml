@@ -17,8 +17,9 @@ esphome:
     - id: brightness_device
       name: NixiePixel Brightness
       relation: child
+    # keeps its old id: the id is what Home Assistant and the saved settings know it by
     - id: protection_device
-      name: NixiePixel Cathode Protection
+      name: NixiePixel Digit Cleaning
       relation: child
     - id: wear_device
       name: NixiePixel Wear
@@ -113,7 +114,7 @@ api:
               - api.respond:
                   success: false
                   error_message: "Not possible: use 1 to 359999 seconds (99:59:59)"
-    - action: start_cathode_protection
+    - action: start_digit_cleaning
       variables:
         tube: string
         digit: string
@@ -300,7 +301,7 @@ switch:
       - lambda: id(tubes).set_sleep_digit_fade(false);
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
-    name: Cathode Protection
+    name: Clean Digits Now
     device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
@@ -309,9 +310,9 @@ switch:
     turn_on_action:
       - lambda: |-
           static const uint32_t MINUTES[] = {1, 5, 10, 30, 60, 360, 720};
-          const size_t tube = id(protection_tube).active_index().value_or(0);
-          const size_t digit = id(protection_digit).active_index().value_or(0);
-          const size_t period = id(protection_period).active_index().value_or(0);
+          const size_t tube = id(cleaning_tube).active_index().value_or(0);
+          const size_t digit = id(cleaning_digit).active_index().value_or(0);
+          const size_t period = id(cleaning_period).active_index().value_or(0);
           // the first option of tube and digit is "All"
           id(tubes).start_protection(tube == 0 ? nixie_tubes::TUBE_COUNT : tube - 1,
                                      digit == 0 ? nixie_tubes::BLANK : digit - 1, MINUTES[period] * 60000, millis());
@@ -476,7 +477,7 @@ number:
     restore_value: true
     optimistic: true
 
-# The effects and the cathode protection work like in the original firmware, see docs/hardware/in-16x6-v1.0/original-firmware.md
+# The effects and the digit cleaning work like in the original firmware, see docs/hardware/in-16x6-v1.0/original-firmware.md
 select:
   - platform: template
     name: Digit Effect
@@ -641,8 +642,8 @@ select:
     on_value:
       - lambda: id(tubes).set_sleep_animation(static_cast<nixie_tubes::SwitchAnimation>(i));
   - platform: template
-    id: protection_tube
-    name: Cathode Protection Tube
+    id: cleaning_tube
+    name: Cleaning Tube
     device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
@@ -651,8 +652,8 @@ select:
     restore_value: true
     optimistic: true
   - platform: template
-    id: protection_digit
-    name: Cathode Protection Digit
+    id: cleaning_digit
+    name: Cleaning Digit
     device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
@@ -661,8 +662,8 @@ select:
     restore_value: true
     optimistic: true
   - platform: template
-    id: protection_period
-    name: Cathode Protection Duration
+    id: cleaning_period
+    name: Cleaning Duration
     device_id: protection_device
     icon: mdi:shield-refresh
     entity_category: config
@@ -781,7 +782,7 @@ interval:
           }
           id(dots_1).set_level(id(tubes).get_dot_level(0, millis()));
           id(dots_2).set_level(id(tubes).get_dot_level(1, millis()));
-  # Instead of the timeouts of ESPHome, which would also end a timer or the cathode protection
+  # Instead of the timeouts of ESPHome, which would also end a timer or the digit cleaning
   - interval: 1s
     then:
       - lambda: |-

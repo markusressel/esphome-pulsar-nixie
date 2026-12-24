@@ -44,4 +44,4 @@ The dots tell what the tubes show: only the left one for the hours, both for the
 stand for 32, 16, 8, 4, 2 and 1.
 
 As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
-[Cathode protection](cathode-protection.md).
+[Digit cleaning](digit-cleaning.md).

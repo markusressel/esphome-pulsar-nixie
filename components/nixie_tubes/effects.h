@@ -465,7 +465,7 @@ constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second
   return option < sizeof(MINUTES) && second == 30 && minute % MINUTES[option] == 0;
 }
 
-/// The cathode protection: burns deposits off rarely used digits with full brightness, for a limited time.
+/// The digit cleaning (against cathode poisoning): burns deposits off rarely used digits with full brightness, for a limited time.
 class Protection {
  public:
   /// A tube or digit out of range means all of them.

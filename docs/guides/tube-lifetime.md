@@ -61,7 +61,7 @@ Not included: the hours before this firmware was installed, and the wear from sw
 ## Digits that are never lit
 
 The time never shows 3 to 9 on tube 1, and 6 to 9 on tubes 3 and 5. Deposits build up on these digits, see
-[Cathode protection](cathode-protection.md). The flipping effects light them too briefly to prevent it.
+[Digit cleaning](digit-cleaning.md). The flipping effects light them too briefly to prevent it.
 
 By the estimate of the clock, one minute of cleaning a digit on a single tube makes up for 6 hours in which the tube was lit
 without it. In the example above that is, per day:
@@ -79,7 +79,7 @@ The author's clock is cleaned while the room is empty: one digit at a time, for 
 1. Switch the tubes off when nobody sees them, with a motion sensor for example.
 2. Stay below 100 %. That is a setting of the light "Tubes", in your automation or by hand.
 3. [Dim them for the night](brightness.md#all-tubes).
-4. [Clean the digits](cathode-protection.md#clean-the-digits) that are never shown.
+4. [Clean the digits](digit-cleaning.md#clean-the-digits) that are never shown.
 
 The sensors **Tube 1-6 Wear** show how many hours your tubes have collected since this firmware was installed, converted to full
 brightness.
