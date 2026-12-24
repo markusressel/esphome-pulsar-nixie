@@ -73,13 +73,14 @@ The tubes ignite in no particular order, and flicker until they are stable, like
 
 ## While the clock runs
 
-- **Digit Effect** plays every time the time changes, on the digits that change. "Flip all" runs through 0-9 on all of them at once,
-  "Flip in sequence" (the default) on one after the other. It starts early, so that the new digits are there when the second changes
-  and the dots light up. "Glow" is only available here: the new digit appears with the second, with twice as much light as the others,
-  and settles. Above about 70 % of "Tubes" there is less and less room for that, and at 100 % the glow is not visible.
-- **Nixie Effect** plays on the whole display, as often as **Show Every** says. It can also shift the digits out to the left or right.
-  If the time or the clock face stays on the tubes, the digits go on changing with the digit effect meanwhile. "Crossfade" is then
-  only visible when something else appears, like the date.
+- **Digit Effect** plays every time the time changes, or its format, on the digits that change. "Flip all" runs through 0-9 on all
+  of them at once, "Flip in sequence" (the default) on one after the other. It starts early, so that the new digits are there when
+  the second changes and the dots light up. "Glow" is only available here: the new digit appears with the second, with twice as much
+  light as the others, and settles. Above about 70 % of "Tubes" there is less and less room for that, and at 100 % the glow is not
+  visible.
+- **Nixie Effect** plays on the whole display, as often as **Show Every** says, and when you choose another clock face. It can also
+  shift the digits out to the left or right. If the time or the clock face stays on the tubes, the digits go on changing with the
+  digit effect meanwhile. "Crossfade" is then only visible when something else appears, like the date.
 
 Digits are a bit darker while they flip.
 

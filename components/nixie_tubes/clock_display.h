@@ -58,7 +58,8 @@ class ClockDisplay {
     }
     if (whole_display && this->digit_effect_ == Effect::NONE) {
       this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
-    } else if (!is_face && !this->animation_.is_whole_display_running(now)) {
+    } else if (!is_face && !this->animation_.is_whole_display_running(now) && !this->format_changed_ &&
+               !this->format_effect_) {
       // does nothing if show_next_() was right. get_picture() updates the faces, and the time after a longer effect
       this->show_(digits, this->get_late_effect_(digits), false, now);
     }
@@ -76,19 +77,33 @@ class ClockDisplay {
     this->show_(this->time_, Effect::NONE, false, now);
   }
 
-  /// What the clock shows instead of the time
-  void set_face(Face face) { this->face_ = face; }
+  /// What the clock shows instead of the time. It comes with the effect of the whole display, if there is one.
+  void set_face(Face face, uint32_t now) {
+    if (face == this->face_)
+      return;
+    this->face_ = face;
+    // otherwise it comes later by itself
+    if (this->display_effect_ != Effect::NONE && this->second_ != UNKNOWN && this->value_ == Value::NONE &&
+        !this->timer_active_)
+      this->show_time_again_(now);
+  }
   /// A face among the values, for 6 s. TIME means none.
   void set_extra_face(Face face) { this->extra_face_ = face; }
   /// Unix time
   void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
   void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
   /// Without them the last two tubes and the dot before them stay dark
-  void set_show_seconds(bool show) { this->show_seconds_ = show; }
+  void set_show_seconds(bool show) {
+    this->show_seconds_ = show;
+    this->update_format_();
+  }
   void set_dots_mode(DotsMode mode) { this->dots_mode_ = mode; }
   /// From the change of the second. 1000 ms are the whole second.
   void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
-  void set_twelve_hours(bool twelve_hours) { this->twelve_hours_ = twelve_hours; }
+  void set_twelve_hours(bool twelve_hours) {
+    this->twelve_hours_ = twelve_hours;
+    this->update_format_();
+  }
 
   /// Counts down instead of the time, also while the tubes are off. A text shows up in between, the values wait. Returns
   /// false and changes nothing if the clock can't show the duration.
@@ -287,8 +302,11 @@ class ClockDisplay {
       this->ahead_ = false;
     // the effect of the whole display plays to its end
     if (!this->ahead_ && !this->animation_.is_whole_display_running(now)) {
-      this->show_current_(now);
-      this->show_next_(now);
+      this->show_format_(now);
+      if (!this->format_changed_ && !this->format_effect_) {
+        this->show_current_(now);
+        this->show_next_(now);
+      }
     }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     Fading fading = this->animation_.get_fading(now);
@@ -365,7 +383,7 @@ class ClockDisplay {
   bool is_timer_shown_() const { return this->timer_active_ && this->value_ == Value::NONE; }
   /// All changes of the digits go through here: what show_next_() has prepared is void then.
   void show_(const Digits &digits, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
-    this->ahead_ = false;
+    this->ahead_ = this->format_effect_ = false;
     // something else comes
     if (every_tube)
       this->effect_over_time_ = Effect::NONE;
@@ -379,6 +397,25 @@ class ClockDisplay {
       return Effect::GLOW;
     const uint32_t duration = this->animation_.get_duration_to(digits, this->digit_effect_);
     return duration > 500 && duration <= 1000 ? Effect::NONE : this->digit_effect_;
+  }
+  void update_format_() {
+    if (this->second_ == UNKNOWN)
+      return;
+    const Digits digits = this->get_time_digits_(this->moment_.hour, this->moment_.minute, this->moment_.second);
+    this->format_changed_ = this->format_changed_ || digits != this->time_;
+    this->time_ = digits;
+  }
+  /// Another format of the time comes with the whole digit effect. The next second waits for its end.
+  void show_format_(uint32_t now) {
+    if (this->animation_.is_running())
+      return;
+    this->format_effect_ = false;
+    FacePicture face;
+    if (this->format_changed_ && this->value_ == Value::NONE && !this->timer_active_ && !this->get_shown_face_(now, face)) {
+      this->show_(this->time_, this->digit_effect_, false, now);
+      this->format_effect_ = this->animation_.is_running();
+    }
+    this->format_changed_ = false;
   }
   /// What changes with the seconds: the timer, a face or the time
   void show_current_(uint32_t now) {
@@ -679,6 +716,10 @@ class ClockDisplay {
   uint32_t request_duration_{0};
   std::array<bool, DOT_COUNT> text_dots_{};
   bool twelve_hours_{false};
+  /// The digits of the time have another format now, but the tubes don't show it yet
+  bool format_changed_{false};
+  /// The digit effect for it is running
+  bool format_effect_{false};
   bool timer_active_{false};
   /// It shows zeros. Then the start is the time when it ran out.
   bool timer_ended_{false};

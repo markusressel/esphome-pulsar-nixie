@@ -545,7 +545,7 @@ select:
     optimistic: true
     on_value:
       # in the order of the enum
-      - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i));
+      - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i), millis());
   - platform: template
     name: Show Extra Face
     device_id: effects_device

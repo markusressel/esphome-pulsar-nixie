@@ -199,7 +199,7 @@ TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
       display.set_humidity(34);
     }
     if (shown == FAST_FACE)
-      display.set_face(Face::PERCENT);
+      display.set_face(Face::PERCENT, 0);
     display.set_time(12, 0, 29, 1000);
     if (shown == TEXT)
       display.show_text("42", 0, 1000);
@@ -211,7 +211,7 @@ TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
 TEST(ClockDisplay, AFaceIsAheadOfTheSecondToo) {
   ClockDisplay display = awake_display();
   display.set_digit_effect(Effect::FLIP_SEQUENCE);
-  display.set_face(Face::UNIX);
+  display.set_face(Face::UNIX, 0);
   display.set_time(23, 59, 59, 1000, 1798000019);
   // two digits change
   EXPECT_EQ(run(display, 1000, 1790), (Digits{0, 0, 0, 0, 1, 9}));
@@ -224,7 +224,7 @@ TEST(ClockDisplay, AFaceIsAheadOfTheSecondToo) {
   EXPECT_EQ(run(display, 2060, 2100), (Digits{0, 0, 0, 0, 2, 0}));
   EXPECT_FALSE(display.is_animating());
   // the last second of a countdown: the time is next
-  display.set_face(Face::COUNTDOWN);
+  display.set_face(Face::COUNTDOWN, 0);
   display.set_countdown_target(1798000021 - 60);
   EXPECT_EQ(run(display, 2110, 3050), (Digits{BLANK, BLANK, BLANK, BLANK, BLANK, BLANK}));
 }
@@ -243,7 +243,7 @@ TEST(ClockDisplay, AFaceAmongTheValuesIsAheadOfTheSecondToo) {
 TEST(ClockDisplay, AFaceThatEndsGivesWayToTheTime) {
   ClockDisplay display = awake_display();
   display.set_digit_effect(Effect::FLIP_ALL);
-  display.set_face(Face::COUNT_UP);
+  display.set_face(Face::COUNT_UP, 0);
   display.set_count_up_start(100);
   // the time jumps back before the start
   display.set_time(12, 0, 5, 1000, 105);
@@ -279,7 +279,7 @@ TEST(ClockDisplay, TheDigitsKeepTheirEffectDuringTheOneOfTheWholeDisplay) {
     display.set_digit_effect(Effect::FADE);
     display.set_display_effect(Effect::SHIFT_LEFT);
     display.set_effect_speed(50);  // 800 and 1200 ms
-    display.set_face(face);
+    display.set_face(face, 0);
     const uint8_t last = face == Face::TIME ? 9 : 2, tens = face == Face::TIME ? 2 : 1;
     display.set_time(12, 0, 29, 1000, face == Face::TIME ? 0 : 12);
     display.get_picture(1000);
@@ -305,6 +305,108 @@ TEST(ClockDisplay, TheDigitsKeepTheirEffectDuringTheOneOfTheWholeDisplay) {
     EXPECT_EQ(run(display, 3000, 3190)[0], BLANK);
     EXPECT_EQ(run(display, 3200, 3210)[5], now + 1);
   }
+}
+
+TEST(ClockDisplay, AnotherFaceComesWithTheDisplayEffect) {
+  ClockDisplay display = awake_display();
+  display.set_display_effect(Effect::SHIFT_LEFT);
+  // not before the time is known
+  display.set_face(Face::PERCENT, 0);
+  EXPECT_FALSE(display.is_animating());
+  display.set_face(Face::TIME, 0);
+  display.set_time(12, 34, 56, 0);
+  display.get_picture(0);
+
+  display.set_face(Face::SECONDS_LEFT, 100);
+  // 41104 seconds
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{2, 3, 4, 5, 6, BLANK}));
+  EXPECT_EQ(display.get_picture(200).digits, (Digits{3, 4, 5, 6, BLANK, BLANK}));
+  EXPECT_EQ(display.get_picture(700).digits, (Digits{BLANK, 4, 1, 1, 0, 4}));
+  // the same again changes nothing
+  display.set_face(Face::SECONDS_LEFT, 710);
+  EXPECT_FALSE(display.is_animating());
+  // and back
+  display.set_face(Face::TIME, 720);
+  EXPECT_EQ(display.get_picture(770).digits, (Digits{4, 1, 1, 0, 4, BLANK}));
+  EXPECT_EQ(display.get_picture(1320).digits, (Digits{1, 2, 3, 4, 5, 6}));
+}
+
+TEST(ClockDisplay, AnotherFaceDoesntInterruptAValueOrTheTimer) {
+  for (const bool timer : {false, true}) {
+    ClockDisplay display = awake_display();
+    display.set_display_effect(Effect::SHIFT_LEFT);
+    display.set_time(12, 34, 56, 0);
+    if (timer) {
+      display.start_timer(60, 0);
+    } else {
+      display.show_text("424242", 0, 0);
+    }
+    const Digits before = display.get_picture(700).digits;
+    display.set_face(Face::PERCENT, 710);
+    EXPECT_EQ(display.get_picture(720).digits, before);
+    EXPECT_FALSE(display.is_animating());
+  }
+}
+
+TEST(ClockDisplay, AnotherFormatComesWithTheWholeDigitEffect) {
+  // also right before the second changes, and while the next one is already on its way
+  for (const uint32_t start : {100, 550, 700, 950}) {
+    ClockDisplay display = awake_display();
+    display.set_brightness(1.0f);
+    display.set_time(15, 0, 1, 0);
+    display.get_picture(0);
+    display.set_digit_effect(Effect::FADE);
+    uint32_t t = 0, faded = 0;
+    auto run_to = [&](uint32_t end) {
+      for (; t < end; t += 10) {
+        if (t == start)
+          display.set_twelve_hours(true);
+        if (t % 1000 == 0 && t > 0)
+          display.set_time(15, 0, 1 + t / 1000, t);
+        const Picture picture = display.get_picture(t);
+        // the tens of the hours
+        faded += picture.lit_us[0] < SLOT_US;
+        if (picture.lit_us[0] == SLOT_US) {
+          EXPECT_EQ(picture.digits[0], faded > 0 ? 0 : 1) << start << " " << t;
+        }
+      }
+    };
+    run_to(1990);
+    EXPECT_EQ(display.get_picture(1990).digits, (Digits{0, 3, 0, 0, 0, 3})) << start;
+    // 400 ms
+    EXPECT_GE(faded, 38) << start;
+    EXPECT_LE(faded, 40) << start;
+  }
+}
+
+TEST(ClockDisplay, AnotherFormatChangesNothingElse) {
+  enum { NO_TIME, FACE, TEXT, TIMER, SAME };
+  for (int shown : {NO_TIME, FACE, TEXT, TIMER, SAME}) {
+    ClockDisplay display = awake_display();
+    if (shown != NO_TIME)
+      display.set_time(shown == SAME ? 11 : 15, 0, 1, 0, 1798000000);
+    if (shown == FACE)
+      display.set_face(Face::BINARY, 0);
+    if (shown == TEXT)
+      display.show_text("42", 0, 0);
+    if (shown == TIMER)
+      display.start_timer(60, 0);
+    const Digits before = display.get_picture(100).digits;
+    display.set_digit_effect(Effect::FADE);
+    display.set_twelve_hours(true);
+    EXPECT_EQ(display.get_picture(110).digits, before) << shown;
+    EXPECT_FALSE(display.is_animating()) << shown;
+  }
+}
+
+TEST(ClockDisplay, TheSecondsComeAndGoAtOnceWithoutADigitEffect) {
+  ClockDisplay display = awake_display();
+  display.set_time(15, 0, 1, 0);
+  display.get_picture(0);
+  display.set_show_seconds(false);
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{1, 5, 0, 0, BLANK, BLANK}));
+  display.set_show_seconds(true);
+  EXPECT_EQ(display.get_picture(200).digits, (Digits{1, 5, 0, 0, 0, 1}));
 }
 
 TEST(ClockDisplay, SomethingElseEndsTheEffectOverTheTime) {

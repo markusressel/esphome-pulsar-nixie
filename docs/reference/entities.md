@@ -32,7 +32,7 @@ the entities.
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.
-- **Nixie Effect**: an effect on the whole display, as often as **Show Every** says.
+- **Nixie Effect**: an effect on the whole display, as often as **Show Every** says and when the clock face changes.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 

@@ -41,7 +41,7 @@ class RandomClock {
     this->display_.set_calibrating(false);
     this->display_.show_values("", 0, this->now_);
     this->display_.show_text("", 0, this->now_);
-    this->display_.set_face(Face::TIME);
+    this->display_.set_face(Face::TIME, this->now_);
     this->display_.set_twelve_hours(false);
     this->display_.set_show_seconds(true);
     this->display_.set_effect_speed(70 + this->below_(100));
@@ -80,7 +80,7 @@ class RandomClock {
       case 3: display.show_text("", 0, now); break;
       case 4: display.show_values("date,binary,humidity,unix_time", this->below_(3000), now); break;
       case 5: display.show_values("", 0, now); break;
-      case 6: display.set_face(static_cast<Face>(this->below_(7))); break;
+      case 6: display.set_face(static_cast<Face>(this->below_(7)), this->now_); break;
       case 7: display.set_extra_face(static_cast<Face>(this->below_(7))); break;
       case 8: display.set_digit_effect(static_cast<Effect>(this->below_(8))); break;
       case 9: display.set_display_effect(static_cast<Effect>(this->below_(8))); break;

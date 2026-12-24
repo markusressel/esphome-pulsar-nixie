@@ -119,7 +119,7 @@ static ClockDisplay awake_display() {
 
 TEST(ShowFace, ReplacesTheTime) {
   ClockDisplay display = awake_display();
-  display.set_face(Face::UNIX);
+  display.set_face(Face::UNIX, 0);
   // dark without the time
   EXPECT_EQ(display.get_picture(0).digits, all_tubes(BLANK));
   // 12 hours only change the normal time
@@ -127,11 +127,11 @@ TEST(ShowFace, ReplacesTheTime) {
   display.set_time(18, 0, 0, 1000, NOW + 7);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 7}));
   EXPECT_EQ(display.get_dot_level(0, 1000), 0.0f);
-  display.set_face(Face::PERCENT);
+  display.set_face(Face::PERCENT, 0);
   EXPECT_EQ(display.get_picture(1100).digits, (Digits{7, 5, 0, 0, 0, 1}));
   EXPECT_EQ(display.get_dot_level(0, 1100), 1.0f);
 
-  display.set_face(Face::TIME);
+  display.set_face(Face::TIME, 0);
   display.set_time(18, 0, 1, 2000, NOW + 8);
   EXPECT_EQ(display.get_picture(2000).digits, (Digits{0, 6, 0, 0, 0, 1}));
 }
@@ -139,10 +139,10 @@ TEST(ShowFace, ReplacesTheTime) {
 TEST(ShowFace, OnlyUsesTheDigitEffectWhenItFits) {
   ClockDisplay display = awake_display();
   display.set_digit_effect(Effect::FLIP_ALL);
-  display.set_face(Face::PERCENT);
+  display.set_face(Face::PERCENT, 0);
   display.set_time(18, 0, 0, 1000);
   EXPECT_EQ(display.get_picture(1100).digits, (Digits{7, 5, 0, 0, 0, 1}));
-  display.set_face(Face::UNIX);
+  display.set_face(Face::UNIX, 0);
   display.set_time(18, 0, 1, 2000, NOW + 1);
   display.get_picture(2000);
   // only the digits that change
@@ -152,7 +152,7 @@ TEST(ShowFace, OnlyUsesTheDigitEffectWhenItFits) {
 
 TEST(ShowFace, KeepsTheEffectOfTheWholeDisplay) {
   ClockDisplay display = awake_display();
-  display.set_face(Face::PERCENT);
+  display.set_face(Face::PERCENT, 0);
   display.set_display_effect(Effect::FLIP_ALL);
   display.set_time(18, 0, 29, 1000);
   display.get_picture(1000);
@@ -166,7 +166,7 @@ TEST(ShowFace, KeepsTheEffectOfTheWholeDisplay) {
 
 TEST(ShowFace, TheTimeComesBackAfterTheCountdown) {
   ClockDisplay display = awake_display();
-  display.set_face(Face::COUNTDOWN);
+  display.set_face(Face::COUNTDOWN, 0);
   display.set_countdown_target(NOW);
   display.set_time(11, 59, 58, 1000, NOW - 2);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 2}));
@@ -179,7 +179,7 @@ TEST(ShowFace, TheTimeComesBackAfterTheCountdown) {
 
 TEST(ShowFace, TheTimeIsShownUntilTheCountUpStarts) {
   ClockDisplay display = awake_display();
-  display.set_face(Face::COUNT_UP);
+  display.set_face(Face::COUNT_UP, 0);
   display.set_count_up_start(NOW);
   display.set_time(11, 59, 59, 1000, NOW - 1);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 1, 5, 9, 5, 9}));
@@ -209,14 +209,14 @@ TEST(ShowFace, IsAlsoAValue) {
   EXPECT_EQ(display.get_picture(38000).digits, (Digits{1, 2, 0, 5, 3, 8}));
   // back to the face instead of the time
   display.set_extra_face(Face::TIME);
-  display.set_face(Face::SECONDS_LEFT);
+  display.set_face(Face::SECONDS_LEFT, 0);
   display.set_time(12, 6, 30, 90000);
   EXPECT_EQ(display.get_picture(92000).digits, number_digits(86400 - 12 * 3600 - 6 * 60 - 30, 1));
 }
 
 TEST(ShowFace, TheTimerAndATextGoFirst) {
   ClockDisplay display = awake_display();
-  display.set_face(Face::SECONDS_LEFT);
+  display.set_face(Face::SECONDS_LEFT, 0);
   display.set_time(12, 0, 0, 1000);
   EXPECT_EQ(display.get_picture(1000).digits, number_digits(43200, 1));
   display.start_timer(60, 1000);
