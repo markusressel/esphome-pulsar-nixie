@@ -96,3 +96,17 @@ TEST(TubeWear, CountsBothDigitsOfACrossfade) {
   EXPECT_EQ(wear.get_neglect_hours(0, 2), 0.0);
   EXPECT_NEAR(wear.get_neglect_hours(5, 2), 0.7, 1e-9);
 }
+
+TEST(DotWear, CountsHoursAtFullBrightness) {
+  DotWear wear;
+  wear.set_state({1.0, 0.0});
+  // also when millis() overflows
+  wear.update({0.0f, 0.0f}, 0U - 30 * MINUTE);
+  wear.update({1.0f, 0.25f}, 30 * MINUTE);
+  EXPECT_NEAR(wear.get_lit_hours(0), 2.0, 1e-9);
+  EXPECT_NEAR(wear.get_lit_hours(1), 0.25, 1e-9);
+  // dark
+  wear.update({0.0f, 0.0f}, 90 * MINUTE);
+  EXPECT_EQ(wear.get_state(), (DotHours{wear.get_lit_hours(0), wear.get_lit_hours(1)}));
+  EXPECT_NEAR(wear.get_lit_hours(0), 2.0, 1e-9);
+}

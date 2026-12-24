@@ -28,6 +28,10 @@ void NixieTubes::setup() {
   WearState wear;
   if (this->wear_storage_.load(&wear))
     this->wear_.set_state(wear);
+  this->dot_wear_storage_ = global_preferences->make_preference<DotHours>(fnv1_hash("nixie_dots_wear_1"), true);
+  DotHours dot_hours;
+  if (this->dot_wear_storage_.load(&dot_hours))
+    this->dot_wear_.set_state(dot_hours);
 
   const esp_err_t error = this->start_timer_();
   if (error != ESP_OK) {
@@ -62,7 +66,8 @@ void NixieTubes::dump_config() {
 }
 
 void NixieTubes::loop() {
-  const Picture picture = this->get_picture(millis());
+  const uint32_t now = millis();
+  const Picture picture = this->get_picture(now);
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
     this->digits_[i] = picture.digits[i];
     this->lit_us_[i] = picture.lit_us[i];
@@ -71,8 +76,9 @@ void NixieTubes::loop() {
   }
   this->only_tube_ = picture.only_tube;
 
+  this->dot_wear_.update({this->get_dot_level(0, now), this->get_dot_level(1, now)}, now);
   // every 15 minutes, to spare the flash
-  if (this->wear_.update(picture, millis()) && ++this->minutes_since_save_ >= 15)
+  if (this->wear_.update(picture, now) && ++this->minutes_since_save_ >= 15)
     this->save_wear_();
 
   // the steps of the effects are shorter than the normal interval of the main loop
@@ -102,6 +108,8 @@ void NixieTubes::save_wear_() {
   this->minutes_since_save_ = 0;
   if (!this->wear_storage_.save(&this->wear_.get_state()))
     ESP_LOGW(TAG, "Could not save the wear of the tubes");
+  if (!this->dot_wear_storage_.save(&this->dot_wear_.get_state()))
+    ESP_LOGW(TAG, "Could not save the wear of the dots");
 }
 
 void IRAM_ATTR NixieTubes::show_(uint16_t word) {

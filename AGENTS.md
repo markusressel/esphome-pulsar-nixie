@@ -18,7 +18,7 @@ is different for agents.
 | Path | Purpose |
 |---|---|
 | `nixiepixel.yaml` | The complete configuration of the clock: name, Wi-Fi, keys |
-| `packages/clock.yaml`, `packages/tube.yaml` | The clock itself: pins, entities, actions. Also used from other repositories, so it has no `!secret` and no local paths. |
+| `packages/clock.yaml`, `packages/tube.yaml`, `packages/dot.yaml` | The clock itself: pins, entities, actions. Also used from other repositories, so it has no `!secret` and no local paths. |
 | `components/nixie_tubes/*.h` | Everything the clock decides. No ESPHome includes, except in `nixie_tubes.h`. |
 | `components/nixie_tubes/nixie_tubes.cpp`, `nixie_tubes.h` | The layer to the hardware, as thin as possible. Not covered by the tests. |
 | `tests/cpp/`, `tests/tools/`, `tests/config/` | GoogleTest and pytest. `test_random.cpp` does random things to the clock, also with new features: add them there. |

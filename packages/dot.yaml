@@ -1,0 +1,14 @@
+# The wear of one dot. Variable: dot (1: between tubes 2 and 3, 2: between tubes 4 and 5)
+sensor:
+  - platform: template
+    # converted to full brightness
+    name: Dot ${dot} Wear
+    device_id: wear_device
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).dot_wear().get_lit_hours(${dot} - 1);

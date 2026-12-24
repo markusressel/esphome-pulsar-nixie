@@ -5,7 +5,7 @@
 | Path | Purpose |
 |---|---|
 | [`nixiepixel.yaml`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/nixiepixel.yaml) | The complete configuration of the clock: name, Wi-Fi, keys |
-| `packages/clock.yaml`, `packages/tube.yaml` | The clock itself: pins, entities, actions. Also used from other repositories, so it has no `!secret` and no local paths. |
+| `packages/clock.yaml`, `packages/tube.yaml`, `packages/dot.yaml` | The clock itself: pins, entities, actions. Also used from other repositories, so it has no `!secret` and no local paths. |
 | `components/nixie_tubes/clock_display.h` | Decides everything the clock shows |
 | `components/nixie_tubes/effects.h`, `faces.h`, `text.h`, `values.h` | Effects, animations, clock faces, messages, values on cue |
 | `components/nixie_tubes/tube_frame.h` | The words for the shift registers and the multiplexing |

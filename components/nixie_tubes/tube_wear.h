@@ -99,4 +99,25 @@ class TubeWear {
   uint32_t last_update_{0};
 };
 
+/// Hours at full brightness, per dot. A dot has nothing to neglect: all of it is lit at once.
+using DotHours = std::array<double, DOT_COUNT>;
+
+class DotWear {
+ public:
+  /// Counts the time since the last call for these levels, from 0 to 1
+  void update(const std::array<float, DOT_COUNT> &levels, uint32_t now) {
+    const uint32_t elapsed = now - this->last_update_;
+    this->last_update_ = now;
+    for (uint8_t dot = 0; dot < DOT_COUNT; dot++)
+      this->hours_[dot] += static_cast<double>(levels[dot]) * elapsed / 3600000.0;
+  }
+  const DotHours &get_state() const { return this->hours_; }
+  void set_state(const DotHours &hours) { this->hours_ = hours; }
+  double get_lit_hours(uint8_t dot) const { return this->hours_[dot]; }
+
+ protected:
+  DotHours hours_{};
+  uint32_t last_update_{0};
+};
+
 }  // namespace esphome::nixie_tubes

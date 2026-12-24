@@ -72,6 +72,7 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 
 - **Tubes Lit Time**: how long the tubes were on, whatever the brightness.
 - **Tube 1-6 Wear**: how long each tube was lit, converted to full brightness.
+- **Dot 1-2 Wear**: the same for the dots. They have no digits, so there is nothing to neglect.
 - **Tube 1-6 Digit 0-9 Neglect**: how many hours the tube was lit without showing this digit. Each minute in which the digit is lit
   takes away one hour.
 - **Tube 1-6 Highest Digit Neglect**: the neglect of the worst digit of the tube.

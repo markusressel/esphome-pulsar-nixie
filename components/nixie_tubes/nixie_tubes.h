@@ -33,6 +33,7 @@ class NixieTubes : public Component, public ClockDisplay {
   void on_shutdown() override;
 
   const TubeWear &wear() const { return this->wear_; }
+  const DotWear &dot_wear() const { return this->dot_wear_; }
 
   /// Switches the tubes off until the next restart, before an update: only the interrupt runs meanwhile.
   void stop();
@@ -61,6 +62,8 @@ class NixieTubes : public Component, public ClockDisplay {
   HighFrequencyLoopRequester fast_loop_;
   TubeWear wear_;
   ESPPreferenceObject wear_storage_;
+  DotWear dot_wear_;
+  ESPPreferenceObject dot_wear_storage_;
   uint8_t minutes_since_save_{0};
 };
 

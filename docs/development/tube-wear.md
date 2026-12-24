@@ -19,6 +19,8 @@ No source has a figure for the poisoning of the IN-16, or says whether it contai
 
 - **Wear**: hours a tube was lit, converted to full brightness. Dimming shortens the pulses and leaves the current as it is, so the
   wear should follow the lit time. A single tube in the cathode protection isn't multiplexed and counts six times.
+- **Wear of the dots**: the same, from their brightness. Nobody has checked what kind of lamp they are, so we have no lifetime to
+  compare it with.
 - **Neglect** of a digit: grows by one hour per hour (at full brightness) in which other digits of the same tube are lit. One minute
   in which the digit itself is lit takes away one hour. This factor of 60 is **our guess**: the example above gives about 700, and
   equal use of all digits like in the data sheets gives 9.

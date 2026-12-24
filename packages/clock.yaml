@@ -44,6 +44,8 @@ packages:
   tube_4: !include {file: tube.yaml, vars: {tube: 4}}
   tube_5: !include {file: tube.yaml, vars: {tube: 5}}
   tube_6: !include {file: tube.yaml, vars: {tube: 6}}
+  dot_1: !include {file: dot.yaml, vars: {dot: 1}}
+  dot_2: !include {file: dot.yaml, vars: {dot: 2}}
 
 esp32:
   variant: esp32c3
