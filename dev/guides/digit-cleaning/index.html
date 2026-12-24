@@ -14,7 +14,7 @@
         <meta name="author" content="Markus Ressel">
       
       
-        <link rel="canonical" href="https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/cathode-protection/">
+        <link rel="canonical" href="https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/digit-cleaning/">
       
       
       
@@ -33,7 +33,7 @@
     
     
       
-        <title>Cathode protection - esphome-pulsar-nixie</title>
+        <title>Digit cleaning - esphome-pulsar-nixie</title>
       
     
     
@@ -129,7 +129,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Cathode protection
+              Digit cleaning
             
           </span>
         </div>
@@ -685,7 +685,7 @@
   <span class="md-ellipsis">
     
   
-  Cathode protection
+  Digit cleaning
 
     
   </span>
@@ -702,7 +702,7 @@
   <span class="md-ellipsis">
     
   
-  Cathode protection
+  Digit cleaning
 
     
   </span>
@@ -1422,7 +1422,7 @@
                   
 
   
-    <a href="https://github.com/markusressel/esphome-pulsar-nixie/edit/main/docs/guides/cathode-protection.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/markusressel/esphome-pulsar-nixie/edit/main/docs/guides/digit-cleaning.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <span aria-hidden="true">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
@@ -1433,7 +1433,7 @@
   
 
 
-<h1 id="cathode-protection">Cathode protection<a class="headerlink" href="#cathode-protection" title="Permanent link">&para;</a></h1>
+<h1 id="digit-cleaning">Digit cleaning<a class="headerlink" href="#digit-cleaning" title="Permanent link">&para;</a></h1>
 <p>Deposits build up on digits that are rarely lit. Such a digit gets dark spots, which is called cathode poisoning. In a clock this
 happens to the first tube, which never shows more than 2. Lighting the digit burns the deposits off.</p>
 <h2 id="the-warning">The warning<a class="headerlink" href="#the-warning" title="Permanent link">&para;</a></h2>
@@ -1444,7 +1444,7 @@ which one it is. Nothing starts by itself.</p>
 <p>An automation can send you a message:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">triggers</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.nixiepixel_cathode_protection_neglect_warning</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.nixiepixel_digit_cleaning_neglect_warning</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nt">actions</span><span class="p">:</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">notify.notify</span>
@@ -1453,16 +1453,17 @@ which one it is. Nothing starts by itself.</p>
 </span></code></pre></div>
 <p>The entity ID may differ on your system.</p>
 <h2 id="clean-the-digits">Clean the digits<a class="headerlink" href="#clean-the-digits" title="Permanent link">&para;</a></h2>
-<p>Choose the tube, the digit and the duration, and switch <strong>Cathode Protection</strong> on. It lights them with full brightness, also when "Tubes" is
-off, and stops by itself. "All" digits take turns, one second each.</p>
+<p>Choose <strong>Cleaning Tube</strong>, <strong>Cleaning Digit</strong> and <strong>Cleaning Duration</strong>, and switch <strong>Clean Digits Now</strong> on. The clock then lights
+these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
+turns, one second each.</p>
 <p>Automations can do it in one step. <code>tube</code> is 1 to 6 or <code>all</code>, <code>digit</code> is 0 to 9 or <code>all</code>, and <code>minutes</code> goes up to 720 (12 hours):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_cathode_protection</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_digit_cleaning</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">data</span><span class="p">:</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">tube</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">digit</span><span class="p">:</span><span class="w"> </span><span class="s">"7"</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
 </span></code></pre></div>
-<p>Switching <strong>Cathode Protection</strong> off stops it early.</p>
+<p>Switching <strong>Clean Digits Now</strong> off stops it early.</p>
 <p>The flipping <a href="../animations/">effects and animations</a> light each digit only for a fraction of a second. That is too short to clean it.</p>
 <div class="admonition warning">
 <p class="admonition-title">A single tube</p>
