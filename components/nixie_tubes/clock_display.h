@@ -317,10 +317,10 @@ class ClockDisplay {
     }
     picture.old_digits = fading.old_digits;
     const Light light = this->get_light_(now);
-    // If the glowing digits can't get that bright, the others get darker instead.
-    const float brightest = light.lit_us > 0 ? std::min(GLOW_GAIN, static_cast<float>(SLOT_US) / light.lit_us) : 1.0f;
+    // less in bright light: a tube can't get brighter than with its whole slot
+    const float glow_gain = light.lit_us > 0 ? std::min(GLOW_GAIN, static_cast<float>(SLOT_US) / light.lit_us) : 1.0f;
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-      const float gain = fading.glowing[i] ? brightest : brightest / GLOW_GAIN;
+      const float gain = fading.glowing[i] ? glow_gain : 1.0f;
       const uint16_t tube_us =
           scaled_lit_time(light.lit_us, this->tube_scales_[i] * (1.0f + fading.glow * (gain - 1.0f)));
       const uint16_t faded_us = fade_lit_time(tube_us, light.level * fading.levels[i], this->fade_min_us_);

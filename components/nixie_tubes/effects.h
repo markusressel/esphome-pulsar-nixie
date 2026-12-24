@@ -180,7 +180,7 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
         }
         break;
       case Effect::GLOW:
-        // a digit that disappears must not darken the others
+        // a digit that disappears has nothing to glow
         if (to[i] <= 9) {
           out.glowing[i] = true;
           out.glow = (1.0f - progress) * (1.0f - progress);

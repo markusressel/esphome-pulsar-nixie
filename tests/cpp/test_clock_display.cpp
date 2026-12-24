@@ -354,17 +354,19 @@ TEST(ClockDisplay, ANewDigitGlowsWhenItAppears) {
   EXPECT_EQ(display.get_picture(1200).lit_us, (LitTimes{325, 325, 325, 325, 325, 406}));
   EXPECT_EQ(display.get_picture(1400).lit_us, all_lit(325));
   EXPECT_FALSE(display.is_animating());
-  // no brighter than possible: the others give way
-  change(1.0f, 3000);
-  EXPECT_EQ(display.get_picture(3000).lit_us, (LitTimes{500, 500, 500, 500, 500, SLOT_US}));
-  EXPECT_EQ(display.get_picture(3400).lit_us, all_lit(SLOT_US));
+  // no brighter than possible, and the others keep their brightness
+  change(0.75f, 3000);  // 775 us
+  EXPECT_EQ(display.get_picture(3000).lit_us, (LitTimes{775, 775, 775, 775, 775, SLOT_US}));
+  EXPECT_EQ(display.get_picture(3400).lit_us, all_lit(775));
   // also with a slow effect
   display.set_effect_speed(50);
-  change(1.0f, 5000);
-  EXPECT_LT(display.get_picture(5500).lit_us[0], SLOT_US);
-  // and in the dark
-  change(0.0f, 7000);
-  EXPECT_EQ(display.get_picture(7000).lit_us, all_lit(0));
+  change(0.25f, 5000);
+  EXPECT_GT(display.get_picture(5500).lit_us[5], 325);
+  // nothing to see with full brightness and in the dark
+  change(1.0f, 7000);
+  EXPECT_EQ(display.get_picture(7000).lit_us, all_lit(SLOT_US));
+  change(0.0f, 9000);
+  EXPECT_EQ(display.get_picture(9000).lit_us, all_lit(0));
 }
 
 TEST(ClockDisplay, FadesDownToTheChosenPulse) {
