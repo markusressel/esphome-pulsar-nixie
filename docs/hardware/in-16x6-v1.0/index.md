@@ -32,7 +32,7 @@
 |---|---|
 | 0, 1, 2 | Shift registers: data, clock, latch |
 | 3 | 12 LEDs (WS2812) |
-| 4, 8 | I2C: SCL, SDA |
+| 4, 8 | I2C: SCL, SDA. The blue LED of the controller is on GPIO8 too: it blinks when the sensor or the real-time clock is used, and can't be switched off. |
 | 5, 6 | Kept low like in the original firmware, purpose unknown |
 | 7, 10 | The two dots, one after the second and one after the fourth tube (PWM) |
 | 20 | Buzzer (PWM, 3 kHz), must be low when silent |

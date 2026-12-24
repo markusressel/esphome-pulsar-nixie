@@ -701,6 +701,8 @@ i2c:
     number: GPIO8
     ignore_strapping_warning: true
   scl: GPIO4
+  # The blue LED of the controller is on SDA and lights up with every transfer: this keeps it short.
+  frequency: 400kHz
   scan: true
 
 time:
