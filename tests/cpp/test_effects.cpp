@@ -83,20 +83,77 @@ TEST(Effect, FadeDarkensTheChangedOrAllTubes) {
   EXPECT_EQ(levels(false, 200), (Levels{1, 1, 1, 1, 0, 0}));
   EXPECT_EQ(levels(true, 300), (Levels{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}));
   EXPECT_EQ(levels(true, 400), (Levels{1, 1, 1, 1, 1, 1}));
-  EXPECT_FALSE(effect_fading(Effect::FADE, true, FROM, TO, 100).crossfade);
 }
 
 TEST(Effect, CrossfadeOnlyBlendsTheChangedDigits) {
   const Fading fading = effect_fading(Effect::CROSSFADE, true, FROM, TO, 100);
-  EXPECT_TRUE(fading.crossfade);
-  EXPECT_EQ(fading.old_digits, FROM);
-  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.25f, 0.25f}));
-  EXPECT_FALSE(effect_fading(Effect::CROSSFADE, true, FROM, TO, 400).crossfade);
-  EXPECT_FALSE(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 100).crossfade);
+  EXPECT_EQ(fading.old_digits, (Digits{_, _, _, _, 5, 6}));
+  EXPECT_EQ(fading.levels, Fading{}.levels);
+  EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.25f, 0.25f}));
+  EXPECT_EQ(effect_fading(Effect::CROSSFADE, true, FROM, TO, 400).shares, Fading{}.shares);
+}
+
+TEST(Effect, DigitsAreDarkerWhileTheyFlip) {
+  using Levels = std::array<float, TUBE_COUNT>;
+  constexpr float F = FLIP_LEVEL;
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, false, FROM, TO, 499).levels, (Levels{1, 1, 1, 1, F, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 499).levels, (Levels{F, F, F, F, F, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 500).levels, Fading{}.levels);
+  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, false, FROM, TO, 150).levels, (Levels{1, 1, 1, 1, 1, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, true, FROM, TO, 150).levels, (Levels{1, F, 1, 1, 1, 1}));
+  EXPECT_EQ(effect_fading(Effect::SHIFT_LEFT, true, FROM, TO, 150).levels, Fading{}.levels);
+}
+
+TEST(Effect, NewDigitsGlow) {
+  EXPECT_EQ(play(Effect::GLOW, false).pictures, (std::vector<Digits>{TO}));
+  const Fading fading = effect_fading(Effect::GLOW, false, FROM, TO, 200);
+  EXPECT_EQ(fading.glowing, (std::array<bool, TUBE_COUNT>{false, false, false, false, true, true}));
+  EXPECT_EQ(fading.glow, 0.25f);
+  // nothing appears
+  EXPECT_EQ(effect_fading(Effect::GLOW, false, FROM, {1, 2, 3, 4, 5, _}, 0).glow, 0.0f);
+}
+
+TEST(EffectOverPicture, MovesThePictureWithItsOwnEffect) {
+  Digits digits = TO;
+  Fading fading = effect_fading(Effect::CROSSFADE, false, FROM, TO, 100);
+  fading.levels[5] = 0.5f;
+  fading.glowing[4] = true;
+  EXPECT_FALSE(effect_over_picture(Effect::SHIFT_LEFT, 50, digits, fading));
+  EXPECT_EQ(digits, (Digits{2, 3, 4, 6, 7, _}));
+  EXPECT_EQ(fading.old_digits[4], 6);
+  EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 0.25f, 0.25f, 1}));
+  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.5f, 1}));
+  EXPECT_EQ(fading.glowing, (std::array<bool, TUBE_COUNT>{false, false, false, true, false, false}));
+}
+
+TEST(EffectOverPicture, ReplacesOrDarkensDigits) {
+  Digits digits = TO;
+  Fading fading;
+  fading.levels[1] = fading.levels[5] = 0.5f;
+  EXPECT_FALSE(effect_over_picture(Effect::FLIP_SEQUENCE, 130, digits, fading));
+  EXPECT_EQ(digits, (Digits{1, 3, 3, 4, 6, 7}));
+  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, FLIP_LEVEL, 1, 1, 1, 0.5f}));
+
+  digits = TO;
+  fading = {};
+  fading.levels[5] = 0.5f;
+  EXPECT_FALSE(effect_over_picture(Effect::FADE, 100, digits, fading));
+  EXPECT_EQ(digits, TO);
+  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.25f}));
+}
+
+TEST(EffectOverPicture, LeavesThePictureAtTheEnd) {
+  for (int i = 0; i < 8; i++) {
+    const auto effect = static_cast<Effect>(i);
+    Digits digits = TO;
+    Fading fading;
+    EXPECT_TRUE(effect_over_picture(effect, effect_duration(effect), digits, fading)) << i;
+    EXPECT_EQ(digits, TO);
+  }
 }
 
 TEST(Effect, DurationMatchesThePictures) {
-  for (int i = 0; i < 7; i++)
+  for (int i = 0; i < 8; i++)
     EXPECT_EQ(effect_duration(static_cast<Effect>(i)), play(static_cast<Effect>(i), true).duration) << i;
 }
 
@@ -214,7 +271,7 @@ TEST(SwitchAnimation, CenterFlip) {
 }
 
 TEST(SwitchAnimation, EverythingHasAppearedAtTheEnd) {
-  for (int i = 0; i < 9; i++) {
+  for (int i = 0; i < 10; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_LE(tube_start(animation, tube) + appear_duration(animation), switch_duration(animation)) << i;
@@ -240,8 +297,30 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
   EXPECT_EQ(appear_level(SwitchAnimation::NONE, 0, 0, true), 1.0f);
 }
 
+TEST(SwitchAnimation, FlickersUntilItIsStable) {
+  for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
+    const uint32_t start = tube_start(SwitchAnimation::FLICKER, tube);
+    int lit = 0, changed = 0;
+    float last = 0.0f;
+    for (uint32_t t = 0; t < 700; t++) {
+      const float level = appear_level(SwitchAnimation::FLICKER, start, start + t, false);
+      ASSERT_TRUE(level == 0.0f || level == 1.0f);
+      changed += level != last;
+      last = level;
+      lit += level > 0.0f;
+      const float faded = appear_level(SwitchAnimation::FLICKER, start, start + t, true);
+      ASSERT_EQ(faded > 0.0f, level > 0.0f);
+      ASSERT_LE(faded, 1.0f);
+    }
+    EXPECT_GE(changed, 3) << tube;
+    EXPECT_GT(lit, 200) << tube;
+    EXPECT_LT(lit, 660) << tube;
+    EXPECT_EQ(appear_level(SwitchAnimation::FLICKER, start, start + 700, true), 1.0f);
+  }
+}
+
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
-  for (int i = 0; i < 9; i++) {
+  for (int i = 0; i < 10; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     const uint32_t duration = switch_duration(animation);
     EXPECT_EQ(switch_frame(animation, FROM, duration), FROM) << i;

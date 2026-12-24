@@ -7,7 +7,7 @@
 using namespace esphome::nixie_tubes;
 
 int main() {
-  for (int i = 1; i <= static_cast<int>(SwitchAnimation::CENTER_FLIP); i++) {
+  for (int i = 1; i <= static_cast<int>(SwitchAnimation::FLICKER); i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t t = 0; t <= switch_duration(animation); t += 10) {
       std::printf("%d %u", i, static_cast<unsigned>(t));

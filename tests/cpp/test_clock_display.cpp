@@ -6,6 +6,9 @@ using namespace esphome::nixie_tubes;
 
 constexpr LitTimes all_lit(uint16_t lit_us) { return {lit_us, lit_us, lit_us, lit_us, lit_us, lit_us}; }
 
+/// The full brightness in the middle of a fade
+constexpr uint16_t HALF_FADED = 344;
+
 /// Switched on, after the animation
 ClockDisplay awake_display() {
   ClockDisplay display;
@@ -189,8 +192,12 @@ TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
     ClockDisplay display = awake_display();
     display.set_digit_effect(Effect::FLIP_ALL);
     display.set_show_seconds(shown != WITHOUT_SECONDS);
-    if (shown == WHOLE_DISPLAY)
+    if (shown == WHOLE_DISPLAY) {
+      // the humidity comes instead of the next second
       display.set_display_effect(Effect::SHIFT_LEFT);
+      display.set_show_humidity(true);
+      display.set_humidity(34);
+    }
     if (shown == FAST_FACE)
       display.set_face(Face::PERCENT);
     display.set_time(12, 0, 29, 1000);
@@ -263,6 +270,130 @@ TEST(ClockDisplay, TheEffectOfTheWholeDisplayPlaysToItsEnd) {
   display.start_timer(60, 3000);
   EXPECT_EQ(run(display, 3000, 4190), (Digits{BLANK, 0, 0, 0, 1, 0}));
   EXPECT_EQ(run(display, 4200, 4210), (Digits{0, 0, 0, 0, 5, 9}));
+}
+
+TEST(ClockDisplay, TheDigitsKeepTheirEffectDuringTheOneOfTheWholeDisplay) {
+  for (const Face face : {Face::TIME, Face::UNIX}) {
+    ClockDisplay display = awake_display();
+    display.set_brightness(1.0f);
+    display.set_digit_effect(Effect::FADE);
+    display.set_display_effect(Effect::SHIFT_LEFT);
+    display.set_effect_speed(50);  // 800 and 1200 ms
+    display.set_face(face);
+    const uint8_t last = face == Face::TIME ? 9 : 2, tens = face == Face::TIME ? 2 : 1;
+    display.set_time(12, 0, 29, 1000, face == Face::TIME ? 0 : 12);
+    display.get_picture(1000);
+    // before the second in which both are due
+    EXPECT_EQ(run(display, 1000, 1400)[5], last);
+    EXPECT_LT(display.get_picture(1400).lit_us[5], SLOT_US);
+    EXPECT_EQ(display.get_picture(1400).digits[4], tens);
+    run(display, 1400, 1990);
+    display.set_time(12, 0, 30, 2000, 13);
+    const uint8_t now = face == Face::TIME ? 0 : 3;
+    // the last tube has moved to the left, and changes there
+    Picture picture = display.get_picture(2000);
+    EXPECT_EQ(picture.digits[5], BLANK);
+    EXPECT_EQ(picture.digits[4], now);
+    for (uint32_t t = 2000; t <= 2350; t += 10)
+      picture = display.get_picture(t);
+    EXPECT_EQ(picture.digits[3], now);
+    EXPECT_LT(picture.lit_us[3], SLOT_US);
+    EXPECT_EQ(picture.lit_us[0], SLOT_US);
+    // the next second comes in the middle of the shift
+    run(display, 2360, 2990);
+    display.set_time(12, 0, 31, 3000, 14);
+    EXPECT_EQ(run(display, 3000, 3190)[0], BLANK);
+    EXPECT_EQ(run(display, 3200, 3210)[5], now + 1);
+  }
+}
+
+TEST(ClockDisplay, SomethingElseEndsTheEffectOverTheTime) {
+  enum { TEXT, NO_TIME, TIMER };
+  for (int next : {TEXT, NO_TIME, TIMER}) {
+    ClockDisplay display = awake_display();
+    display.set_time(12, 0, 29, 0);
+    display.get_picture(0);
+    display.set_digit_effect(Effect::FADE);
+    display.set_display_effect(Effect::SHIFT_LEFT);
+    run(display, 0, 990);
+    display.set_time(12, 0, 30, 1000);
+    run(display, 1000, 1090);
+    EXPECT_EQ(display.get_picture(1100).digits, (Digits{0, 0, 3, 0, BLANK, 1}));
+    // the digits themselves stand still
+    EXPECT_TRUE(display.is_animating());
+    if (next == NO_TIME) {
+      display.clear(1100);
+      EXPECT_EQ(display.get_picture(1100).digits, all_tubes(BLANK));
+      continue;
+    }
+    if (next == TEXT) {
+      display.show_text("424242", 0, 1100);
+      EXPECT_EQ(display.get_picture(1650).digits, (Digits{BLANK, 4, 2, 4, 2, 4}));
+      EXPECT_EQ(display.get_picture(1700).digits, (Digits{4, 2, 4, 2, 4, 2}));
+    } else {
+      display.start_timer(60, 1100);
+      EXPECT_EQ(display.get_picture(1650).digits, (Digits{BLANK, 0, 0, 0, 1, 0}));
+    }
+  }
+}
+
+TEST(ClockDisplay, ANewDigitGlowsWhenItAppears) {
+  ClockDisplay display = awake_display();
+  display.set_digit_effect(Effect::GLOW);
+  auto change = [&display](float brightness, uint32_t now) {
+    display.set_brightness(brightness);
+    display.set_time(12, 0, 1, now - 1000);
+    for (uint32_t t = now - 1000; t < now; t += 10)
+      EXPECT_EQ(display.get_picture(t).digits[5], 1);
+    display.set_time(12, 0, 2, now);
+    EXPECT_EQ(display.get_picture(now).digits[5], 2);
+  };
+  // twice as much light for the new digit
+  change(0.25f, 1000);  // 325 us
+  EXPECT_EQ(display.get_picture(1000).lit_us, (LitTimes{325, 325, 325, 325, 325, 650}));
+  EXPECT_EQ(display.get_picture(1200).lit_us, (LitTimes{325, 325, 325, 325, 325, 406}));
+  EXPECT_EQ(display.get_picture(1400).lit_us, all_lit(325));
+  EXPECT_FALSE(display.is_animating());
+  // no brighter than possible: the others give way
+  change(1.0f, 3000);
+  EXPECT_EQ(display.get_picture(3000).lit_us, (LitTimes{500, 500, 500, 500, 500, SLOT_US}));
+  EXPECT_EQ(display.get_picture(3400).lit_us, all_lit(SLOT_US));
+  // also with a slow effect
+  display.set_effect_speed(50);
+  change(1.0f, 5000);
+  EXPECT_LT(display.get_picture(5500).lit_us[0], SLOT_US);
+  // and in the dark
+  change(0.0f, 7000);
+  EXPECT_EQ(display.get_picture(7000).lit_us, all_lit(0));
+}
+
+TEST(ClockDisplay, FadesDownToTheChosenPulse) {
+  for (const auto [chosen, used] : {std::pair{60, 60}, std::pair{0, 20}, std::pair{500, 100}}) {
+    ClockDisplay display = awake_display();
+    display.set_fade_minimum(chosen);
+    display.set_brightness(1.0f);
+    display.set_awake(false, 0);
+    EXPECT_EQ(display.get_picture(1499).lit_us[0], used);
+  }
+}
+
+TEST(ClockDisplay, WakesUpWithAnEvenFade) {
+  ClockDisplay display;
+  display.set_wake_animation(SwitchAnimation::NONE);
+  display.set_time(12, 34, 50, 0);
+  display.set_awake(true, 0);
+  // the light squares the brightness
+  display.set_brightness(0.0f, 1.0f);
+  EXPECT_FALSE(display.is_lit(0));
+  display.set_brightness(0.000001f, 1.0f);
+  EXPECT_EQ(display.get_picture(10).lit_us, all_lit(MIN_FADE_US));
+  display.set_brightness(0.25f, 1.0f);
+  EXPECT_EQ(display.get_picture(500).lit_us, all_lit(HALF_FADED));
+  display.set_brightness(1.0f, 1.0f);
+  EXPECT_EQ(display.get_picture(1000).lit_us, all_lit(SLOT_US));
+  // later changes don't start in the dark
+  display.set_brightness(0.25f, 1.0f);
+  EXPECT_EQ(display.get_picture(5000).lit_us, all_lit(325));
 }
 
 TEST(ClockDisplay, IsBusyWithWhatARestartWouldLose) {
@@ -385,7 +516,8 @@ TEST(ClockDisplay, MovesTheWholeDisplayAtTheInterval) {
   display.set_time(12, 34, 29, 0);
   display.get_picture(900);
   display.set_time(12, 34, 30, 1000);
-  EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 3, 4, 2, 9, BLANK}));
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 3, 4, 0, 0, BLANK}));
+  EXPECT_TRUE(display.is_animating());
   EXPECT_EQ(display.get_picture(1600).digits, (Digits{1, 2, 3, 4, 3, 0}));
   // the next second has the effect of the digits again
   display.set_time(12, 34, 31, 2000);
@@ -452,10 +584,10 @@ TEST(ClockDisplay, WakesUpAndFallsAsleep) {
   EXPECT_EQ(display.get_picture(10000).lit_us, all_lit(SLOT_US));
   EXPECT_FLOAT_EQ(display.get_dot_level(0, 10000), 1.0f);
   EXPECT_EQ(display.get_picture(10500).digits, time);
-  EXPECT_EQ(display.get_picture(10500).lit_us, all_lit(250));
-  EXPECT_FLOAT_EQ(display.get_dot_level(0, 10500), 0.25f);
+  EXPECT_EQ(display.get_picture(10500).lit_us, all_lit(HALF_FADED));
+  EXPECT_FLOAT_EQ(display.get_dot_level(0, 10500), 0.344f);
   EXPECT_EQ(display.get_picture(10800).digits, (Digits{1, 2, 2, 2, 2, 0}));
-  EXPECT_EQ(display.get_picture(10999).lit_us, all_lit(MIN_LIT_US));
+  EXPECT_EQ(display.get_picture(10999).lit_us, all_lit(MIN_FADE_US));
   EXPECT_TRUE(display.is_animating());
   // dark afterwards, also when the light still fades
   EXPECT_EQ(display.get_picture(11000).lit_us, all_lit(0));
@@ -544,10 +676,10 @@ TEST(ClockDisplay, FadesEachDigitAndDotInTheAnimations) {
   display.set_awake(true, 0);
   display.set_brightness(1.0f);
   // the pair in the center, the dots, the next pair
-  EXPECT_EQ(display.get_picture(150).lit_us, (LitTimes{0, 0, 250, 250, 0, 0}));
+  EXPECT_EQ(display.get_picture(150).lit_us, (LitTimes{0, 0, HALF_FADED, HALF_FADED, 0, 0}));
   EXPECT_EQ(display.get_picture(450).lit_us, (LitTimes{0, 0, SLOT_US, SLOT_US, 0, 0}));
   EXPECT_FLOAT_EQ(display.get_dot_level(0, 450), 0.25f);
-  EXPECT_EQ(display.get_picture(750).lit_us, (LitTimes{0, 250, SLOT_US, SLOT_US, 250, 0}));
+  EXPECT_EQ(display.get_picture(750).lit_us, (LitTimes{0, HALF_FADED, SLOT_US, SLOT_US, HALF_FADED, 0}));
   EXPECT_FLOAT_EQ(display.get_dot_level(1, 750), 1.0f);
   EXPECT_EQ(display.get_picture(1200).lit_us, all_lit(SLOT_US));
 
@@ -555,8 +687,8 @@ TEST(ClockDisplay, FadesEachDigitAndDotInTheAnimations) {
   display.set_awake(false, 5000);
   EXPECT_EQ(display.get_picture(5150).lit_us, all_lit(SLOT_US));
   display.set_sleep_digit_fade(true);
-  EXPECT_EQ(display.get_picture(5150).lit_us, (LitTimes{250, SLOT_US, SLOT_US, SLOT_US, SLOT_US, 250}));
-  EXPECT_EQ(display.get_picture(6050).lit_us, (LitTimes{0, 0, 250, 250, 0, 0}));
+  EXPECT_EQ(display.get_picture(5150).lit_us, (LitTimes{HALF_FADED, SLOT_US, SLOT_US, SLOT_US, SLOT_US, HALF_FADED}));
+  EXPECT_EQ(display.get_picture(6050).lit_us, (LitTimes{0, 0, HALF_FADED, HALF_FADED, 0, 0}));
 }
 
 TEST(ClockDisplay, AnimationsHaveTheirOwnSpeed) {
@@ -765,9 +897,9 @@ TEST(ClockDisplay, FadesTheChangedDigitOutAndIn) {
     EXPECT_EQ(picture.old_lit_us, all_lit(0)) << now;
   };
   expect(1000, 1, SLOT_US);
-  expect(1100, 1, 250);
+  expect(1100, 1, HALF_FADED);
   expect(1200, 2, 0);
-  expect(1300, 2, 250);
+  expect(1300, 2, HALF_FADED);
   EXPECT_TRUE(display.is_animating());
   expect(1400, 2, SLOT_US);
   EXPECT_FALSE(display.is_animating());

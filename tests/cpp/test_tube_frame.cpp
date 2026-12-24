@@ -94,7 +94,7 @@ TEST(Multiplexer, LightsASingleTubeWithoutAPause) {
 TEST(Multiplexer, ShowsTheOldAndThenTheNewDigit) {
   Multiplexer multiplexer;
   // the last ones are too short or too long: the main loop has changed only a part of the values
-  const LitTimes lit_us{300, 0, 600, 0, 950, 700}, old_us{500, 400, 400, 990, 40, 290};
+  const LitTimes lit_us{300, 0, 600, 0, 950, 700}, old_us{500, 400, 400, 990, 10, 290};
   const Digits old_digits{8, 8, 8, 8, 8, BLANK};
   std::vector<uint16_t> words, durations;
   for (int i = 0; i < 12; i++) {
@@ -152,29 +152,42 @@ TEST(LitTime, ScalesASingleTube) {
   for (float scale : {0.1f, 0.0f, -1.0f, std::nanf("")})
     EXPECT_EQ(scaled_lit_time(600, scale), MIN_LIT_US);
   EXPECT_EQ(scaled_lit_time(SLOT_US, 0.99f), SLOT_US);
+  // not brighter than in the fade it is part of
+  EXPECT_EQ(scaled_lit_time(40, 0.5f), 40);
 }
 
-TEST(LitTime, Fades) {
-  EXPECT_EQ(fade_lit_time(SLOT_US, 1.0f), SLOT_US);
-  EXPECT_EQ(fade_lit_time(SLOT_US, 0.5f), 250);
-  EXPECT_EQ(fade_lit_time(SLOT_US, 0.1f), MIN_LIT_US);
-  EXPECT_EQ(fade_lit_time(SLOT_US, 0.05f), 0);
-  EXPECT_EQ(fade_lit_time(0, 1.0f), 0);
+TEST(LitTime, FadesEvenlyToTheShortestPulse) {
+  for (uint16_t lit_us : {100, 109, 300, 1000}) {
+    EXPECT_EQ(fade_lit_time(lit_us, 1.0f, 30), lit_us);
+    EXPECT_EQ(fade_lit_time(lit_us, 0.0001f, 30), 30);
+    // the same step for the eye everywhere, up to the rounding
+    const float step = (std::sqrt(static_cast<float>(lit_us)) - std::sqrt(30.0f)) / 20;
+    for (int i = 2; i <= 19; i++) {
+      const float seen = std::sqrt(static_cast<float>(fade_lit_time(lit_us, i / 20.0f, 30)));
+      EXPECT_NEAR(seen - std::sqrt(static_cast<float>(fade_lit_time(lit_us, (i - 1) / 20.0f, 30))), step, 0.1f) << lit_us;
+    }
+  }
+  for (float dark : {0.0f, -1.0f, std::nanf("")})
+    EXPECT_EQ(fade_lit_time(SLOT_US, dark, 30), 0);
+  EXPECT_EQ(fade_lit_time(0, 0.5f, 30), 0);
+  EXPECT_EQ(fade_lit_time(25, 0.5f, 30), 25);
+  // no pause that is too short
+  EXPECT_EQ(fade_lit_time(SLOT_US, 0.995f, 30), SLOT_US);
 }
 
 TEST(LitTime, IsSplitInACrossfadeWithoutShortPulses) {
-  // lit_time() is 0 or at least MIN_LIT_US
-  for (uint16_t lit_us : {0, 100, 150, 199, 200, 250, 550, 980, 1000}) {
+  constexpr uint16_t min_us = 30;
+  for (uint16_t lit_us : {0, 30, 59, 60, 100, 150, 550, 980, 1000}) {
     uint16_t last = 0;
     for (int i = 0; i <= 100; i++) {
-      const uint16_t part = crossfade_lit_time(lit_us, i / 100.0f), rest = lit_us - part;
+      const uint16_t part = crossfade_lit_time(lit_us, i / 100.0f, min_us), rest = lit_us - part;
       ASSERT_LE(part, lit_us);
       ASSERT_GE(part, last);
-      ASSERT_TRUE(part == 0 || part >= MIN_LIT_US) << part;
-      ASSERT_TRUE(rest == 0 || rest >= MIN_LIT_US) << rest;
+      ASSERT_TRUE(part == 0 || part >= min_us) << part;
+      ASSERT_TRUE(rest == 0 || rest >= min_us) << rest;
       last = part;
     }
-    EXPECT_EQ(crossfade_lit_time(lit_us, 0.0f), 0);
+    EXPECT_EQ(crossfade_lit_time(lit_us, 0.0f, min_us), 0);
     EXPECT_EQ(last, lit_us);
   }
 }

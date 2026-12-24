@@ -51,7 +51,12 @@ class ClockDisplay {
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
     FacePicture face;
     const bool is_face = this->get_face_(this->face_, now, face);
-    if (whole_display) {
+    if (whole_display && this->digit_effect_ != Effect::NONE) {
+      // the same is on the tubes before and after it, so the digits can go on changing with their own effect
+      this->effect_over_time_ = this->display_effect_;
+      this->effect_over_time_start_ = now;
+    }
+    if (whole_display && this->digit_effect_ == Effect::NONE) {
       this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
     } else if (!is_face && !this->animation_.is_whole_display_running(now)) {
       // does nothing if show_next_() was right. get_picture() updates the faces, and the time after a longer effect
@@ -67,6 +72,7 @@ class ClockDisplay {
     if (this->value_ == Value::TEXT || this->requested_ || this->timer_active_)
       return;
     this->value_ = Value::NONE;
+    this->effect_over_time_ = Effect::NONE;
     this->show_(this->time_, Effect::NONE, false, now);
   }
 
@@ -178,7 +184,9 @@ class ClockDisplay {
     this->lit_us_ = lit_time(brightness);
     this->target_lit_us_ = lit_time(target);
     if (this->lit_us_ == this->target_lit_us_)
-      this->skip_fade_ = false;
+      this->skip_fade_ = this->wake_up_fade_ = false;
+    // the light has already squared it
+    this->wake_up_level_ = brightness > 0.0f && target > 0.0f ? std::sqrt(std::min(brightness / target, 1.0f)) : 0.0f;
   }
   void set_brightness(float brightness) { this->set_brightness(brightness, brightness); }
   /// Switches the tubes on or off with an animation. Call it before set_brightness(): falling asleep fades from the
@@ -196,6 +204,7 @@ class ClockDisplay {
     this->switch_start_ = now - static_cast<uint32_t>(left * duration);
     this->switching_ = true;
     this->skip_fade_ = awake && !this->wake_fade_;
+    this->wake_up_fade_ = awake && this->wake_fade_;
     this->sleep_lit_us_ = lit_us;
     this->sleep_time_left_ = 1.0f - left;
   }
@@ -215,6 +224,9 @@ class ClockDisplay {
     if (tube < TUBE_COUNT)
       this->tube_scales_[tube] = scale;
   }
+  /// The shortest pulse in us while the brightness changes in a fade or an effect. Shorter ones look smoother, as long as
+  /// the tubes still light up evenly.
+  void set_fade_minimum(uint16_t min_us) { this->fade_min_us_ = std::clamp(min_us, MIN_PULSE_US, MIN_LIT_US); }
   /// The brightness of the dots compared to the tubes, from 0 to 1
   void set_dots_scale(float scale) { this->dots_scale_ = scale; }
 
@@ -279,6 +291,10 @@ class ClockDisplay {
       this->show_next_(now);
     }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
+    Fading fading = this->animation_.get_fading(now);
+    if (effect_over_picture(this->effect_over_time_, this->animation_.get_position(this->effect_over_time_start_, now),
+                            picture.digits, fading))
+      this->effect_over_time_ = Effect::NONE;
     const bool blinked_off = this->is_blinked_off_(now);
     if (blinked_off)
       picture.digits = all_tubes(BLANK);
@@ -292,22 +308,24 @@ class ClockDisplay {
       picture.digits = all_tubes(CALIBRATION_DIGIT);
     this->switching_ = this->get_switch_time_left_(now) > 0.0f;
     picture.digits = this->get_switch_frame_(picture.digits, now);
-    const uint16_t lit_us = this->get_lit_time_(now);
     // these pictures replace the digits of the effect
-    Fading fading = blinked_off || this->calibrating_ || this->switching_ ? Fading{} : this->animation_.get_fading(now);
+    if (blinked_off || this->calibrating_ || this->switching_)
+      fading = {};
     if (this->switching_) {
       for (uint8_t i = 0; i < TUBE_COUNT; i++)
         fading.levels[i] = this->get_appear_level_(tube_start(this->get_switch_animation_(), i), now);
     }
     picture.old_digits = fading.old_digits;
+    const Light light = this->get_light_(now);
+    // If the glowing digits can't get that bright, the others get darker instead.
+    const float brightest = light.lit_us > 0 ? std::min(GLOW_GAIN, static_cast<float>(SLOT_US) / light.lit_us) : 1.0f;
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-      const uint16_t tube_us = scaled_lit_time(lit_us, this->tube_scales_[i]);
-      if (fading.crossfade) {
-        picture.lit_us[i] = crossfade_lit_time(tube_us, fading.levels[i]);
-        picture.old_lit_us[i] = tube_us - picture.lit_us[i];
-      } else {
-        picture.lit_us[i] = fade_lit_time(tube_us, fading.levels[i]);
-      }
+      const float gain = fading.glowing[i] ? brightest : brightest / GLOW_GAIN;
+      const uint16_t tube_us =
+          scaled_lit_time(light.lit_us, this->tube_scales_[i] * (1.0f + fading.glow * (gain - 1.0f)));
+      const uint16_t faded_us = fade_lit_time(tube_us, light.level * fading.levels[i], this->fade_min_us_);
+      picture.lit_us[i] = crossfade_lit_time(faded_us, fading.shares[i], this->fade_min_us_);
+      picture.old_lit_us[i] = faded_us - picture.lit_us[i];
     }
     return picture;
   }
@@ -324,7 +342,9 @@ class ClockDisplay {
   }
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
-  bool is_animating() const { return this->animation_.is_running() || this->switching_; }
+  bool is_animating() const {
+    return this->animation_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_;
+  }
 
  protected:
   bool is_value_over_(uint32_t now) const {
@@ -346,11 +366,17 @@ class ClockDisplay {
   /// All changes of the digits go through here: what show_next_() has prepared is void then.
   void show_(const Digits &digits, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
     this->ahead_ = false;
+    // something else comes
+    if (every_tube)
+      this->effect_over_time_ = Effect::NONE;
     this->animation_.show(digits, effect, every_tube, now, repeat);
   }
   /// The digit effect if it starts after the change of the second. If it would still run when the next one has to start, all
   /// later ones would be late as well: none then, so that the next one is in time.
   Effect get_late_effect_(const Digits &digits) const {
+    // always starts with the change
+    if (this->digit_effect_ == Effect::GLOW)
+      return Effect::GLOW;
     const uint32_t duration = this->animation_.get_duration_to(digits, this->digit_effect_);
     return duration > 500 && duration <= 1000 ? Effect::NONE : this->digit_effect_;
   }
@@ -383,8 +409,9 @@ class ClockDisplay {
     const uint32_t second_of_day =
         (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
     const uint8_t hour = second_of_day / 3600, minute = second_of_day / 60 % 60, second = second_of_day % 60;
-    // the effect of the whole display goes first
-    if (this->display_effect_ != Effect::NONE && display_effect_due(this->display_interval_, minute, second))
+    // the effect of the whole display brings a value instead
+    if (this->value_ == Value::NONE && this->display_effect_ != Effect::NONE &&
+        display_effect_due(this->display_interval_, minute, second) && this->has_value_(now))
       return false;
     change = this->second_start_ + 1000;
     FacePicture face;
@@ -406,7 +433,8 @@ class ClockDisplay {
   void show_next_(uint32_t now) {
     Digits next;
     uint32_t change;
-    if (this->animation_.is_running() || !this->get_next_(now, next, change))
+    // a digit that glows has to appear with the change
+    if (this->digit_effect_ == Effect::GLOW || this->animation_.is_running() || !this->get_next_(now, next, change))
       return;
     const uint32_t duration = this->animation_.get_duration_to(next, this->digit_effect_);
     if (duration == 0 || duration > 1000)
@@ -529,6 +557,13 @@ class ClockDisplay {
       }
     }
   }
+  /// Whether the schedule has a value to show
+  bool has_value_(uint32_t now) const {
+    Digits digits;
+    return std::any_of(SCHEDULE.begin(), SCHEDULE.end(), [&](Value value) {
+      return this->get_value_digits_({value, this->extra_face_}, false, now, digits);
+    });
+  }
   /// Returns false if the value can't be shown.
   bool show_value_(const ValueChoice &choice, uint32_t now) {
     Digits digits;
@@ -549,7 +584,7 @@ class ClockDisplay {
       }
       return false;
     }
-    for (Value value : {Value::DATE, Value::TEMPERATURE, Value::PRESSURE, Value::HUMIDITY, Value::FACE}) {
+    for (const Value value : SCHEDULE) {
       if (value > last && this->show_value_({value, this->extra_face_}, now))
         return true;
     }
@@ -586,20 +621,31 @@ class ClockDisplay {
     return appear_level(this->get_switch_animation_(), start, this->get_switch_position_(now),
                         this->awake_ ? this->wake_digit_fade_ : this->sleep_digit_fade_);
   }
-  /// The brightness of the tubes, which fades while they fall asleep. (The light fades it while they wake up.)
-  uint16_t get_lit_time_(uint32_t now) const {
-    if (this->awake_)
-      return this->skip_fade_ ? this->target_lit_us_ : this->lit_us_;
+  /// The lit time of the tubes without a fade, and how far the fade of the whole display is, from 0 to 1
+  struct Light {
+    uint16_t lit_us;
+    float level;
+  };
+  Light get_light_(uint32_t now) const {
+    if (this->awake_) {
+      if (this->skip_fade_)
+        return {this->target_lit_us_, 1.0f};
+      return this->wake_up_fade_ ? Light{this->target_lit_us_, this->wake_up_level_} : Light{this->lit_us_, 1.0f};
+    }
     const float left = this->get_switch_time_left_(now);
     if (left <= 0.0f)
-      return 0;
-    if (!this->sleep_fade_)
-      return this->sleep_lit_us_;
-    const float fade = left / this->sleep_time_left_;
-    // squared, so that it looks even
-    return scaled_lit_time(this->sleep_lit_us_, fade * fade);
+      return {0, 0.0f};
+    return {this->sleep_lit_us_, this->sleep_fade_ ? left / this->sleep_time_left_ : 1.0f};
+  }
+  uint16_t get_lit_time_(uint32_t now) const {
+    const Light light = this->get_light_(now);
+    return fade_lit_time(light.lit_us, light.level, this->fade_min_us_);
   }
 
+  /// The values of the schedule, in their order
+  static constexpr std::array<Value, 5> SCHEDULE{Value::DATE, Value::TEMPERATURE, Value::PRESSURE, Value::HUMIDITY, Value::FACE};
+  /// How much more light a glowing digit gets than the others at first
+  static constexpr float GLOW_GAIN = 2.0f;
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
@@ -614,6 +660,9 @@ class ClockDisplay {
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
 
   Animation animation_;
+  /// The effect of the whole display while the time or a face stays, see effect_over_picture()
+  Effect effect_over_time_{Effect::NONE};
+  uint32_t effect_over_time_start_{0};
   Protection protection_;
   Effect digit_effect_{Effect::NONE};
   Effect display_effect_{Effect::NONE};
@@ -665,6 +714,10 @@ class ClockDisplay {
   bool sleep_digit_fade_{false};
   /// Until the light has reached the target
   bool skip_fade_{false};
+  /// The light fades them in, also until it has reached the target
+  bool wake_up_fade_{false};
+  float wake_up_level_{0.0f};
+  uint16_t fade_min_us_{MIN_FADE_US};
   SwitchAnimation wake_animation_{SwitchAnimation::ROLL};
   SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};
   std::array<float, TUBE_COUNT> tube_scales_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};

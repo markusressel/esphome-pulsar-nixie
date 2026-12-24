@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 // The part of the tube driver without hardware access, so that it can be tested on the PC.
@@ -14,6 +16,10 @@ constexpr uint8_t BLANK = 10;
 constexpr uint16_t SLOT_US = 1000;
 /// Shorter pulses may not light a digit evenly, and they flicker when an interrupt is late.
 constexpr uint16_t MIN_LIT_US = 100;
+/// While the brightness changes, nobody sees that. So fades go on to a shorter pulse: this one, unless it is set to another one.
+constexpr uint16_t MIN_FADE_US = 30;
+/// The timer can't switch faster.
+constexpr uint16_t MIN_PULSE_US = 20;
 /// A shorter dark time can't be switched reliably: the tube stays lit then.
 constexpr uint16_t MIN_DARK_US = 20;
 
@@ -32,24 +38,36 @@ constexpr uint16_t scaled_lit_time(uint16_t lit_us, float scale) {
   if (lit_us == 0)
     return 0;
   const auto scaled = static_cast<uint16_t>(lit_us * (scale > 0.0f ? scale : 0.0f) + 0.5f);
-  if (scaled < MIN_LIT_US)
-    return MIN_LIT_US;
+  // it is only shorter than that in the middle of a fade
+  const uint16_t shortest = std::min(lit_us, MIN_LIT_US);
+  if (scaled < shortest)
+    return shortest;
   return scaled > SLOT_US - MIN_DARK_US ? SLOT_US : scaled;
 }
 
-/// The lit time of a tube that fades out or in: `level` goes from 1 to 0. It looks even because it is squared.
-constexpr uint16_t fade_lit_time(uint16_t lit_us, float level) { return level < 0.1f ? 0 : scaled_lit_time(lit_us, level * level); }
+/// The lit time of a tube that fades out or in: `level` goes from 1 to 0, where it is dark. Before that it goes down to the
+/// shortest pulse of a fade, `min_us`. It looks even because the eye sees about the square root of the light.
+inline uint16_t fade_lit_time(uint16_t lit_us, float level, uint16_t min_us) {
+  if (!(level > 0.0f))
+    return 0;
+  if (level >= 1.0f || lit_us <= min_us)
+    return lit_us;
+  const float darkest = std::sqrt(static_cast<float>(min_us));
+  const float root = darkest + level * (std::sqrt(static_cast<float>(lit_us)) - darkest);
+  const auto faded = static_cast<uint16_t>(root * root + 0.5f);
+  return faded > SLOT_US - MIN_DARK_US ? SLOT_US : faded;
+}
 
 /// The part of the lit time that the new digit gets while one digit blends into the next: `level` goes from 0 to 1. The old
-/// digit gets the rest, so the tube keeps its brightness. No part is shorter than MIN_LIT_US.
-constexpr uint16_t crossfade_lit_time(uint16_t lit_us, float level) {
+/// digit gets the rest, so the tube keeps its brightness. No part is shorter than `min_us`.
+constexpr uint16_t crossfade_lit_time(uint16_t lit_us, float level, uint16_t min_us) {
   // too dark to light both
-  if (lit_us < 2 * MIN_LIT_US)
+  if (lit_us < 2 * min_us)
     return level < 0.5f ? 0 : lit_us;
   const auto part = static_cast<uint16_t>(lit_us * level);
-  if (part < MIN_LIT_US)
+  if (part < min_us)
     return 0;
-  return lit_us - part < MIN_LIT_US ? lit_us : part;
+  return lit_us - part < min_us ? lit_us : part;
 }
 
 /// What the 16 outputs of the shift registers are set to: bits 0-9 select the digit, bits 10-15 the tube (0 = left).
@@ -96,7 +114,7 @@ class Multiplexer {
     // The main loop may have changed only a part of the values yet: they must not make the slot longer, or a step too short.
     const uint16_t left_us = SLOT_US - lit_us;
     uint16_t old_us = old_lit_times[this->tube_] < left_us ? old_lit_times[this->tube_] : left_us;
-    if (old_us < MIN_LIT_US)
+    if (old_us < MIN_PULSE_US)
       old_us = 0;
     if (lit_us + old_us == 0)
       return {0, SLOT_US};

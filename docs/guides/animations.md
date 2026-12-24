@@ -65,19 +65,31 @@ Like "From the center", and each pair runs through 0-9 when it appears. As a sle
 
 ![Animation "From the center, flipping"](../images/animation-center-flipping.svg)
 
+### Flicker
+
+The tubes ignite in no particular order, and flicker until they are stable, like old neon tubes.
+
+![Animation "Flicker"](../images/animation-flicker.svg)
+
 ## While the clock runs
 
 - **Digit Effect** plays every time the time changes, on the digits that change. "Flip all" runs through 0-9 on all of them at once,
   "Flip in sequence" (the default) on one after the other. It starts early, so that the new digits are there when the second changes
-  and the dots light up.
+  and the dots light up. "Glow" is only available here: the new digit appears with the second, with twice as much light as the others,
+  and settles. If the tubes are already too bright for that, the others get darker for a moment instead.
 - **Nixie Effect** plays on the whole display, as often as **Show Every** says. It can also shift the digits out to the left or right.
+  If the time or the clock face stays on the tubes, the digits go on changing with the digit effect meanwhile. "Crossfade" is then
+  only visible when something else appears, like the date.
+
+Digits are a bit darker while they flip.
 
 Both can also fade, for 0.4 seconds:
 
 - **Fade**: the old digit fades out, then the new one fades in.
 - **Crossfade**: the old digit blends into the new one, and the tube keeps its brightness.
 
-With a very dark display the fades turn into a short step, because a tube can't get darker than its lowest brightness.
+A tube can't get darker than with the shortest pulse that lights it. In a fade that is **Fade Minimum Pulse** (on the device "NixiePixel
+Brightness"). With a very dark display the fades are therefore less visible.
 
 At 100 % speed, the flips and shifts have the timings of the original firmware.
 

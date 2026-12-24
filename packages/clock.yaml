@@ -429,6 +429,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_dots_duration(x);
+  # Only while the brightness changes. The steady brightness has its own limit, see tube_frame.h.
+  - platform: template
+    name: Fade Minimum Pulse
+    device_id: brightness_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    unit_of_measurement: µs
+    min_value: 20
+    max_value: 100
+    step: 5
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_fade_minimum(x);
   - platform: template
     name: Dots Brightness
     device_id: brightness_device
@@ -466,14 +481,15 @@ select:
     device_id: effects_device
     icon: mdi:numeric
     entity_category: config
-    options: ["None", Flip all, Flip in sequence, Fade, Crossfade]
+    options: ["None", Flip all, Flip in sequence, Fade, Crossfade, Glow]
     initial_option: Flip in sequence
     restore_value: true
     optimistic: true
     on_value:
       - lambda: |-
           using nixie_tubes::Effect;
-          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE};
+          static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE,
+                                           Effect::GLOW};
           id(tubes).set_digit_effect(EFFECTS[i]);
   - platform: template
     name: Nixie Effect
@@ -605,7 +621,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-up
     entity_category: config
-    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping"]
+    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
@@ -616,7 +632,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-down
     entity_category: config
-    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping"]
+    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true

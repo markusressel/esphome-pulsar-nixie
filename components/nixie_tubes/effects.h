@@ -31,12 +31,16 @@ enum class Effect : uint8_t {
   // At the end, so that the selected option survives an update.
   FADE,       // the old digit fades out, then the new one fades in
   CROSSFADE,  // the old digit blends into the new one
+  GLOW,       // the new digit is there at once, brighter than the others, and settles
 };
 
 constexpr uint32_t SHIFT_STEP_MS = 100;
 constexpr uint32_t FLIP_ALL_STEP_MS = 50;
 constexpr uint32_t FLIP_SEQUENCE_STEP_MS = 10;
 constexpr uint32_t FADE_MS = 400;
+constexpr uint32_t GLOW_MS = 400;
+/// How bright a digit looks while it flips, compared to the others
+constexpr float FLIP_LEVEL = 0.7f;
 
 /// How long an effect takes on all tubes
 constexpr uint32_t effect_duration(Effect effect) {
@@ -51,6 +55,8 @@ constexpr uint32_t effect_duration(Effect effect) {
     case Effect::FADE:
     case Effect::CROSSFADE:
       return FADE_MS;
+    case Effect::GLOW:
+      return GLOW_MS;
     default:
       return 0;
   }
@@ -121,6 +127,11 @@ inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, con
         break;
       out = effect == Effect::FADE && elapsed < FADE_MS / 2 ? from : to;
       return false;
+    case Effect::GLOW:
+      if (elapsed >= GLOW_MS)
+        break;
+      out = to;
+      return false;
     case Effect::NONE:
       break;
   }
@@ -128,30 +139,82 @@ inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, con
   return true;
 }
 
-/// The brightness of the digits during an effect. Without a fade all of them are at 1.
+/// The brightness of the digits during an effect. Without one, all of them have their normal one.
 struct Fading {
+  /// How bright each tube looks, from 0 to 1
   std::array<float, TUBE_COUNT> levels{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
-  /// The old digits get what is missing to 1. Otherwise the tubes are darker.
-  bool crossfade{false};
+  /// The part of the light that the new digit gets. The old digit gets the rest, so the tube is not darker.
+  std::array<float, TUBE_COUNT> shares{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   Digits old_digits{all_tubes(BLANK)};
+  /// These tubes are brighter than the others, as much as `glow` says: from 1 to 0
+  std::array<bool, TUBE_COUNT> glowing{};
+  float glow{0.0f};
 };
 
 inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
   Fading out;
-  if ((effect != Effect::FADE && effect != Effect::CROSSFADE) || elapsed >= FADE_MS)
+  if (elapsed >= effect_duration(effect))
     return out;
-  out.crossfade = effect == Effect::CROSSFADE;
-  out.old_digits = from;
-  const float progress = static_cast<float>(elapsed) / FADE_MS;
+  const float progress = static_cast<float>(elapsed) / effect_duration(effect);
+  uint32_t position = 0;  // of the tube among those that flip
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-    if (out.crossfade) {
-      if (from[i] != to[i])
-        out.levels[i] = progress;
-    } else if (every_tube || from[i] != to[i]) {
-      out.levels[i] = progress < 0.5f ? 1.0f - 2.0f * progress : 2.0f * progress - 1.0f;
+    const bool changes = from[i] != to[i];
+    if (!every_tube && !changes)
+      continue;
+    switch (effect) {
+      case Effect::FLIP_ALL:
+        out.levels[i] = FLIP_LEVEL;
+        break;
+      case Effect::FLIP_SEQUENCE:
+        if (elapsed / (10 * FLIP_SEQUENCE_STEP_MS) == position)
+          out.levels[i] = FLIP_LEVEL;
+        position++;
+        break;
+      case Effect::FADE:
+        out.levels[i] = progress < 0.5f ? 1.0f - 2.0f * progress : 2.0f * progress - 1.0f;
+        break;
+      case Effect::CROSSFADE:
+        if (changes) {
+          out.shares[i] = progress;
+          out.old_digits[i] = from[i];
+        }
+        break;
+      case Effect::GLOW:
+        // a digit that disappears must not darken the others
+        if (to[i] <= 9) {
+          out.glowing[i] = true;
+          out.glow = (1.0f - progress) * (1.0f - progress);
+        }
+        break;
+      default:
+        break;
     }
   }
   return out;
+}
+
+/// Plays an effect of the whole display over a picture that comes back at the end, and that can change meanwhile with its own
+/// effect. Returns true when it is over.
+inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits, Fading &fading) {
+  // not digits, but which tube of the picture is there
+  constexpr uint8_t FIRST = 16;
+  constexpr Digits TUBES{FIRST, FIRST + 1, FIRST + 2, FIRST + 3, FIRST + 4, FIRST + 5};
+  Digits frame;
+  if (effect_frame(effect, true, TUBES, TUBES, elapsed, frame))
+    return true;
+  const Fading effect_levels = effect_fading(effect, true, TUBES, TUBES, elapsed);
+  const Digits picture = digits;
+  const Fading picture_fading = fading;
+  for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+    const bool from_picture = frame[i] >= FIRST;
+    const uint8_t tube = from_picture ? frame[i] - FIRST : i;
+    digits[i] = from_picture ? picture[tube] : frame[i];
+    fading.levels[i] = effect_levels.levels[i] * (from_picture ? picture_fading.levels[tube] : 1.0f);
+    fading.shares[i] = from_picture ? picture_fading.shares[tube] : 1.0f;
+    fading.old_digits[i] = picture_fading.old_digits[tube];
+    fading.glowing[i] = from_picture && picture_fading.glowing[tube];
+  }
+  return false;
 }
 
 /// How fast effects and animations run, in percent of the normal speed. The functions for the pictures always get the normal time.
@@ -193,6 +256,8 @@ class Animation {
     return effect_fading(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_));
   }
   void set_speed(uint16_t percent) { this->speed_.set_percent(percent); }
+  /// How long an effect that started at `start` has been running, at normal speed
+  uint32_t get_position(uint32_t start, uint32_t now) const { return this->speed_.to_normal(now - start); }
   /// How long an effect takes on all tubes at this speed
   uint32_t get_duration(Effect effect) const { return this->speed_.to_real(effect_duration(effect)); }
   /// The same from the current picture to the target, only on the digits that change
@@ -227,12 +292,16 @@ enum class SwitchAnimation : uint8_t {
   FLIP_SEQUENCE,    // all tubes are lit, and one after the other flips from the left
   ONE_BY_ONE_FLIP,  // like ONE_BY_ONE, each tube flips when it appears
   CENTER_FLIP,      // like CENTER, each pair of tubes flips when it appears
+  FLICKER,          // the tubes and dots ignite one after the other in no order, and flicker until they are stable
 };
 
 /// One dot between tubes 2 and 3, and one between tubes 4 and 5
 constexpr uint8_t DOT_COUNT = 2;
 /// How long one tube flips through 0-9
 constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
+constexpr uint32_t FLICKER_STEP_MS = 35;
+/// When the last tube starts to flicker
+constexpr uint32_t FLICKER_DELAY_MS = 300;
 
 /// How long a digit or dot takes to appear. In COUNT and FLIP_SEQUENCE all of them appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
@@ -248,6 +317,8 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
     case SwitchAnimation::ONE_BY_ONE_FLIP:
     case SwitchAnimation::CENTER_FLIP:
       return FLIP_TUBE_MS;
+    case SwitchAnimation::FLICKER:
+      return 700;
     default:
       return 0;
   }
@@ -268,6 +339,8 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
       return TUBE_COUNT * appear_duration(animation);
     case SwitchAnimation::FLIP_SEQUENCE:
       return appear_duration(animation) + TUBE_COUNT * FLIP_TUBE_MS;
+    case SwitchAnimation::FLICKER:
+      return FLICKER_DELAY_MS + appear_duration(animation);
     default:
       return 1000;
   }
@@ -290,6 +363,9 @@ constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube) {
       // the dots come after the first pair
       return (distance == 0 ? 0 : distance + 1) * appear_duration(animation);
     }
+    case SwitchAnimation::FLICKER:
+      // the tubes 5, 3, 1, 6, 4, 2 follow each other
+      return (tube * 3 + 2) % 7 * FLICKER_DELAY_MS / 5;
     default:
       return 0;
   }
@@ -307,10 +383,25 @@ constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot) {
     case SwitchAnimation::SLIDE:
       // with the tube on its left
       return tube_start(animation, 2 * dot + 1);
+    case SwitchAnimation::FLICKER:
+      return 80 + dot * 140;
     default:
       // with the tube on its right
       return tube_start(animation, 2 * dot + 2);
   }
+}
+
+/// The brightness of a flickering digit or dot: dark or lit, and lit more often the longer it runs. With a fade it also gets
+/// brighter. `seed` makes the tubes different.
+constexpr float flicker_level(uint32_t seed, uint32_t elapsed, bool fade) {
+  const float progress = static_cast<float>(elapsed) / appear_duration(SwitchAnimation::FLICKER);
+  // looks random, but is the same again when the animation goes backwards
+  uint32_t random = (seed + 1) * 2654435761U + elapsed / FLICKER_STEP_MS * 40503U;
+  random = (random ^ random >> 15) * 0x85EBCA6BU;
+  random ^= random >> 13;
+  if (random % 100 >= 30 + 70 * progress)
+    return 0.0f;
+  return fade ? 0.4f + 0.6f * progress : 1.0f;
 }
 
 /// The brightness of a digit or dot that starts to appear at `start`, from 0 to 1. Without a fade it is there at once.
@@ -318,6 +409,8 @@ constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t
   if (elapsed < start)
     return 0.0f;
   const uint32_t duration = appear_duration(animation);
+  if (animation == SwitchAnimation::FLICKER && elapsed - start < duration)
+    return flicker_level(start, elapsed - start, fade);
   return fade && elapsed - start < duration ? static_cast<float>(elapsed - start) / duration : 1.0f;
 }
 

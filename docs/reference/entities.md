@@ -50,6 +50,8 @@ See [Timer](../guides/timer.md).
 ## NixiePixel Brightness
 
 - **Tube 1-6 Brightness**, **Dots Brightness**: make single tubes or the dots darker, to even out differences.
+- **Fade Minimum Pulse**: how dark a tube gets in a fade before it goes out, 30 µs by default. Shorter pulses look smoother. Make it
+  longer if a digit lights up unevenly or flickers in a fade. It doesn't change the steady brightness.
 - **Calibration**: shows an 8 on all tubes and steady dots, to compare them. "Tubes" has to be on. Make the brighter ones darker until
   all look the same. Below about 25 % of "Tubes", the shortest possible pulse limits the effect.
 
