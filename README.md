@@ -102,6 +102,7 @@ The tubes have to come out for the USB port. Follow [Install](docs/getting-start
 - [Timer](docs/guides/timer.md)
 - [Brightness](docs/guides/brightness.md)
 - [Cathode protection](docs/guides/cathode-protection.md)
+- [How long the tubes last](docs/guides/tube-lifetime.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 - [Entities](docs/reference/entities.md)
 - [Supported hardware](docs/hardware/index.md), [Add your board](docs/hardware/add-a-board.md)

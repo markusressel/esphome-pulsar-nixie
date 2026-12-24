@@ -51,4 +51,5 @@ The flipping [effects and animations](animations.md) light each digit only for a
 ## The numbers behind it
 
 There is little data about these tubes, and the factor of an hour per minute is a guess. Lower the threshold if a digit has dark spots
-without a warning. Sources and the model: [Tube wear](../development/tube-wear.md).
+without a warning. Sources and the model: [Tube wear](../development/tube-wear.md). What this means for the lifetime:
+[How long the tubes last](tube-lifetime.md).

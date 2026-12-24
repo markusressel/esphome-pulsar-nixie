@@ -29,6 +29,7 @@ nav = [
     { "Timer" = "guides/timer.md" },
     { "Brightness" = "guides/brightness.md" },
     { "Cathode protection" = "guides/cathode-protection.md" },
+    { "How long the tubes last" = "guides/tube-lifetime.md" },
     { "Use as a package" = "guides/use-as-package.md" },
     { "Troubleshooting" = "guides/troubleshooting.md" },
   ] },
