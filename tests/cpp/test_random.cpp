@@ -9,7 +9,12 @@ using namespace esphome::nixie_tubes;
 /// Does random things to a clock in a random order, like a user and automations do, and checks what must always be true
 class RandomClock {
  public:
-  explicit RandomClock(uint32_t seed) : random_(seed), now_(this->random_()), change_(this->now_) {
+  /// The display of the state: never used, switched off, or on and off like everything else
+  enum class StatusDisplay { NONE, OFF, RANDOM };
+  explicit RandomClock(uint32_t seed, StatusDisplay status = StatusDisplay::RANDOM)
+      : random_(seed), status_random_(seed), status_(status), now_(this->random_()), change_(this->now_) {
+    this->display_.set_status_display(status == StatusDisplay::RANDOM);
+    this->inputs_.power_on = seed % 2 == 0;
     this->display_.set_date(24, 12, 2026);
     this->display_.set_temperature(21.6f);
     this->display_.set_pressure(1013.0f);
@@ -28,7 +33,10 @@ class RandomClock {
         this->tick_();
       }
       this->display_.update_timer(this->now_);
-      this->check_(this->display_.get_picture(this->now_));
+      if (this->status_ != StatusDisplay::NONE)
+        this->update_status_(with_commands);
+      this->picture_ = this->display_.get_picture(this->now_);
+      this->check_(this->picture_);
       if (::testing::Test::HasFailure())
         return;
     }
@@ -48,6 +56,7 @@ class RandomClock {
     this->display_.set_switch_speed(100);
     this->display_.set_brightness(1.0f);
     this->display_.set_awake(true, this->now_);
+    this->inputs_ = {.wifi = true, .address = 42, .set_up = true};
     // every 30 minutes at :30
     this->display_.set_display_interval(6);
     this->second_of_day_ = 12 * 3600 + 5 * 60;
@@ -63,12 +72,38 @@ class RandomClock {
     const uint32_t s = this->second_of_day_;
     EXPECT_EQ(this->display_.get_picture(this->now_).digits, digit_pairs(s / 3600, s / 60 % 60, s % 60));
   }
+  void expect_the_same(const RandomClock &other) const {
+    ASSERT_EQ(this->now_, other.now_);
+    EXPECT_EQ(this->picture_.digits, other.picture_.digits);
+    EXPECT_EQ(this->picture_.lit_us, other.picture_.lit_us);
+    EXPECT_EQ(this->picture_.old_digits, other.picture_.old_digits);
+    EXPECT_EQ(this->picture_.old_lit_us, other.picture_.old_lit_us);
+    EXPECT_EQ(this->picture_.only_tube, other.picture_.only_tube);
+    EXPECT_EQ(this->picture_.cleaning, other.picture_.cleaning);
+    for (uint8_t dot = 0; dot < DOT_COUNT; dot++)
+      EXPECT_EQ(this->display_.get_dot_level(dot, this->now_), other.display_.get_dot_level(dot, this->now_));
+    EXPECT_EQ(this->display_.is_animating(), other.display_.is_animating());
+    EXPECT_EQ(this->display_.is_busy(), other.display_.is_busy());
+  }
 
  protected:
   uint32_t below_(uint32_t limit) { return this->random_() % limit; }
   void tick_() {
     const uint32_t s = this->second_of_day_;
     this->display_.set_time(s / 3600, s / 60 % 60, s % 60, this->now_, 1798000000 + s);
+  }
+  /// The Wi-Fi and Home Assistant come and go. With random numbers of its own, so that all else is the same without it.
+  void update_status_(bool with_changes) {
+    const uint32_t change = with_changes ? this->status_random_() % 1000 : UINT32_MAX;
+    if (change < 3) {
+      this->inputs_.wifi = !this->inputs_.wifi;
+      this->inputs_.address = change == 0 ? NO_ADDRESS : static_cast<int16_t>(this->status_random_() % 256);
+    } else if (change == 3) {
+      this->inputs_.set_up = this->status_random_() % 2;
+    } else if (change == 4 && this->status_ == StatusDisplay::RANDOM) {
+      this->display_.set_status_display(this->status_random_() % 4 > 0);
+    }
+    this->display_.update_status(this->inputs_, this->now_);
   }
   void do_something_() {
     const uint32_t now = this->now_;
@@ -126,7 +161,11 @@ class RandomClock {
   }
 
   std::mt19937 random_;
+  std::mt19937 status_random_;
+  StatusDisplay status_;
+  StatusInputs inputs_;
   ClockDisplay display_;
+  Picture picture_{};
   uint32_t now_;
   /// Of the second
   uint32_t change_;
@@ -145,5 +184,19 @@ TEST(Random, TheTimeAlwaysComesBack) {
       clock.expect_the_time();
     if (HasFailure())
       return;
+  }
+}
+
+TEST(Random, TheDisplayOfTheStateChangesNothingWhileItIsOff) {
+  for (uint32_t seed = 0; seed < 50; seed++) {
+    SCOPED_TRACE(seed);
+    RandomClock off(seed, RandomClock::StatusDisplay::OFF), without(seed, RandomClock::StatusDisplay::NONE);
+    for (int i = 0; i < 5000; i++) {
+      off.run(1, true);
+      without.run(1, true);
+      off.expect_the_same(without);
+      if (HasFailure())
+        return;
+    }
   }
 }
