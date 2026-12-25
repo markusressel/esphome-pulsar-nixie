@@ -323,6 +323,40 @@ switch:
       - lambda: id(tubes).set_sleep_digit_fade(true);
     turn_off_action:
       - lambda: id(tubes).set_sleep_digit_fade(false);
+  # Now and then something happens to the brightness of the tubes, see docs/guides/ambient-effects.md
+  - platform: template
+    name: Ambient Wave
+    device_id: effects_device
+    icon: mdi:wave
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::WAVE, true, millis());
+    turn_off_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::WAVE, false, millis());
+  - platform: template
+    name: Ambient Glints
+    device_id: effects_device
+    icon: mdi:creation
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLINTS, true, millis());
+    turn_off_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLINTS, false, millis());
+  - platform: template
+    name: Ambient Glitch
+    device_id: effects_device
+    icon: mdi:flash-alert
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLITCH, true, millis());
+    turn_off_action:
+      - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLITCH, false, millis());
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Clean Digits Now
@@ -565,7 +599,7 @@ select:
     device_id: effects_device
     icon: mdi:numeric
     entity_category: config
-    options: ["None", Flip all, Flip in sequence, Fade, Crossfade, Glow]
+    options: ["None", Flip all, Flip in sequence, Fade, Crossfade, Glow, Cathode order, Odometer]
     initial_option: Flip in sequence
     restore_value: true
     optimistic: true
@@ -573,20 +607,23 @@ select:
       - lambda: |-
           using nixie_tubes::Effect;
           static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE,
-                                           Effect::GLOW};
+                                           Effect::GLOW, Effect::CATHODE_ORDER, Effect::ODOMETER};
           id(tubes).set_digit_effect(EFFECTS[i]);
   - platform: template
     name: Nixie Effect
     device_id: effects_device
     icon: mdi:animation-play
     entity_category: config
-    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade]
+    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade, Decode, Rubber band]
     initial_option: "None"
     restore_value: true
     optimistic: true
     on_value:
-      # in the order of the enum
-      - lambda: id(tubes).set_display_effect(static_cast<nixie_tubes::Effect>(i));
+      - lambda: |-
+          using nixie_tubes::Effect;
+          static const Effect EFFECTS[] = {Effect::NONE, Effect::SHIFT_LEFT, Effect::SHIFT_RIGHT, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE,
+                                           Effect::FADE, Effect::CROSSFADE, Effect::DECODE, Effect::RUBBER_BAND};
+          id(tubes).set_display_effect(EFFECTS[i]);
   - platform: template
     # for the nixie effect, the date, the temperature, the pressure and the humidity
     name: Show Every
@@ -656,7 +693,7 @@ select:
     device_id: effects_device
     icon: mdi:dots-horizontal
     entity_category: config
-    options: [Every 2 seconds, Every second, Always on, "Off"]
+    options: [Every 2 seconds, Every second, Always on, "Off", Pendulum]
     initial_option: Every 2 seconds
     restore_value: true
     optimistic: true
@@ -705,7 +742,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-up
     entity_category: config
-    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker, Slot machine]
+    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker, Slot machine, Decode, Cathode order]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
@@ -716,7 +753,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-down
     entity_category: config
-    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker, Slot machine]
+    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker, Slot machine, Decode, Cathode order]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true

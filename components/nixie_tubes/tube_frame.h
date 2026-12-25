@@ -58,6 +58,17 @@ inline uint16_t fade_lit_time(uint16_t lit_us, float level, uint16_t min_us) {
   return faded > SLOT_US - MIN_DARK_US ? SLOT_US : faded;
 }
 
+/// The lit time of a tube that gets `level` of its light for a moment, from 0 to 1. Not below the shortest pulse of a fade, but
+/// dark at 0.
+constexpr uint16_t dimmed_lit_time(uint16_t lit_us, float level, uint16_t min_us) {
+  if (level >= 1.0f)
+    return lit_us;
+  if (level <= 0.0f)
+    return 0;
+  const auto dimmed = std::max(static_cast<uint16_t>(lit_us * level + 0.5f), std::min(lit_us, min_us));
+  return dimmed > SLOT_US - MIN_DARK_US ? SLOT_US : dimmed;
+}
+
 /// The part of the lit time that the new digit gets while one digit blends into the next: `level` goes from 0 to 1. The old
 /// digit gets the rest, so the tube keeps its brightness. No part is shorter than `min_us`.
 constexpr uint16_t crossfade_lit_time(uint16_t lit_us, float level, uint16_t min_us) {

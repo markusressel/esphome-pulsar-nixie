@@ -49,10 +49,13 @@ TEST(Face, CountdownBlinksForAMinuteAtTheEnd) {
     EXPECT_EQ(on.digits, all_tubes(0));
     EXPECT_EQ(on.dots, BOTH_DOTS);
     EXPECT_FALSE(on.with_effect);
+    EXPECT_TRUE(on.blinking);
     const FacePicture off = picture(Face::COUNTDOWN, {0, 0, 0, 500, NOW + second}, NOW);
     EXPECT_EQ(off.digits, all_tubes(BLANK));
     EXPECT_EQ(off.dots, NO_DOTS);
+    EXPECT_TRUE(off.blinking);
   }
+  EXPECT_FALSE(picture(Face::COUNTDOWN, {0, 0, 0, 0, NOW - 1}, NOW).blinking);
   FacePicture out;
   EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW + 60}, NOW, 0, out));
   // no target

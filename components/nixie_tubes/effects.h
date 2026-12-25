@@ -32,6 +32,10 @@ enum class Effect : uint8_t {
   FADE,       // the old digit fades out, then the new one fades in
   CROSSFADE,  // the old digit blends into the new one
   GLOW,       // the new digit is there at once, brighter than the others, and settles
+  CATHODE_ORDER,  // the digit moves through the depth of the tube, see CATHODE_STACK
+  ODOMETER,       // a digit that carries spins once through all digits, the others blend like in CROSSFADE
+  DECODE,         // every tube shows random digits, and they lock in one after the other in a random order
+  RUBBER_BAND,    // the digits leave to the right and come back from the left, one after the other
 };
 
 constexpr uint32_t SHIFT_STEP_MS = 100;
@@ -39,10 +43,60 @@ constexpr uint32_t FLIP_ALL_STEP_MS = 50;
 constexpr uint32_t FLIP_SEQUENCE_STEP_MS = 10;
 constexpr uint32_t FADE_MS = 400;
 constexpr uint32_t GLOW_MS = 400;
+constexpr uint32_t CATHODE_STEP_MS = 50;
+constexpr uint32_t ODOMETER_STEP_MS = 40;
+constexpr uint32_t ODOMETER_SPIN_MS = 10 * ODOMETER_STEP_MS;
+constexpr uint32_t DECODE_STEP_MS = 50;
+/// When the first tube locks in, and from one to the next
+constexpr uint32_t DECODE_FIRST_LOCK_MS = 300;
+constexpr uint32_t DECODE_LOCK_STEP_MS = 120;
+constexpr uint32_t RUBBER_STEP_MS = 40;
+/// In RUBBER_BAND: the first digit comes in with this step, after one in which all tubes are dark, and the last one ten steps later
+constexpr uint32_t RUBBER_IN_STEP = 2 * TUBE_COUNT;
 /// How bright a digit looks while it flips, compared to the others
 constexpr float FLIP_LEVEL = 0.7f;
 
-/// How long an effect takes on all tubes
+/// A number that looks random, but is always the same for the same value
+constexpr uint32_t scramble(uint32_t value) {
+  value = (value + 1) * 2654435761U;
+  value = (value ^ value >> 15) * 0x85EBCA6BU;
+  return value ^ value >> 13;
+}
+/// Makes the tubes and dots different from each other in FLICKER. `seed` is the one of the whole animation, `light` is a
+/// tube, or TUBE_COUNT + a dot.
+constexpr uint32_t light_seed(uint32_t seed, uint32_t light) { return scramble(seed ^ (light + 1) * 0x9E3779B9U); }
+
+/// The digits of an IN-16 from the front to the back. Likely, not proven. The sources: docs/development/effects.md
+constexpr std::array<uint8_t, 10> CATHODE_STACK{6, 5, 2, 4, 8, 0, 3, 7, 9, 1};
+/// From 0 (front) to 9 (back). A dark tube is behind them.
+constexpr uint32_t cathode_depth(uint8_t digit) {
+  return std::find(CATHODE_STACK.begin(), CATHODE_STACK.end(), digit) - CATHODE_STACK.begin();
+}
+constexpr uint32_t cathode_distance(uint8_t from, uint8_t to) {
+  const uint32_t a = cathode_depth(from), b = cathode_depth(to);
+  return a > b ? a - b : b - a;
+}
+
+/// Whether a digit spins in ODOMETER. In both directions: a countdown would spin every second otherwise.
+constexpr bool odometer_spins(uint8_t from, uint8_t to) {
+  return from <= 9 && to <= 9 && (from > to ? from - to : to - from) > 1;
+}
+
+/// When a tube of DECODE shows its digit. The seeds of the tubes are never the same, so there are never two at once.
+constexpr uint32_t decode_lock(uint32_t seed, uint32_t tube) {
+  uint32_t rank = 0;
+  for (uint32_t other = 0; other < TUBE_COUNT; other++)
+    rank += light_seed(seed, other) < light_seed(seed, tube);
+  return DECODE_FIRST_LOCK_MS + rank * DECODE_LOCK_STEP_MS;
+}
+/// And what it shows before
+constexpr uint8_t decode_digit(uint32_t seed, uint32_t tube, uint32_t elapsed) {
+  const uint32_t step = elapsed / DECODE_STEP_MS;
+  // even and odd digits take turns, so it is never the same one twice in a row
+  return light_seed(seed + step, tube) % 5 * 2 + (step + tube) % 2;
+}
+
+/// How long an effect takes on all tubes. CATHODE_ORDER and ODOMETER: at most, see changed_digits_duration().
 constexpr uint32_t effect_duration(Effect effect) {
   switch (effect) {
     case Effect::SHIFT_LEFT:
@@ -57,6 +111,14 @@ constexpr uint32_t effect_duration(Effect effect) {
       return FADE_MS;
     case Effect::GLOW:
       return GLOW_MS;
+    case Effect::CATHODE_ORDER:
+      return (CATHODE_STACK.size() - 1) * CATHODE_STEP_MS;
+    case Effect::ODOMETER:
+      return ODOMETER_SPIN_MS + (TUBE_COUNT - 1) * ODOMETER_STEP_MS;
+    case Effect::DECODE:
+      return DECODE_FIRST_LOCK_MS + (TUBE_COUNT - 1) * DECODE_LOCK_STEP_MS;
+    case Effect::RUBBER_BAND:
+      return (RUBBER_IN_STEP + 2 * (TUBE_COUNT - 1) - 1) * RUBBER_STEP_MS;
     default:
       return 0;
   }
@@ -69,13 +131,30 @@ constexpr uint32_t changed_digits_duration(Effect effect, const Digits &from, co
     changed += from[i] != to[i];
   if (effect == Effect::FLIP_SEQUENCE)
     return changed * 10 * FLIP_SEQUENCE_STEP_MS;
-  return changed == 0 ? 0 : effect_duration(effect);
+  if (changed == 0)
+    return 0;
+  if (effect == Effect::CATHODE_ORDER) {
+    uint32_t distance = 0;
+    for (uint8_t i = 0; i < TUBE_COUNT; i++)
+      distance = std::max(distance, cathode_distance(from[i], to[i]));
+    // only the cathodes between the two digits: neighbours just switch
+    return (distance - 1) * CATHODE_STEP_MS;
+  }
+  if (effect == Effect::ODOMETER) {
+    uint32_t spins = 0;
+    for (uint8_t i = 0; i < TUBE_COUNT; i++)
+      spins += odometer_spins(from[i], to[i]);
+    // without one it is a crossfade
+    return spins == 0 ? FADE_MS : ODOMETER_SPIN_MS + (spins - 1) * ODOMETER_STEP_MS;
+  }
+  return effect_duration(effect);
 }
 
 /// The picture `elapsed` ms after the effect started. Returns true when it is over (the picture is `to` then).
-/// The flips run through 0-9: on every tube, or without `every_tube` only where the digit changes.
+/// The flips run through 0-9: on every tube, or without `every_tube` only where the digit changes. `seed` makes DECODE different
+/// every time.
 inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed,
-                         Digits &out) {
+                         Digits &out, uint32_t seed = 0) {
   switch (effect) {
     case Effect::SHIFT_LEFT:
     case Effect::SHIFT_RIGHT: {
@@ -132,6 +211,64 @@ inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, con
         break;
       out = to;
       return false;
+    case Effect::CATHODE_ORDER: {
+      const uint32_t duration = changed_digits_duration(effect, from, to);
+      if (elapsed >= duration)
+        break;
+      // counted back from the end, so that all tubes get there together
+      const uint32_t left = (duration - elapsed + CATHODE_STEP_MS - 1) / CATHODE_STEP_MS;
+      for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+        const uint32_t depth = cathode_depth(to[i]);
+        out[i] = left >= cathode_distance(from[i], to[i]) ? from[i] : CATHODE_STACK[cathode_depth(from[i]) > depth ? depth + left : depth - left];
+      }
+      return false;
+    }
+    case Effect::ODOMETER: {
+      // the digits that don't spin blend, see effect_fading()
+      if (elapsed >= changed_digits_duration(effect, from, to))
+        break;
+      out = to;
+      uint32_t start = 0;
+      for (uint32_t i = TUBE_COUNT; i-- > 0;) {
+        if (!odometer_spins(from[i], to[i]))
+          continue;
+        const uint32_t step = elapsed < start ? 0 : (elapsed - start) / ODOMETER_STEP_MS;
+        if (elapsed < start) {
+          out[i] = from[i];
+        } else if (step < 10) {
+          // like the reel: up over the 9 to a lower digit, down over the 0 to a higher one
+          out[i] = (to[i] + (from[i] > to[i] ? step : 10 - step)) % 10;
+        }
+        start += ODOMETER_STEP_MS;
+      }
+      return false;
+    }
+    case Effect::DECODE:
+      if (elapsed >= effect_duration(effect))
+        break;
+      for (uint8_t i = 0; i < TUBE_COUNT; i++) {
+        const bool dark = from[i] == BLANK && to[i] == BLANK;
+        out[i] = dark || elapsed >= decode_lock(seed, i) ? to[i] : decode_digit(seed, i, elapsed);
+      }
+      return false;
+    case Effect::RUBBER_BAND: {
+      if (elapsed >= effect_duration(effect))
+        break;
+      // the first step comes at once
+      const uint32_t step = elapsed / RUBBER_STEP_MS + 1;
+      out = all_tubes(BLANK);
+      for (uint32_t i = 0; i < TUBE_COUNT; i++) {
+        // the right one goes first, both out and in
+        const uint32_t before = TUBE_COUNT - 1 - i;
+        const uint32_t position = step > before ? i + step - before : i;
+        if (position < TUBE_COUNT)
+          out[position] = from[i];
+        const uint32_t start = RUBBER_IN_STEP + 2 * before;
+        if (step >= start)
+          out[std::min(i, step - start)] = to[i];
+      }
+      return false;
+    }
     case Effect::NONE:
       break;
   }
@@ -153,9 +290,10 @@ struct Fading {
 
 inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
   Fading out;
-  if (elapsed >= effect_duration(effect))
+  const uint32_t duration = effect == Effect::ODOMETER ? changed_digits_duration(effect, from, to) : effect_duration(effect);
+  if (elapsed >= duration)
     return out;
-  const float progress = static_cast<float>(elapsed) / effect_duration(effect);
+  const float progress = static_cast<float>(elapsed) / duration;
   uint32_t position = 0;  // of the tube among those that flip
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
     const bool changes = from[i] != to[i];
@@ -179,6 +317,14 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
           out.old_digits[i] = from[i];
         }
         break;
+      case Effect::ODOMETER:
+        // ends together with the last one that spins
+        if (changes && !odometer_spins(from[i], to[i])) {
+          const uint32_t start = duration - FADE_MS;
+          out.shares[i] = elapsed < start ? 0.0f : static_cast<float>(elapsed - start) / FADE_MS;
+          out.old_digits[i] = from[i];
+        }
+        break;
       case Effect::GLOW:
         // a digit that disappears has nothing to glow
         if (to[i] <= 9) {
@@ -195,19 +341,20 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
 
 /// Plays an effect of the whole display over a picture that comes back at the end, and that can change meanwhile with its own
 /// effect. Returns true when it is over.
-inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits, Fading &fading) {
+inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits, Fading &fading, uint32_t seed = 0) {
   // not digits, but which tube of the picture is there
   constexpr uint8_t FIRST = 16;
   constexpr Digits TUBES{FIRST, FIRST + 1, FIRST + 2, FIRST + 3, FIRST + 4, FIRST + 5};
   Digits frame;
-  if (effect_frame(effect, true, TUBES, TUBES, elapsed, frame))
+  if (effect_frame(effect, true, TUBES, TUBES, elapsed, frame, seed))
     return true;
   const Fading effect_levels = effect_fading(effect, true, TUBES, TUBES, elapsed);
   const Digits picture = digits;
   const Fading picture_fading = fading;
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-    const bool from_picture = frame[i] >= FIRST;
-    const uint8_t tube = from_picture ? frame[i] - FIRST : i;
+    // DECODE leaves dark tubes alone
+    const bool from_picture = frame[i] >= FIRST || (effect == Effect::DECODE && picture[i] == BLANK);
+    const uint8_t tube = frame[i] >= FIRST ? frame[i] - FIRST : i;
     digits[i] = from_picture ? picture[tube] : frame[i];
     fading.levels[i] = effect_levels.levels[i] * (from_picture ? picture_fading.levels[tube] : 1.0f);
     fading.shares[i] = from_picture ? picture_fading.shares[tube] : 1.0f;
@@ -247,7 +394,8 @@ class Animation {
   }
   Digits update(uint32_t now) {
     Digits out;
-    if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_), out))
+    if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_), out,
+                     scramble(this->start_)))
       this->effect_ = Effect::NONE;
     return out;
   }
@@ -296,10 +444,14 @@ enum class SwitchAnimation : uint8_t {
   CENTER_FLIP,      // like CENTER, each pair of tubes flips when it appears
   FLICKER,          // the tubes and dots ignite one after the other in no order, and flicker until they are stable
   SLOT_MACHINE,     // all tubes roll fast, slow down and stop at their digit, one after the other from the left
+  DECODE,           // like Effect::DECODE
+  CATHODE_ORDER,    // every tube goes through the digits from the back of the tube to its own, see CATHODE_STACK
 };
 
 /// One dot between tubes 2 and 3, and one between tubes 4 and 5
 constexpr uint8_t DOT_COUNT = 2;
+/// How long CATHODE_ORDER shows each digit while the tubes wake up
+constexpr uint32_t CATHODE_WAKE_STEP_MS = 100;
 /// How long one tube flips through 0-9
 constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
 constexpr uint32_t FLICKER_STEP_MS = 35;
@@ -329,17 +481,8 @@ constexpr uint32_t reel_steps_left(uint32_t left) {
   return steps + (left + REEL_STEP_MS - 1) / REEL_STEP_MS;
 }
 
-/// A number that looks random, but is always the same for the same value
-constexpr uint32_t scramble(uint32_t value) {
-  value = (value + 1) * 2654435761U;
-  value = (value ^ value >> 15) * 0x85EBCA6BU;
-  return value ^ value >> 13;
-}
-/// Makes the tubes and dots different from each other in FLICKER. `seed` is the one of the whole animation, `light` is a
-/// tube, or TUBE_COUNT + a dot.
-constexpr uint32_t light_seed(uint32_t seed, uint32_t light) { return scramble(seed ^ (light + 1) * 0x9E3779B9U); }
-
-/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE and SLOT_MACHINE all of them appear together at the start.
+/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE and those after FLICKER all of them
+/// appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
   switch (animation) {
     case SwitchAnimation::ROLL:
@@ -350,6 +493,8 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
     case SwitchAnimation::COUNT:
     case SwitchAnimation::FLIP_SEQUENCE:
     case SwitchAnimation::SLOT_MACHINE:
+    case SwitchAnimation::DECODE:
+    case SwitchAnimation::CATHODE_ORDER:
       return 300;
     case SwitchAnimation::ONE_BY_ONE_FLIP:
     case SwitchAnimation::CENTER_FLIP:
@@ -380,12 +525,14 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
       return FLICKER_DELAY_MS + appear_duration(animation);
     case SwitchAnimation::SLOT_MACHINE:
       return REEL_FIRST_STOP_MS + (TUBE_COUNT - 1) * REEL_STOP_STEP_MS;
+    case SwitchAnimation::DECODE:
+      return effect_duration(Effect::DECODE);
     default:
       return 1000;
   }
 }
 
-/// When a tube starts to appear, in ms after the start. Only FLICKER is different with another seed.
+/// When a tube starts to appear, in ms after the start. Only FLICKER is different with another seed here.
 constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube, uint32_t seed = 0) {
   switch (animation) {
     case SwitchAnimation::ROLL:
@@ -429,11 +576,14 @@ constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot, uint32_t s
   }
 }
 
+/// How long a digit or dot flickers until it is stable
+constexpr uint32_t flicker_duration(uint32_t seed) {
+  return FLICKER_MIN_MS + scramble(seed) % (appear_duration(SwitchAnimation::FLICKER) - FLICKER_MIN_MS + 1);
+}
 /// The brightness of a flickering digit or dot: dark or lit, and lit more often the longer it runs. With a fade it also gets
 /// brighter. `seed` is from light_seed(): it also decides how long the digit or dot takes until it is stable.
 constexpr float flicker_level(uint32_t seed, uint32_t elapsed, bool fade) {
-  const uint32_t range = appear_duration(SwitchAnimation::FLICKER) - FLICKER_MIN_MS + 1;
-  const uint32_t duration = FLICKER_MIN_MS + scramble(seed) % range;
+  const uint32_t duration = flicker_duration(seed);
   if (elapsed >= duration)
     return 1.0f;
   const float progress = static_cast<float>(elapsed) / duration;
@@ -478,6 +628,16 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
         if (elapsed / 100 < digits[i])
           out[i] = elapsed / 100;
         break;
+      case SwitchAnimation::DECODE:
+        if (elapsed < decode_lock(seed, i))
+          out[i] = decode_digit(seed, i, elapsed);
+        break;
+      case SwitchAnimation::CATHODE_ORDER: {
+        const uint32_t depth = CATHODE_STACK.size() - 1 - elapsed / CATHODE_WAKE_STEP_MS;
+        if (depth > cathode_depth(digits[i]))
+          out[i] = CATHODE_STACK[depth];
+        break;
+      }
       case SwitchAnimation::SLIDE:
         out[i] = digits[(elapsed - start) / appear_duration(animation)];
         break;
