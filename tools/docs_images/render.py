@@ -9,7 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
-NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker"]
+NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
+         "slot-machine"]
 # the states of the clock, and the time in ms that a viewer without animations shows
 STATES = {"boot": 850, "connecting": 700, "pending": 750}
 DARK = 15

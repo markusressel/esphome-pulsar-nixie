@@ -270,8 +270,47 @@ TEST(SwitchAnimation, CenterFlip) {
   EXPECT_EQ(frame(399), (Digits{9, 2, 3, 4, 5, 9}));
 }
 
+TEST(SwitchAnimation, SlotMachine) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::SLOT_MACHINE, {1, 2, _, 4, 5, 0}, elapsed); };
+  // all of them roll at once, a dark tube stays dark
+  EXPECT_EQ(frame(0), (Digits{3, 8, _, 6, 1, 9}));
+  // the first one stops, the next one moves to its last digit but one
+  EXPECT_EQ(frame(999), (Digits{0, 0, _, 8, 4, 2}));
+  EXPECT_EQ(frame(1000), (Digits{1, 1, _, 9, 4, 2}));
+  EXPECT_EQ(frame(1200), (Digits{1, 2, _, 1, 0, 9}));
+  EXPECT_EQ(frame(1600), (Digits{1, 2, _, 4, 4, 7}));
+  EXPECT_EQ(frame(1999), (Digits{1, 2, _, 4, 5, 9}));
+  EXPECT_EQ(frame(2000), (Digits{1, 2, _, 4, 5, 0}));
+}
+
+TEST(SwitchAnimation, SlotMachineSlowsDownWithoutLeavingOutADigit) {
+  for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
+    const uint32_t stop = 1000 + tube * 200;
+    std::vector<uint32_t> durations;
+    uint8_t last = switch_frame(SwitchAnimation::SLOT_MACHINE, FROM, 0)[tube];
+    uint32_t start = 0;
+    for (uint32_t t = 1; t <= 2000; t++) {
+      const uint8_t digit = switch_frame(SwitchAnimation::SLOT_MACHINE, FROM, t)[tube];
+      if (digit == last)
+        continue;
+      ASSERT_EQ(digit, (last + 1) % 10) << tube << " at " << t;
+      durations.push_back(t - start);
+      last = digit;
+      start = t;
+    }
+    EXPECT_EQ(start, stop);
+    EXPECT_EQ(last, FROM[tube]);
+    ASSERT_GT(durations.size(), 17);
+    EXPECT_EQ(std::vector<uint32_t>(durations.end() - 8, durations.end()),
+              (std::vector<uint32_t>{30, 40, 50, 60, 80, 110, 150, 200}));
+    // the first one is cut off by the start
+    for (size_t i = 1; i < durations.size() - 7; i++)
+      EXPECT_EQ(durations[i], 30);
+  }
+}
+
 TEST(SwitchAnimation, EverythingHasAppearedAtTheEnd) {
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < 11; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_LE(tube_start(animation, tube) + appear_duration(animation), switch_duration(animation)) << i;
@@ -289,7 +328,7 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
   EXPECT_EQ(level(750, true), 0.5f);
   EXPECT_EQ(level(900, true), 1.0f);
   // all together
-  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE}) {
+  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE, SwitchAnimation::SLOT_MACHINE}) {
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_EQ(appear_level(animation, tube_start(animation, tube), 150, true), 0.5f);
     EXPECT_EQ(appear_level(animation, dot_start(animation, 1), 150, true), 0.5f);
@@ -327,7 +366,7 @@ TEST(SwitchAnimation, FlickersUntilItIsStable) {
 }
 
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < 11; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     const uint32_t duration = switch_duration(animation);
     EXPECT_EQ(switch_frame(animation, FROM, duration), FROM) << i;

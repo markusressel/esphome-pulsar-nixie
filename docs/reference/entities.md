@@ -27,7 +27,8 @@ the entities.
 ## NixiePixel Effects
 
 - **Wake Animation**, **Sleep Animation**: what the digits and dots do when "Tubes" is switched on or off. Each sleep animation is the
-  wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
+  wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark. With "Slot machine",
+  all tubes roll fast, slow down and stop at their digit one after the other.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Wake Digit Fade**, **Sleep Digit Fade**: whether each digit and dot fades when it appears or disappears in the animation.
   Which fades suit which animation: [Suggested fades](../guides/animations.md#suggested-fades).

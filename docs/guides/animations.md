@@ -13,8 +13,8 @@ Two kinds of fades can be switched on and off, and combined:
 
 - **Wake Fade** and **Sleep Fade** fade the brightness of the whole display meanwhile, with every animation. Without them and
   without an animation the tubes switch at once.
-- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up" and "Flip in sequence"
-  all of them do that together. "None" doesn't change with them.
+- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence"
+  and "Slot machine" all of them do that together. "None" doesn't change with them.
 
 Which of them suit which animation: [Suggested fades](#suggested-fades).
 
@@ -76,6 +76,17 @@ time: the order, how long each tube takes, and the flickering itself.
 
 ![Animation "Flicker"](../images/animation-flicker.svg)
 
+### Slot machine
+
+All tubes roll through the digits at once, fast at first. Each one slows down until you can read the single digits, and stops at its own.
+The first tube stops after 1 second, the others follow from the left every 0.2 seconds. With 2 seconds it is the longest animation. As a
+sleep animation the last tube starts to roll first, and all of them go dark together at full speed.
+
+![Animation "Slot machine"](../images/animation-slot-machine.svg)
+
+While it plays, the time changes without the digit effect and the nixie effect, so that each tube stops at the right digit. If the second
+changes meanwhile, the last tube rolls one digit further.
+
 ### Suggested fades
 
 All four fades are on by default, which is the softest look. **Wake Fade** then hides the start of most animations: it takes a second, and
@@ -89,6 +100,7 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 | One by one, From the center, Slide in | Off | On | The first tubes would appear almost in the dark. Each digit still comes softly. |
 | Count up, Flip in sequence | Off | On | All tubes light up together within 0.3 seconds, instead of being dark for the first digits |
 | One by one, flipping; From the center, flipping | Off | On, or off for clearer flips | The digit fade takes as long as the flip of the tube, so the flip starts dark |
+| Slot machine | Off | On | Wake Fade would hide the fast start, but every tube stops after its end. With it off, you see the whole animation. |
 | Flicker | Off | Off | The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer. |
 
 The same goes for **Sleep Fade** and **Sleep Digit Fade**, only backwards: with Sleep Fade, the end of the animation is almost in the dark.
@@ -139,6 +151,7 @@ the code of the firmware:
 
 - To keep **Wake Fade** and still see more of the animation, set **Animation Speed** to 50 %. Most animations then go on for at least
   0.6 seconds after the fade. "From the center, flipping" is too short for that.
+- "Slot machine" takes 2 seconds at 100 %. If that is too long for you, try 130 to 150 %. The faster it is, the less you see of the slowdown.
 - With "Flip in sequence" as the digit effect, keep **Effect Speed** at 60 % or more: even six digits are then done within the second.
 - With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
   and without a pause at 50 %.

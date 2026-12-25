@@ -41,7 +41,7 @@ static void print_state(const char *name, const StatusInputs &inputs, bool time_
 }
 
 int main() {
-  for (int i = 1; i <= static_cast<int>(SwitchAnimation::FLICKER); i++) {
+  for (int i = 1; i <= static_cast<int>(SwitchAnimation::SLOT_MACHINE); i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t t = 0; t <= switch_duration(animation); t += 10) {
       std::printf("%d %u", i, static_cast<unsigned>(t));
