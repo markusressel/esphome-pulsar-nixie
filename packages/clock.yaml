@@ -787,6 +787,17 @@ select:
     on_value:
       - lambda: id(tubes).set_twelve_hours(i == 1);
   - platform: template
+    name: Leading Zero
+    icon: mdi:numeric-0-box-outline
+    entity_category: config
+    options: [Automatic, Show, Hide]
+    initial_option: Automatic
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_leading_zero(static_cast<nixie_tubes::LeadingZero>(i));
+  - platform: template
     name: Time Format
     icon: mdi:clock-digital
     entity_category: config

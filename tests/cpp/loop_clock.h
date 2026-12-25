@@ -58,6 +58,7 @@ class LoopClock {
   std::array<float, DOT_COUNT> dots{};
   uint32_t now{0U - 6000};
   bool twelve_hours{false};
+  LeadingZero leading_zero{LeadingZero::AUTOMATIC};
   bool show_seconds{true};
 
  protected:
@@ -66,6 +67,8 @@ class LoopClock {
     if (this->twelve_hours)
       hour = hour % 12 == 0 ? 12 : hour % 12;
     Digits digits = digit_pairs(hour, second / 60 % 60, second % 60);
+    if (digits[0] == 0 && (this->leading_zero == LeadingZero::HIDE || (this->leading_zero == LeadingZero::AUTOMATIC && this->twelve_hours)))
+      digits[0] = BLANK;
     if (!this->show_seconds)
       digits[4] = digits[5] = BLANK;
     return digits;

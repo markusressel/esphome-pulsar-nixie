@@ -51,6 +51,7 @@ class RandomClock {
     this->display_.show_text("", 0, this->now_);
     this->display_.set_face(Face::TIME, this->now_);
     this->display_.set_twelve_hours(false);
+    this->display_.set_leading_zero(LeadingZero::SHOW);
     this->display_.set_show_seconds(true);
     this->display_.set_effect_speed(70 + this->below_(100));
     this->display_.set_switch_speed(100);
@@ -129,7 +130,11 @@ class RandomClock {
       case 17: display.set_calibrating(this->below_(2)); break;
       case 18: display.set_show_humidity(this->below_(2)); break;
       case 19: display.set_dots_mode(static_cast<DotsMode>(this->below_(DOTS_MODE_COUNT))); break;
-      case 20: display.set_show_seconds(this->below_(2)); break;
+      case 20:
+        display.set_show_seconds(this->below_(2));
+        display.set_twelve_hours(this->below_(2));
+        display.set_leading_zero(static_cast<LeadingZero>(this->below_(3)));
+        break;
       case 21: display.set_countdown_target(1798000000 + this->below_(90000)); break;
       case 22: this->second_of_day_ = this->below_(86400); break;  // the clock is set
       case 23: display.clear(now); break;

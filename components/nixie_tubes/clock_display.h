@@ -22,6 +22,8 @@ enum class DotsMode : uint8_t {
   OFF,
   PENDULUM,  // the left one in one second, the right one in the next, with a soft change
 };
+/// Of the hours in the time. AUTOMATIC: like most clocks, 09:05 with 24 hours and 9:05 with 12.
+enum class LeadingZero : uint8_t { AUTOMATIC, SHOW, HIDE };
 enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
 
 struct Picture {
@@ -115,6 +117,11 @@ class ClockDisplay {
   void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
   void set_twelve_hours(bool twelve_hours) {
     this->twelve_hours_ = twelve_hours;
+    this->update_format_();
+  }
+  /// Without it the first tube stays dark
+  void set_leading_zero(LeadingZero leading_zero) {
+    this->leading_zero_ = leading_zero;
     this->update_format_();
   }
 
@@ -535,6 +542,9 @@ class ClockDisplay {
     if (this->twelve_hours_)
       hour = hour % 12 == 0 ? 12 : hour % 12;
     Digits digits = digit_pairs(hour, minute, second);
+    const bool hide_zero = this->leading_zero_ == LeadingZero::AUTOMATIC ? this->twelve_hours_ : this->leading_zero_ == LeadingZero::HIDE;
+    if (hide_zero && digits[0] == 0)
+      digits[0] = BLANK;
     if (!this->show_seconds_)
       digits[4] = digits[5] = BLANK;
     return digits;
@@ -918,6 +928,7 @@ class ClockDisplay {
   uint32_t request_duration_{0};
   std::array<bool, DOT_COUNT> text_dots_{};
   bool twelve_hours_{false};
+  LeadingZero leading_zero_{LeadingZero::AUTOMATIC};
   /// The digits of the time have another format now, but the tubes don't show it yet
   bool format_changed_{false};
   /// The digit effect for it is running

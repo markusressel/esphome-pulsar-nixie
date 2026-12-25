@@ -136,7 +136,7 @@ TEST(ShowFace, ReplacesTheTime) {
 
   display.set_face(Face::TIME, 0);
   display.set_time(18, 0, 1, 2000, NOW + 8);
-  EXPECT_EQ(display.get_picture(2000).digits, (Digits{0, 6, 0, 0, 0, 1}));
+  EXPECT_EQ(display.get_picture(2000).digits, (Digits{BLANK, 6, 0, 0, 0, 1}));
 }
 
 TEST(ShowFace, OnlyUsesTheDigitEffectWhenItFits) {
