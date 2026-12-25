@@ -39,6 +39,7 @@ meanwhile. The clock keeps this setting over restarts and updates.
 - It also works while "Tubes" is off.
 - While "Tubes" is on, the time is back for at least 4 minutes between two cleanings. While it is off, they follow each other without a
   pause. After a start of the clock it waits for 5 minutes.
+- It goes before the [states](status.md) of the clock, e.g. the wait for the Wi-Fi.
 - It never hides a timer, a text with a duration, or values on cue, and ends at once when one of them starts. The same goes for
   **Calibration**.
 - Switching **Clean Digits Now** off while it runs stops it. The next one comes after an hour at the earliest.

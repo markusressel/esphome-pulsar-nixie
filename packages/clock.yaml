@@ -57,6 +57,11 @@ esp32:
 api:
   # see the interval below
   reboot_timeout: 0s
+  on_client_connected:
+    # not `esphome logs` or another client. The global is only written to the flash when it changes.
+    - lambda: |-
+        if (client_info.starts_with("Home Assistant"))
+          id(home_assistant_was_connected) = true;
   actions:
     # Uses the clock as a display, see docs/guides/show-text.md
     - action: show_text
@@ -175,6 +180,14 @@ nixie_tubes:
 globals:
   - id: wifi_disconnects
     type: int
+  # The last segment of the IPv4 address, for the display of the state
+  - id: address_end
+    type: int16_t
+    initial_value: nixie_tubes::NO_ADDRESS
+  - id: home_assistant_was_connected
+    type: bool
+    restore_value: true
+    initial_value: "false"
 
 script:
   - id: beep
@@ -243,6 +256,17 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
+  # The start, and a missing Wi-Fi or Home Assistant, see docs/guides/status.md
+  - platform: template
+    name: Status Display
+    icon: mdi:lan-pending
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_status_display(true);
+    turn_off_action:
+      - lambda: id(tubes).set_status_display(false);
   - platform: template
     name: Show Humidity
     device_id: effects_device
@@ -837,6 +861,12 @@ interval:
             if (id(timer_alarm).state)
               id(timer_beeps).execute();
           }
+          static const esp_reset_reason_t reset_reason = esp_reset_reason();
+          id(tubes).update_status({.wifi = wifi::global_wifi_component->is_connected(),
+                                   .address = id(address_end),
+                                   .set_up = id(home_assistant_was_connected),
+                                   .power_on = reset_reason == ESP_RST_POWERON || reset_reason == ESP_RST_BROWNOUT},
+                                  millis());
           id(dots_1).set_level(id(tubes).get_dot_level(0, millis()));
           id(dots_2).set_level(id(tubes).get_dot_level(1, millis()));
   # Instead of the timeouts of ESPHome, which would also end a timer or a digit cleaning by hand
@@ -853,6 +883,13 @@ interval:
           if (wifi_due || api_due) {
             ESP_LOGE("nixiepixel", "No %s for too long, restarting", wifi_due ? "Wi-Fi" : "Home Assistant");
             App.safe_reboot();
+          }
+          id(address_end) = nixie_tubes::NO_ADDRESS;
+          for (const auto &address : wifi::global_wifi_component->get_ip_addresses()) {
+            if (address.is_ip4() && address.is_set()) {
+              const esp_ip4_addr_t ip4 = address;
+              id(address_end) = esp_ip4_addr4(&ip4);
+            }
           }
 
 light:

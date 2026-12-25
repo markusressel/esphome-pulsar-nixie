@@ -31,6 +31,7 @@ nav = [
     { "Digit cleaning" = "guides/digit-cleaning.md" },
     { "How long the tubes last" = "guides/tube-lifetime.md" },
     { "Use as a package" = "guides/use-as-package.md" },
+    { "States: start, Wi-Fi, Home Assistant" = "guides/status.md" },
     { "Troubleshooting" = "guides/troubleshooting.md" },
   ] },
   { "Reference" = [
@@ -47,6 +48,7 @@ nav = [
   { "Development" = [
     "development/index.md",
     { "Tube wear" = "development/tube-wear.md" },
+    { "Display of the state" = "development/status-display.md" },
   ] },
 ]
 

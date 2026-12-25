@@ -14,6 +14,8 @@ the entities.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
+- **Status Display**: whether the tubes show when the clock starts, waits for the Wi-Fi or waits for Home Assistant, see
+  [States](../guides/status.md). On by default. Off, they show the time or stay dark.
 - **Restart**: restarts the clock.
 - **Status**: whether the clock is connected to Home Assistant.
 - **Wi-Fi Signal**, **Wi-Fi Network**, **Wi-Fi BSSID** (which access point), **IP Address**: the current connection.

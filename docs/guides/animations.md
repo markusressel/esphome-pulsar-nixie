@@ -7,6 +7,8 @@ All settings are on the device "NixiePixel Effects" in Home Assistant.
 **Wake Animation** plays when "Tubes" is switched on, **Sleep Animation** when it is switched off. Each sleep animation is the wake
 animation backwards.
 
+**Wake Animation** also brings the time in after the start of the clock and after its other [states](status.md), without **Wake Fade** then.
+
 Two kinds of fades can be switched on and off, and combined:
 
 - **Wake Fade** and **Sleep Fade** fade the brightness of the whole display meanwhile, with every animation. Without them and
