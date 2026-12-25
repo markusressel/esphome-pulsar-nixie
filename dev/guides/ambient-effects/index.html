@@ -1657,22 +1657,22 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 <tbody>
 <tr>
 <td><strong>Ambient Wave</strong></td>
-<td>A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1 second.</td>
+<td>A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1.7 seconds.</td>
 <td>Every 20 to 40 seconds</td>
 </tr>
 <tr>
 <td><strong>Ambient Glints</strong></td>
-<td>A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 1 second.</td>
+<td>A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 2 seconds.</td>
 <td>Every 15 to 40 seconds</td>
 </tr>
 <tr>
 <td><strong>Ambient Glitch</strong></td>
-<td>A flicker like from a bad contact jumps over 2 or 3 tubes, one at a time. 1 to 1.6 seconds.</td>
+<td>2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds.</td>
 <td>Every 1 to 5 minutes</td>
 </tr>
 </tbody>
 </table>
-<p>The times and the tubes are random. <strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong> and <strong>Ambient Glitch Speed</strong> set how fast each of
+<p>These are the lengths at the default speeds. The times and the tubes are random. <strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong> and <strong>Ambient Glitch Speed</strong> set how fast each of
 them plays, see <a href="#speed">Speed</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.</p>
 <h2 id="ambient-wave">Ambient Wave<a class="headerlink" href="#ambient-wave" title="Permanent link">&para;</a></h2>
@@ -1683,11 +1683,12 @@ them plays, see <a href="#speed">Speed</a>.</p>
 order. Without room for more light, the tubes go down to 30 % instead.</p>
 <p><img alt="Some tubes get brighter one after the other, and settle" src="../../images/ambient-glints.svg" /></p>
 <h2 id="ambient-glitch">Ambient Glitch<a class="headerlink" href="#ambient-glitch" title="Permanent link">&para;</a></h2>
-<p>A tube goes on and off for 0.45 seconds. After a short moment another one does the same, 2 or 3 in total and never two at once. A tube
-shows the right digit or nothing, never a wrong digit.</p>
-<p><img alt="A flicker jumps from tube to tube" src="../../images/ambient-glitch.svg" /></p>
+<p>A tube goes on and off for 0.5 to 0.9 seconds. Another one begins 0.2 to 0.6 seconds after it, and sometimes a third one. So they often
+overlap, and it is different every time. A tube shows the right digit or nothing, never a wrong digit.</p>
+<p><img alt="Some tubes flicker, one shortly after the other" src="../../images/ambient-glitch.svg" /></p>
 <h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
-<p>There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long. The speed doesn't change how often it comes.</p>
+<p>There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 50 % for
+the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how often it comes.</p>
 <p>A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 <a href="#when-they-play">times when they wait</a> you don't see it.</p>
 <h2 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h2>
