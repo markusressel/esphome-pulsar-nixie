@@ -63,6 +63,7 @@ class NixieTubes : public Component, public ClockDisplay {
   TubeWear wear_;
   ESPPreferenceObject wear_storage_;
   ESPPreferenceObject cleaning_wear_storage_;
+  ESPPreferenceObject digit_wear_storage_;
   DotWear dot_wear_;
   ESPPreferenceObject dot_wear_storage_;
   uint8_t minutes_since_save_{0};

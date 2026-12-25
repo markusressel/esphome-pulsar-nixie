@@ -21,6 +21,7 @@ No source has a figure for the poisoning of the IN-16, or says whether it contai
   wear should follow the lit time. A single tube that is being cleaned isn't multiplexed and counts six times.
 - **Cleaning wear**: the part of the wear that came from the digit cleaning. It is only there to compare: the wear and the neglect
   include the cleaning already.
+- **Wear of the digits**: the same per digit, as each one is a cathode of its own. It shows how unevenly they are used.
 - **Wear of the dots**: the same, from their brightness. Nobody has checked what kind of lamp they are, so we have no lifetime to
   compare it with.
 - **Neglect** of a digit: grows by one hour per hour (at full brightness) in which other digits of the same tube are lit. One minute

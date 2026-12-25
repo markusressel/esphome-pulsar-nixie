@@ -1,4 +1,4 @@
-# How neglected one digit of a tube is. Enabled by default, so that Home Assistant records the history from the start.
+# How neglected and how worn one digit of a tube is. Enabled by default, so that Home Assistant records the history from the start.
 # Variables: tube (1-6), digit (0-9)
 sensor:
   - platform: template
@@ -12,3 +12,15 @@ sensor:
     accuracy_decimals: 2
     update_interval: 5min
     lambda: return id(tubes).wear().get_neglect_hours(${tube} - 1, ${digit});
+  - platform: template
+    # converted to full brightness, a part of the wear of the tube
+    name: Tube ${tube} Digit ${digit} Wear
+    device_id: wear_device
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).wear().get_lit_hours(${tube} - 1, ${digit});
