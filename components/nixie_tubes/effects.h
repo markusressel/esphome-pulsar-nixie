@@ -82,12 +82,18 @@ constexpr bool odometer_spins(uint8_t from, uint8_t to) {
   return from <= 9 && to <= 9 && (from > to ? from - to : to - from) > 1;
 }
 
-/// When a tube of DECODE shows its digit. The seeds of the tubes are never the same, so there are never two at once.
-constexpr uint32_t decode_lock(uint32_t seed, uint32_t tube) {
+/// The place of a tube or dot in a random order of the first `count` ones. Their seeds are never the same, so there are never two
+/// at the same place.
+constexpr uint32_t light_rank(uint32_t seed, uint32_t light, uint32_t count) {
   uint32_t rank = 0;
-  for (uint32_t other = 0; other < TUBE_COUNT; other++)
-    rank += light_seed(seed, other) < light_seed(seed, tube);
-  return DECODE_FIRST_LOCK_MS + rank * DECODE_LOCK_STEP_MS;
+  for (uint32_t other = 0; other < count; other++)
+    rank += light_seed(seed, other) < light_seed(seed, light);
+  return rank;
+}
+
+/// When a tube of DECODE shows its digit
+constexpr uint32_t decode_lock(uint32_t seed, uint32_t tube) {
+  return DECODE_FIRST_LOCK_MS + light_rank(seed, tube, TUBE_COUNT) * DECODE_LOCK_STEP_MS;
 }
 /// And what it shows before
 constexpr uint8_t decode_digit(uint32_t seed, uint32_t tube, uint32_t elapsed) {
@@ -446,6 +452,7 @@ enum class SwitchAnimation : uint8_t {
   SLOT_MACHINE,     // all tubes roll fast, slow down and stop at their digit, one after the other from the left
   DECODE,           // like Effect::DECODE
   CATHODE_ORDER,    // every tube goes through the digits from the back of the tube to its own, see CATHODE_STACK
+  GLINTS,           // the tubes and dots flash one after the other in no order, sink to a dim glow, and get bright together
 };
 
 /// One dot between tubes 2 and 3, and one between tubes 4 and 5
@@ -459,6 +466,14 @@ constexpr uint32_t FLICKER_STEP_MS = 35;
 constexpr uint32_t FLICKER_DELAY_MS = 300;
 /// A flickering tube is stable after this time at the earliest, and after appear_duration() at the latest
 constexpr uint32_t FLICKER_MIN_MS = 400;
+
+/// A glint, here and as an ambient effect: from one to the next, how long each one takes, and how much of it to its peak
+constexpr uint32_t GLINT_STEP_MS = 120;
+constexpr uint32_t GLINT_TUBE_MS = 680;
+constexpr uint32_t GLINT_RISE_MS = 80;
+/// The dim glow after the glint of a tube, and when all of them start to get bright. The last glint ends meanwhile.
+constexpr float GLINTS_GLOW = 0.35f;
+constexpr uint32_t GLINTS_BRIGHTEN_MS = 1400;
 
 /// How long a tube of SLOT_MACHINE shows each digit while it rolls fast
 constexpr uint32_t REEL_STEP_MS = 30;
@@ -481,7 +496,7 @@ constexpr uint32_t reel_steps_left(uint32_t left) {
   return steps + (left + REEL_STEP_MS - 1) / REEL_STEP_MS;
 }
 
-/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE and those after FLICKER all of them
+/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE, SLOT_MACHINE, DECODE and CATHODE_ORDER all of them
 /// appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
   switch (animation) {
@@ -501,6 +516,8 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
       return FLIP_TUBE_MS;
     case SwitchAnimation::FLICKER:
       return 700;
+    case SwitchAnimation::GLINTS:
+      return GLINT_TUBE_MS;
     default:
       return 0;
   }
@@ -527,12 +544,14 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
       return REEL_FIRST_STOP_MS + (TUBE_COUNT - 1) * REEL_STOP_STEP_MS;
     case SwitchAnimation::DECODE:
       return effect_duration(Effect::DECODE);
+    case SwitchAnimation::GLINTS:
+      return 2000;
     default:
       return 1000;
   }
 }
 
-/// When a tube starts to appear, in ms after the start. Only FLICKER is different with another seed here.
+/// When a tube starts to appear, in ms after the start. Only FLICKER and GLINTS are different with another seed here.
 constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube, uint32_t seed = 0) {
   switch (animation) {
     case SwitchAnimation::ROLL:
@@ -551,6 +570,8 @@ constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube, uint32_t
     }
     case SwitchAnimation::FLICKER:
       return light_seed(seed, tube) % (FLICKER_DELAY_MS + 1);
+    case SwitchAnimation::GLINTS:
+      return light_rank(seed, tube, TUBE_COUNT + DOT_COUNT) * GLINT_STEP_MS;
     default:
       return 0;
   }
@@ -570,6 +591,8 @@ constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot, uint32_t s
       return tube_start(animation, 2 * dot + 1);
     case SwitchAnimation::FLICKER:
       return light_seed(seed, TUBE_COUNT + dot) % (FLICKER_DELAY_MS + 1);
+    case SwitchAnimation::GLINTS:
+      return light_rank(seed, TUBE_COUNT + dot, TUBE_COUNT + DOT_COUNT) * GLINT_STEP_MS;
     default:
       // with the tube on its right
       return tube_start(animation, 2 * dot + 2);
@@ -593,12 +616,33 @@ constexpr float flicker_level(uint32_t seed, uint32_t elapsed, uint32_t duration
   return fade ? 0.4f + 0.6f * progress : 1.0f;
 }
 
+/// The light of a glint, from 0 up to 1 and slowly back to 0
+constexpr float glint_light(uint32_t elapsed) {
+  if (elapsed >= GLINT_TUBE_MS)
+    return 0.0f;
+  const float left = elapsed < GLINT_RISE_MS ? static_cast<float>(elapsed) / GLINT_RISE_MS
+                                             : 1.0f - static_cast<float>(elapsed - GLINT_RISE_MS) / (GLINT_TUBE_MS - GLINT_RISE_MS);
+  return left * left;
+}
+/// The brightness of a digit or dot in GLINTS that starts to appear at `start`, before the end of the animation. A fade only makes
+/// the start of the glint softer.
+constexpr float glints_level(uint32_t start, uint32_t elapsed, bool fade) {
+  const uint32_t lit = elapsed - start;
+  if (lit < GLINT_RISE_MS)
+    return fade ? static_cast<float>(lit) / GLINT_RISE_MS : 1.0f;
+  const uint32_t brightening = elapsed - std::min(elapsed, GLINTS_BRIGHTEN_MS);
+  const float glow = GLINTS_GLOW + (1.0f - GLINTS_GLOW) * brightening / (switch_duration(SwitchAnimation::GLINTS) - GLINTS_BRIGHTEN_MS);
+  return glow + (1.0f - glow) * glint_light(lit);
+}
+
 /// The brightness of a digit or dot that starts to appear at `start`, from 0 to 1. Without a fade it is there at once.
 /// `seed` is from light_seed(), for FLICKER.
 constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t elapsed, bool fade, uint32_t seed = 0) {
   if (elapsed < start)
     return 0.0f;
   const uint32_t duration = appear_duration(animation);
+  if (animation == SwitchAnimation::GLINTS)
+    return elapsed < switch_duration(animation) ? glints_level(start, elapsed, fade) : 1.0f;
   if (animation == SwitchAnimation::FLICKER && elapsed - start < duration)
     return flicker_level(seed, elapsed - start, flicker_duration(seed), fade);
   return fade && elapsed - start < duration ? static_cast<float>(elapsed - start) / duration : 1.0f;

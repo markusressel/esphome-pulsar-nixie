@@ -97,12 +97,7 @@ class Ambient {
       return elapsed < flicker.start ? 1.0f : flicker_level(flicker.seed, elapsed - flicker.start, flicker.duration, false);
     }
     const uint32_t start = place * GLINT_STEP_MS;
-    if (elapsed < start || elapsed - start >= GLINT_TUBE_MS)
-      return 1.0f;
-    const uint32_t lit = elapsed - start;
-    const float left = lit < GLINT_RISE_MS ? static_cast<float>(lit) / GLINT_RISE_MS
-                                           : 1.0f - static_cast<float>(lit - GLINT_RISE_MS) / (GLINT_TUBE_MS - GLINT_RISE_MS);
-    return 1.0f + (this->peak_ - 1.0f) * left * left;
+    return elapsed < start ? 1.0f : 1.0f + (this->peak_ - 1.0f) * glint_light(elapsed - start);
   }
 
  protected:
@@ -207,10 +202,6 @@ class Ambient {
   static constexpr float WAVE_DARK = 0.4f;
   /// How many tubes, if enough are lit
   static constexpr Range GLINT_TUBES{3, 5};
-  /// Between the starts of two tubes, how long each one takes, and how much of it to its peak
-  static constexpr uint32_t GLINT_STEP_MS = 120;
-  static constexpr uint32_t GLINT_TUBE_MS = 680;
-  static constexpr uint32_t GLINT_RISE_MS = 80;
   static constexpr float GLINT_DARK = 0.3f;
   /// How many tubes, if enough are lit, between the starts of two, and how long each one takes: they can overlap
   static constexpr Range GLITCH_TUBES{2, 3};

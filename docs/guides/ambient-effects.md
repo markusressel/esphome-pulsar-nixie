@@ -59,6 +59,7 @@ A new speed plays the effect once right away, even if its switch is off. So you 
 | **Fade Minimum Pulse** | 30 µs, the default | It is also the limit for the dark part of the wave, and for glints that get darker. With 100 µs and a very dark display they can't get darker. The glitch always can. |
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
+| A sparkling look | Glints, with the wake and sleep animation "Glints" | The same flashes when the tubes go on and off |
 | In a bedroom | All off | A tube that gets brighter in the dark is hard to ignore |
 
 These are suggestions from the code of the firmware.

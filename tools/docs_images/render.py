@@ -10,7 +10,7 @@ HERE = Path(__file__).parent
 COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
 NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
-         "slot-machine", "decode", "cathode-order"]
+         "slot-machine", "decode", "cathode-order", "glints"]
 # what the whole clock shows, and the time in ms that a viewer without animations shows
 SCENES = {
     "state-boot": 850, "state-connecting": 700, "state-pending": 750,

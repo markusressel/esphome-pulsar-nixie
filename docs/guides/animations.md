@@ -115,6 +115,17 @@ proven](../development/effects.md#the-order-of-the-digits-in-the-tube).
 
 As with "Slot machine", the time changes without the digit effect and the nixie effect meanwhile.
 
+### Glints
+
+The tubes and dots flash one after the other in no particular order, every 0.12 seconds, and sink to a dim glow. Then all of them get
+bright together. It takes 2 seconds, and the order is different every time. As a sleep animation all of them get dim together, then each
+one flashes a last time and goes dark.
+
+![Animation "Glints"](../images/animation-glints.svg)
+
+It fits the ambient effect [Glints](ambient-effects.md), which has the same kind of flashes while the time is shown. **Ambient Glints Speed** is only for
+that one, the animation runs with **Animation Speed**.
+
 ### Suggested fades
 
 All four fades are on by default, which is the softest look. **Wake Fade** then hides the start of most animations: it takes a second, and
@@ -132,6 +143,7 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 | Decode | Off | On | Wake Fade would hide the random digits: the last tube locks in before it ends |
 | Cathode order | Off | On, or off to see the 1 at the back | All tubes start with the same digits, and a fade over the whole second would hide them |
 | Flicker | Off | Off | The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer. |
+| Glints | Off | On, or off for harder flashes | Wake Fade would hide the flashes: the last one starts before it ends. The digit fade only makes their start softer. |
 
 The same goes for **Sleep Fade** and **Sleep Digit Fade**, only backwards: with Sleep Fade, the end of the animation is almost in the dark.
 

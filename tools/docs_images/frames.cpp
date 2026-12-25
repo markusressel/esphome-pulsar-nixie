@@ -99,7 +99,7 @@ static void print_ambient(const char *name, AmbientEffect effect, uint32_t inter
 }
 
 int main() {
-  for (int i = 1; i <= static_cast<int>(SwitchAnimation::CATHODE_ORDER); i++) {
+  for (int i = 1; i <= static_cast<int>(SwitchAnimation::GLINTS); i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t t = 0; t <= switch_duration(animation); t += 10) {
       std::printf("%d %u", i, static_cast<unsigned>(t));

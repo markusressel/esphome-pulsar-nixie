@@ -43,6 +43,7 @@ order can't harm the tubes.
 | When a value or another clock face gives way to the time in the middle of a second, the target is fixed | Like with all nixie effects. The second can change meanwhile: the digit is then corrected right after the effect. |
 | "Slot machine" and "Cathode order" as animations play without a digit effect or nixie effect | The tubes have to know where they stop |
 | "Slot machine" keeps the order 0 to 9 | That is how a reel is readable. The depth of the tube has an effect of its own. |
+| "Glints" as an animation sinks to a dim glow between the flashes and the end | The light can't get brighter than normal at 100 %, so the flashes need something darker around them |
 | "Pendulum" goes on in the wake and sleep animations | One of its dots is always lit. The other modes hold their dots, because a dark second would hide them. |
 
 ## Ambient effects
