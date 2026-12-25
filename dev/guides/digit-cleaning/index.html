@@ -739,10 +739,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#clean-the-digits" class="md-nav__link">
+  <a href="#automatic-cleaning" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Clean the digits
+        Automatic cleaning
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic cleaning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#not-while-somebody-is-in-the-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not while somebody is in the room
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clean-the-digits-by-hand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Clean the digits by hand
       </span>
     </span>
   </a>
@@ -1309,10 +1337,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#clean-the-digits" class="md-nav__link">
+  <a href="#automatic-cleaning" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Clean the digits
+        Automatic cleaning
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Automatic cleaning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#not-while-somebody-is-in-the-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not while somebody is in the room
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#clean-the-digits-by-hand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Clean the digits by hand
       </span>
     </span>
   </a>
@@ -1440,7 +1496,7 @@ happens to the first tube, which never shows more than 2. Lighting the digit bur
 <p>The clock can't measure this. It estimates it from what the tubes showed, as <strong>neglect</strong>: how many hours a tube was lit without showing a
 certain digit. Each minute in which the digit is lit takes away an hour.</p>
 <p>When a digit reaches the <strong>Neglect Warning Threshold</strong> (100 hours by default), <strong>Neglect Warning</strong> switches on. <strong>Most Neglected Digit</strong> says
-which one it is. Nothing starts by itself.</p>
+which one it is.</p>
 <p>An automation can send you a message:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">triggers</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
@@ -1452,18 +1508,56 @@ which one it is. Nothing starts by itself.</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">digit</span><span class="nv"> </span><span class="s">of</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">nixie</span><span class="nv"> </span><span class="s">clock</span><span class="nv"> </span><span class="s">needs</span><span class="nv"> </span><span class="s">cleaning."</span>
 </span></code></pre></div>
 <p>The entity ID may differ on your system.</p>
-<h2 id="clean-the-digits">Clean the digits<a class="headerlink" href="#clean-the-digits" title="Permanent link">&para;</a></h2>
+<h2 id="automatic-cleaning">Automatic cleaning<a class="headerlink" href="#automatic-cleaning" title="Permanent link">&para;</a></h2>
+<p>Switch <strong>Automatic Cleaning</strong> on, and the clock cleans neglected digits by itself. It is off by default, because the time disappears
+meanwhile. The clock keeps this setting over restarts and updates.</p>
+<ul>
+<li>It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect.</li>
+<li>It starts when a digit reaches the <strong>Automatic Cleaning Threshold</strong>, 24 hours by default. Digits that the time shows wait up to about
+  20 hours for their turn, so a lower value cleans them for nothing. Keep the Neglect Warning Threshold above it: the warning then tells
+  you that the cleaning doesn't keep up.</li>
+<li>It also works while "Tubes" is off.</li>
+<li>While "Tubes" is on, the time is back for at least 4 minutes between two cleanings. While it is off, they follow each other without a
+  pause. After a start of the clock it waits for 5 minutes.</li>
+<li>It never hides a timer, a text with a duration, or values on cue, and ends at once when one of them starts. The same goes for
+  <strong>Calibration</strong>.</li>
+<li>Switching <strong>Clean Digits Now</strong> off while it runs stops it. The next one comes after an hour at the earliest.</li>
+</ul>
+<h3 id="not-while-somebody-is-in-the-room">Not while somebody is in the room<a class="headerlink" href="#not-while-somebody-is-in-the-room" title="Permanent link">&para;</a></h3>
+<p>As long as <strong>Prevent Automatic Cleaning</strong> is on, the clock starts no automatic cleaning, and it stops a running one at once. The time it
+ran still counts. This automation follows a presence sensor:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">restart</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">triggers</span><span class="p">:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">binary_sensor.living_room_presence</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="c1"># the clock forgets it when it restarts</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">switch.nixiepixel_digit_cleaning_prevent_automatic_cleaning</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="s">"unavailable"</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="c1"># and after 24 hours</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time_pattern</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">hours</span><span class="p">:</span><span class="w"> </span><span class="s">"/1"</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nt">actions</span><span class="p">:</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="c1"># also on while the presence is unknown</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="s">"switch.turn_{{</span><span class="nv"> </span><span class="s">'off'</span><span class="nv"> </span><span class="s">if</span><span class="nv"> </span><span class="s">is_state('binary_sensor.living_room_presence',</span><span class="nv"> </span><span class="s">'off')</span><span class="nv"> </span><span class="s">else</span><span class="nv"> </span><span class="s">'on'</span><span class="nv"> </span><span class="s">}}"</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="nt">target</span><span class="p">:</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">      </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">switch.nixiepixel_digit_cleaning_prevent_automatic_cleaning</span>
+</span></code></pre></div>
+<p>The switch goes off by itself 24 hours after it was last switched on, so that a broken automation can't block the cleaning for good.
+Switching it on again starts the 24 hours anew, also while it is on. To switch the automatic cleaning off for good, use <strong>Automatic
+Cleaning</strong>.</p>
+<h2 id="clean-the-digits-by-hand">Clean the digits by hand<a class="headerlink" href="#clean-the-digits-by-hand" title="Permanent link">&para;</a></h2>
 <p>Choose <strong>Cleaning Tube</strong>, <strong>Cleaning Digit</strong> and <strong>Cleaning Duration</strong>, and switch <strong>Clean Digits Now</strong> on. The clock then lights
 these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
 turns, one second each.</p>
 <p>Automations can do it in one step. <code>tube</code> is 1 to 6 or <code>all</code>, <code>digit</code> is 0 to 9 or <code>all</code>, and <code>minutes</code> goes up to 720 (12 hours):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_digit_cleaning</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">data</span><span class="p">:</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">tube</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">digit</span><span class="p">:</span><span class="w"> </span><span class="s">"7"</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_digit_cleaning</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">data</span><span class="p">:</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">tube</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">digit</span><span class="p">:</span><span class="w"> </span><span class="s">"7"</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
 </span></code></pre></div>
-<p>Switching <strong>Clean Digits Now</strong> off stops it early.</p>
+<p>Switching <strong>Clean Digits Now</strong> off stops it early. A cleaning by hand always runs, whatever the switches for the automatic one say.</p>
 <p>The flipping <a href="../animations/">effects and animations</a> light each digit only for a fraction of a second. That is too short to clean it.</p>
 <div class="admonition warning">
 <p class="admonition-title">A single tube</p>

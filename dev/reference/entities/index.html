@@ -1560,13 +1560,19 @@ the entities.</p>
 <h2 id="nixiepixel-digit-cleaning">NixiePixel Digit Cleaning<a class="headerlink" href="#nixiepixel-digit-cleaning" title="Permanent link">&para;</a></h2>
 <p>Deposits build up on digits that are rarely lit (cathode poisoning), and they get dark spots. Lighting such a digit burns them off.</p>
 <ul>
-<li><strong>Neglect Warning</strong>: a digit has reached the threshold. Nothing starts by itself.</li>
-<li><strong>Neglect Warning Threshold</strong>: from how many hours of neglect (see below) the warning comes.</li>
+<li><strong>Neglect Warning</strong>: a digit has reached the threshold.</li>
+<li><strong>Neglect Warning Threshold</strong>: from how many hours of neglect (see below) the warning comes. Keep it above the threshold of the
+  automatic cleaning.</li>
 <li><strong>Most Neglected Digit</strong>: the digit that needs it most, "None" below one hour.</li>
 <li><strong>Clean Digits Now</strong>: lights the digits below with full brightness instead of showing the time, also when "Tubes" is off. It
   switches itself off when it is done, so it is normally off.</li>
 <li><strong>Cleaning Tube</strong>, <strong>Cleaning Digit</strong>, <strong>Cleaning Duration</strong>: what it lights, and for how long. A single
   tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.</li>
+<li><strong>Automatic Cleaning</strong>: the clock cleans neglected digits by itself, one at a time for a minute, see
+  <a href="../../guides/digit-cleaning/#automatic-cleaning">Digit cleaning</a>. Off by default. <strong>Clean Digits Now</strong> is on meanwhile.</li>
+<li><strong>Automatic Cleaning Threshold</strong>: from how many hours of neglect on a digit is cleaned, 24 by default.</li>
+<li><strong>Prevent Automatic Cleaning</strong>: for automations, e.g. while somebody is in the room. On stops a running automatic cleaning and
+  starts none. It switches itself off after 24 hours, and when the clock restarts.</li>
 </ul>
 <h2 id="nixiepixel-wear">NixiePixel Wear<a class="headerlink" href="#nixiepixel-wear" title="Permanent link">&para;</a></h2>
 <p>Estimates, see <a href="../../development/tube-wear/">Tube wear</a>.</p>
@@ -1586,7 +1592,7 @@ the entities.</p>
   <a href="../../guides/show-values/">Show values on cue</a>.</li>
 <li><strong><code>esphome.nixiepixel_start_timer</code></strong>: starts the timer with a duration in seconds, see <a href="../../guides/timer/">Timer</a>.</li>
 <li><strong><code>esphome.nixiepixel_start_digit_cleaning</code></strong>: cleans a digit, a tube or all of them, see
-  <a href="../../guides/digit-cleaning/#clean-the-digits">Digit cleaning</a>.</li>
+  <a href="../../guides/digit-cleaning/#clean-the-digits-by-hand">Digit cleaning</a>.</li>
 </ul>
 
 
