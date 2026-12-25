@@ -14,8 +14,8 @@ the entities.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
-- **Hour Beep Duration**, **Hour Beep Pitch**: 500 ms and 3000 Hz by default, like the original firmware. A new value plays the beep once, even
-  if **Hour Beep** is off. The buzzer may be quieter at other pitches. The alarm of the timer doesn't change.
+- **Hour Beep Duration**, **Hour Beep Pitch**: 500 ms and 3000 Hz by default, like the original firmware. A new value plays the beep once, but
+  only if **Hour Beep** is on. The buzzer may be quieter at other pitches. The alarm of the timer doesn't change.
 - **Status Display**: whether the tubes show when the clock starts, waits for the Wi-Fi or waits for Home Assistant, see
   [States](../guides/status.md). On by default. Off, they show the time or stay dark.
 - **Restart**: restarts the clock.

@@ -483,8 +483,8 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_timer_end(x * 1000);
-  # The defaults are those of the original firmware. A new value plays the beep, also while "Hour Beep" is off. That is in
-  # set_action and not in on_value, which also comes with the restored value at the start.
+  # The defaults are those of the original firmware. A new value plays the beep, but only while "Hour Beep" is on: it could disturb
+  # somebody. That is in set_action and not in on_value, which also comes with the restored value at the start.
   - platform: template
     id: hour_beep_duration
     name: Hour Beep Duration
@@ -498,10 +498,14 @@ number:
     restore_value: true
     optimistic: true
     set_action:
-      - script.execute:
-          id: beep
-          duration_ms: !lambda return x;
-          pitch_hz: !lambda return id(hour_beep_pitch).state;
+      - if:
+          condition:
+            switch.is_on: hour_beep
+          then:
+            - script.execute:
+                id: beep
+                duration_ms: !lambda return x;
+                pitch_hz: !lambda return id(hour_beep_pitch).state;
   - platform: template
     id: hour_beep_pitch
     name: Hour Beep Pitch
@@ -515,10 +519,14 @@ number:
     restore_value: true
     optimistic: true
     set_action:
-      - script.execute:
-          id: beep
-          duration_ms: !lambda return id(hour_beep_duration).state;
-          pitch_hz: !lambda return x;
+      - if:
+          condition:
+            switch.is_on: hour_beep
+          then:
+            - script.execute:
+                id: beep
+                duration_ms: !lambda return id(hour_beep_duration).state;
+                pitch_hz: !lambda return x;
   # 100 % are the timings of the original firmware, or of effects.h for what it doesn't have
   - platform: template
     name: Animation Speed
