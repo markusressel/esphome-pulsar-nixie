@@ -1566,9 +1566,12 @@
 <li><strong>Timer End Duration</strong>: how long the zeros stay, 30 seconds by default.</li>
 <li><strong>Timer Blink</strong>: whether they blink.</li>
 <li><strong>Timer Alarm</strong>: whether the clock beeps for the first 5 seconds.</li>
+<li><strong>Timer Alarm Pitch</strong> and <strong>Timer Alarm Volume</strong>: how it sounds. A new value plays a short beep, so you can try it out, but only if
+  <strong>Timer Alarm</strong> is on. The hour beep has its own settings.</li>
 </ul>
-<p>The defaults suit most uses. Without the alarm, keep <strong>Timer Blink</strong> on and set a longer <strong>Timer End Duration</strong>, e.g. 120 seconds, so that
-you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.</p>
+<p>The defaults suit most uses. 100 % is the volume of the original firmware, the loudest one. The buzzer may be quieter at other pitches than
+3000 Hz, so try the alarm before you rely on it.</p>
+<p>Without the alarm, keep <strong>Timer Blink</strong> on and set a longer <strong>Timer End Duration</strong>, e.g. 120 seconds, so that you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.</p>
 <h2 id="in-automations">In automations<a class="headerlink" href="#in-automations" title="Permanent link">&para;</a></h2>
 <p>The action <code>esphome.nixiepixel_start_timer</code> starts it with any duration, up to 359999 seconds (99:59:59):</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_timer</span>

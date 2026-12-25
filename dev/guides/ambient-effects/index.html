@@ -1657,7 +1657,7 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 <tbody>
 <tr>
 <td><strong>Ambient Wave</strong></td>
-<td>A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1.7 seconds.</td>
+<td>A pulse runs over the tubes, from left to right or in another <a href="#ambient-wave">direction</a>. Each tube gets darker, then brighter, then normal. 1.7 seconds.</td>
 <td>Every 20 to 40 seconds</td>
 </tr>
 <tr>
@@ -1677,7 +1677,10 @@ them plays, see <a href="#speed">Speed</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.</p>
 <h2 id="ambient-wave">Ambient Wave<a class="headerlink" href="#ambient-wave" title="Permanent link">&para;</a></h2>
 <p>Each tube goes down to 40 % of its light and then up to 200 %, for 0.4 seconds in total. The next tube begins 0.12 seconds later.</p>
+<p><strong>Ambient Wave Direction</strong> sets where it runs: "Left to right", "Right to left", "From the center" or "To the center". The last two are
+two waves at once, one on each side, with 0.2 seconds from tube to tube. A new direction plays the wave once, like a new <a href="#speed">speed</a>.</p>
 <p><img alt="A wave of darker and brighter light runs over the tubes" src="../../images/ambient-wave.svg" /></p>
+<p><img alt="Two waves run from the center to both sides" src="../../images/ambient-wave-from-center.svg" /></p>
 <h2 id="ambient-glints">Ambient Glints<a class="headerlink" href="#ambient-glints" title="Permanent link">&para;</a></h2>
 <p>Each tube goes up to twice as much light within 0.08 seconds and settles in 0.6 seconds. The next one begins 0.12 seconds after it, in no
 order. Without room for more light, the tubes go down to 30 % instead.</p>
@@ -1688,7 +1691,8 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 <p><img alt="Some tubes flicker, one shortly after the other" src="../../images/ambient-glitch.svg" /></p>
 <h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
 <p>There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 50 % for
-the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how often it comes.</p>
+the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how
+often it comes.</p>
 <p>A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 <a href="#when-they-play">times when they wait</a> you don't see it.</p>
 <h2 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h2>
