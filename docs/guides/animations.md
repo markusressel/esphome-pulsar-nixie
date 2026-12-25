@@ -268,7 +268,7 @@ the code of the firmware:
 
 ## Time and dots
 
-- **Time Format** (on the device "NixiePixel"): "hh:mm:ss", or "hh:mm" on the first four tubes. The last two tubes and the dot before
+- **Time Format** (on the device "NixiePixel"): `hh:mm:ss`, or `hh:mm` on the first four tubes. The last two tubes and the dot before
   them are dark then. The timer always has its seconds.
 - **Leading Zero** (on the device "NixiePixel"): whether it is 09:05 or 9:05. Without the zero the first tube is dark until 10. By default that is
   so with 12 hours, and not with 24.
