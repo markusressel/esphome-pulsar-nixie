@@ -28,7 +28,7 @@ just docs         # builds the documentation, broken links fail
 
 ## Rules
 
-- **Decisions belong into the headers** (`clock_display.h`, `effects.h`, `faces.h`, `status.h`, `text.h`, `tube_frame.h`, `tube_wear.h`, `values.h`). They don't access the hardware
+- **Decisions belong into the headers** (`ambient.h`, `clock_display.h`, `effects.h`, `faces.h`, `status.h`, `text.h`, `tube_frame.h`, `tube_wear.h`, `values.h`). They don't access the hardware
   and are tested on the PC. `nixie_tubes.cpp` and the YAML files only connect them.
 - **Tests**: every change of behaviour comes with one. `just test` fails under 100 % line and branch coverage of the headers.
 - **Safe for the tubes**: at most one tube is lit at a time, no tube may stay lit when the main loop hangs, or the clock restarts or updates, and
@@ -37,7 +37,7 @@ just docs         # builds the documentation, broken links fail
   its setting are lost. Moving it to another device resets its setting.
 - **Hardware facts need a source**: a photo, an address in the original firmware, or a measurement. Say whether it is proven or likely.
 - **No code of the original firmware**: it is closed. Describe what it does.
-- **Documentation**: change it together with the code. After changing an animation or a state run `just docs-images`.
+- **Documentation**: change it together with the code. After changing an animation, an effect or a state run `just docs-images`.
 
 ## Pull requests
 

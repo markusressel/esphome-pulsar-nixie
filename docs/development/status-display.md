@@ -25,7 +25,8 @@ back with the next picture. What is underneath goes on. The wear counts what is 
 | The start and the wait for the Wi-Fi only after the clock got power (`ESP_RST_POWERON`, `ESP_RST_BROWNOUT`) | The clock restarts by itself after 10 minutes without Wi-Fi and an hour without Home Assistant. Nobody is waiting then, and the time would disappear for nothing. |
 | 30 s at most for the Wi-Fi | Somebody who has just plugged it in wants to know that it tries. After that the time is more useful. |
 | The hint of a missing Wi-Fi after 5 minutes | Short interruptions don't matter. It has to be clearly less than the 10 minutes after which the clock restarts, or it would never come. |
-| Hints start at second 53 | The nixie effect and the values of **Show Every** start at second 0 and 30, and take up to 22 s with the slowest effect. A hint takes up to 5 s, so it fits before the next minute. |
+| Hints start at second 53 | The nixie effect and the values of **Show Every** start at second 0 and 30, and take up to 22 s with the slowest flip. A hint takes up to 5 s, so it fits before the next minute. |
+| A hint is left out if the time isn't back at second 53 | All four values and a face take 14 s and six nixie effects. "Decode" and "Rubber band" at 50 or 55 % make that 23 to 25 s. A later hint wouldn't fit before the next minute. |
 | The wake animation after a hint only if it ends within the minute | With a slow **Animation Speed** it would hide the values at second 0. The time is just there then. |
 | A wait of 30 s before the address, with a known time | A clock that was set up before it had this feature has no mark yet. Home Assistant connects within seconds then. |
 | The address with a known time never after a restart by itself | Without Home Assistant the clock restarts every hour. Somebody who uses it that way would lose the time again and again. |

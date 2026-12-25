@@ -20,6 +20,12 @@ The clock shows its [state](status.md), as long as **Status Display** is on:
 
 If one digit stays dark or lights up unevenly while all tubes count, it may need a [cleaning](digit-cleaning.md#clean-the-digits-by-hand).
 
+## A tube flickers now and then
+
+Is **Ambient Glitch** or **Ambient Glints** on, on the device "NixiePixel Effects"? Then it is an [effect](ambient-effects.md). With
+both off, a tube that flickers in a fade needs a longer [**Fade Minimum Pulse**](brightness.md#smooth-fades). If it also flickers with
+a steady brightness, look for a loose tube: unplug the clock first.
+
 ## The time is wrong
 
 Set `timezone` in `nixiepixel.yaml` to your time zone, and update the clock. Home Assistant sets the clock whenever it is
@@ -29,8 +35,8 @@ For 12 instead of 24 hours use the setting **Hour Format**.
 
 ## The clock doesn't join the Wi-Fi
 
-A digit [wanders over the tubes](status.md#waiting-for-the-wi-fi): all the time without a known time, else only for 30 seconds after the clock got
-power, and once a minute after 5 minutes.
+A digit [wanders over the tubes](status.md#waiting-for-the-wi-fi): all the time without a known time, else only for 30 seconds after
+the clock got power, and once a minute after 5 minutes.
 
 - The ESP32-C3 only knows 2.4 GHz.
 - Check the name and password in `secrets.yaml`. Both are case-sensitive.
@@ -45,7 +51,8 @@ show what happened.
 
 ## Entities changed after an update
 
-ESPHome identifies entities by their name. After a rename Home Assistant shows a new entity, and the old one as unavailable: delete that one.
+ESPHome identifies entities by their name. After a rename Home Assistant shows a new entity, and the old one as unavailable: delete
+that one.
 
 ## Something else
 

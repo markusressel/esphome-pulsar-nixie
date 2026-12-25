@@ -23,6 +23,7 @@ nav = [
   ] },
   { "Guides" = [
     { "Animations and effects" = "guides/animations.md" },
+    { "Ambient effects" = "guides/ambient-effects.md" },
     { "Clock faces" = "guides/clock-faces.md" },
     { "Show values on cue" = "guides/show-values.md" },
     { "Show a text" = "guides/show-text.md" },
@@ -49,6 +50,7 @@ nav = [
     "development/index.md",
     { "Tube wear" = "development/tube-wear.md" },
     { "Display of the state" = "development/status-display.md" },
+    { "Effects" = "development/effects.md" },
   ] },
 ]
 

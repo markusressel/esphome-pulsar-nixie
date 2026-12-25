@@ -9,7 +9,7 @@ Suggestions to start with:
 
 | | "Tubes" | Why |
 |---|---|---|
-| By day | 70 % | The tubes are lit for about half the time of 100 %, which [spares them](tube-lifetime.md#brightness). "Glow" still has room for its extra light. |
+| By day | 70 % | The tubes are lit for about half the time of 100 %, which [spares them](tube-lifetime.md#brightness). "Glow" and the [ambient effects](ambient-effects.md) still have room for their extra light. |
 | At night | 30 % | About a sixth of the light of 100 %. Fades are still visible, and the corrections below mostly still work. |
 
 For the night, dim or switch off the tubes with an automation:
