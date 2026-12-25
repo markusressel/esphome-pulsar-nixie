@@ -720,7 +720,7 @@ TEST(ClockDisplay, DotsTakePartInTheAnimations) {
                         Case{SwitchAnimation::ONE_BY_ONE, 300, 750}, Case{SwitchAnimation::CENTER, 300, 300},
                         Case{SwitchAnimation::COUNT, 0, 0}, Case{SwitchAnimation::SLIDE, 600, 300},
                         Case{SwitchAnimation::FLIP_SEQUENCE, 0, 0}, Case{SwitchAnimation::ONE_BY_ONE_FLIP, 200, 500},
-                        Case{SwitchAnimation::CENTER_FLIP, 100, 100}}) {
+                        Case{SwitchAnimation::CENTER_FLIP, 100, 100}, Case{SwitchAnimation::SLOT_MACHINE, 0, 0}}) {
     ClockDisplay display;
     display.set_wake_animation(c.animation);
     display.set_sleep_animation(c.animation);
@@ -912,6 +912,58 @@ TEST(ClockDisplay, TurnsAroundInTheMiddleOfTheAnimation) {
   display.set_awake(true, 1750);
   EXPECT_EQ(display.get_picture(1750).digits, before);
   EXPECT_EQ(display.get_picture(2500).digits, time);
+}
+
+TEST(ClockDisplay, TheSlotMachineStopsAtTheTimeWhateverEffectIsChosen) {
+  for (const Effect effect : {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::GLOW}) {
+    for (uint32_t offset = 0; offset < 1000; offset += 50) {
+      ClockDisplay display;
+      display.set_wake_animation(SwitchAnimation::SLOT_MACHINE);
+      display.set_digit_effect(effect);
+      // also one of the whole display in the middle of it
+      display.set_display_effect(Effect::SHIFT_LEFT);
+      display.set_time(12, 34, 28, 0);
+      display.set_awake(true, offset);
+      display.set_brightness(1.0f);
+      uint32_t second = 28;
+      uint8_t last = display.get_picture(offset).digits[5];
+      for (uint32_t t = 0; t < 2000; t += 10) {
+        const uint32_t now = offset + t;
+        const bool changed = now / 1000 + 28 != second;
+        second = now / 1000 + 28;
+        display.set_time(12, 34, second, now);
+        const Digits digits = display.get_picture(now).digits;
+        const Digits expected = switch_frame(SwitchAnimation::SLOT_MACHINE, digit_pairs(12, 34, second), t);
+        ASSERT_EQ(digits, expected) << static_cast<int>(effect) << " from " << offset << " at " << t;
+        // one more step when the second changes, never back
+        ASSERT_LE((digits[5] + 10 - last) % 10, changed ? 2 : 1);
+        last = digits[5];
+      }
+      // then the clock goes on with its effects, which end with the change of the second
+      const uint32_t later = (offset + 1990) / 1000 * 1000 + 2000;
+      for (uint32_t now = offset + 2000; now <= later; now += 10) {
+        display.set_time(12, 34, now / 1000 + 28, now);
+        display.get_picture(now);
+      }
+      EXPECT_EQ(display.get_picture(later).digits, digit_pairs(12, 34, later / 1000 + 28)) << static_cast<int>(effect) << " from " << offset;
+    }
+  }
+}
+
+TEST(ClockDisplay, TheSlotMachineTurnsAroundInTheMiddle) {
+  ClockDisplay display = awake_display();
+  display.set_wake_animation(SwitchAnimation::SLOT_MACHINE);
+  display.set_sleep_animation(SwitchAnimation::SLOT_MACHINE);
+  display.set_brightness(1.0f);
+  display.set_time(12, 34, 50, 0);
+  display.set_awake(false, 0);
+  // the last tube starts first
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{1, 2, 3, 4, 5, 9}));
+  const Digits before = display.get_picture(900).digits;
+  EXPECT_EQ(before, switch_frame(SwitchAnimation::SLOT_MACHINE, {1, 2, 3, 4, 5, 0}, 1100));
+  display.set_awake(true, 900);
+  EXPECT_EQ(display.get_picture(900).digits, before);
+  EXPECT_EQ(display.get_picture(1800).digits, (Digits{1, 2, 3, 4, 5, 0}));
 }
 
 TEST(ClockDisplay, FlickersDifferentlyEveryTimeButNotWhenItTurnsAround) {

@@ -332,13 +332,21 @@ class ClockDisplay {
     // set_time() does this for the time and the faces
     if (this->is_timer_shown_() && now - this->ahead_start_ >= this->ahead_duration_)
       this->ahead_ = false;
+    // Its tubes have to know where they stop. An effect would show them other digits, so there is none meanwhile.
+    const bool rolling =
+        this->get_switch_animation_() == SwitchAnimation::SLOT_MACHINE && this->get_switch_time_left_(now) > 0.0f;
     // the effect of the whole display plays to its end
     if (!this->ahead_ && !this->animation_.is_whole_display_running(now)) {
       this->show_format_(now);
       if (!this->format_changed_ && !this->format_effect_) {
         this->show_current_(now);
-        this->show_next_(now);
+        if (!rolling)
+          this->show_next_(now);
       }
+    }
+    if (rolling) {
+      this->animation_.finish();
+      this->effect_over_time_ = Effect::NONE;
     }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     Fading fading = this->animation_.get_fading(now);
