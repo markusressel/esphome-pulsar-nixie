@@ -714,6 +714,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#glints" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Glints
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1779,6 +1790,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#glints" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Glints
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2088,6 +2110,13 @@ tube starts at the back with the 1 and goes to the front, until it reaches its d
 <p>We use the order 6 5 2 4 8 0 3 7 9 1 from the front to the back. It is likely, but <a href="../../development/effects/#the-order-of-the-digits-in-the-tube">not
 proven</a>.</p>
 <p>As with "Slot machine", the time changes without the digit effect and the nixie effect meanwhile.</p>
+<h3 id="glints">Glints<a class="headerlink" href="#glints" title="Permanent link">&para;</a></h3>
+<p>The tubes and dots flash one after the other in no particular order, every 0.12 seconds, and sink to a dim glow. Then all of them get
+bright together. It takes 2 seconds, and the order is different every time. As a sleep animation all of them get dim together, then each
+one flashes a last time and goes dark.</p>
+<p><img alt="Animation &quot;Glints&quot;" src="../../images/animation-glints.svg" /></p>
+<p>It fits the ambient effect <a href="../ambient-effects/">Glints</a>, which has the same kind of flashes while the time is shown. <strong>Ambient Glints Speed</strong> is only for
+that one, the animation runs with <strong>Animation Speed</strong>.</p>
 <h3 id="suggested-fades">Suggested fades<a class="headerlink" href="#suggested-fades" title="Permanent link">&para;</a></h3>
 <p>All four fades are on by default, which is the softest look. <strong>Wake Fade</strong> then hides the start of most animations: it takes a second, and
 in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %. These settings show more of the animation. The ones for
@@ -2155,6 +2184,12 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 <td>Off</td>
 <td>Off</td>
 <td>The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer.</td>
+</tr>
+<tr>
+<td>Glints</td>
+<td>Off</td>
+<td>On, or off for harder flashes</td>
+<td>Wake Fade would hide the flashes: the last one starts before it ends. The digit fade only makes their start softer.</td>
 </tr>
 </tbody>
 </table>
