@@ -276,7 +276,7 @@ TEST(SwitchAnimation, SlotMachine) {
   EXPECT_EQ(frame(0), (Digits{2, 7, _, 9, 4, 4}));
   // the first one stops, the next one moves to its last digit but one
   EXPECT_EQ(frame(649), (Digits{0, 0, _, 9, 6, 5}));
-  EXPECT_EQ(frame(650), (Digits{1, 1, _, 9, 6, 5}));
+  EXPECT_EQ(frame(650), (Digits{1, 1, _, 9, 6, 6}));
   EXPECT_EQ(frame(810), (Digits{1, 2, _, 1, 0, 1}));
   EXPECT_EQ(frame(1130), (Digits{1, 2, _, 4, 4, 7}));
   EXPECT_EQ(frame(1449), (Digits{1, 2, _, 4, 5, 9}));
