@@ -8,7 +8,7 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 
 | Switch | What it does | How often |
 |---|---|---|
-| **Ambient Wave** | A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1.7 seconds. | Every 20 to 40 seconds |
+| **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | Every 20 to 40 seconds |
 | **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 2 seconds. | Every 15 to 40 seconds |
 | **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | Every 1 to 5 minutes |
 
@@ -21,7 +21,12 @@ The pictures are drawn by the code of the firmware, in real time. They show the 
 
 Each tube goes down to 40 % of its light and then up to 200 %, for 0.4 seconds in total. The next tube begins 0.12 seconds later.
 
+**Ambient Wave Direction** sets where it runs: "Left to right", "Right to left", "From the center" or "To the center". The last two are
+two waves at once, one on each side, with 0.2 seconds from tube to tube. A new direction plays the wave once, like a new [speed](#speed).
+
 ![A wave of darker and brighter light runs over the tubes](../images/ambient-wave.svg)
+
+![Two waves run from the center to both sides](../images/ambient-wave-from-center.svg)
 
 ## Ambient Glints
 
@@ -40,7 +45,8 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 ## Speed
 
 There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 50 % for
-the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how often it comes.
+the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how
+often it comes.
 
 A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 [times when they wait](#when-they-play) you don't see it.

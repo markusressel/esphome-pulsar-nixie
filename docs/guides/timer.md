@@ -14,9 +14,13 @@ At the end the tubes show blinking zeros, and then the time comes back:
 - **Timer End Duration**: how long the zeros stay, 30 seconds by default.
 - **Timer Blink**: whether they blink.
 - **Timer Alarm**: whether the clock beeps for the first 5 seconds.
+- **Timer Alarm Pitch** and **Timer Alarm Volume**: how it sounds. A new value plays a short beep, so you can try it out, but only if
+  **Timer Alarm** is on. The hour beep has its own settings.
 
-The defaults suit most uses. Without the alarm, keep **Timer Blink** on and set a longer **Timer End Duration**, e.g. 120 seconds, so that
-you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.
+The defaults suit most uses. 100 % is the volume of the original firmware, the loudest one. The buzzer may be quieter at other pitches than
+3000 Hz, so try the alarm before you rely on it.
+
+Without the alarm, keep **Timer Blink** on and set a longer **Timer End Duration**, e.g. 120 seconds, so that you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.
 
 ## In automations
 

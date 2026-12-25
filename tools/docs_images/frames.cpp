@@ -84,9 +84,11 @@ static void print_nixie_effect(const char *name, Effect effect) {
 }
 
 /// Much more often than on the clock: it plays every `interval` ms
-static void print_ambient(const char *name, AmbientEffect effect, uint32_t interval, uint32_t duration) {
+static void print_ambient(const char *name, AmbientEffect effect, uint32_t interval, uint32_t duration,
+                          WaveDirection direction = WaveDirection::LEFT_TO_RIGHT) {
   ClockDisplay display;
   display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  display.set_wave_direction(direction, 0);
   // with room for more light
   print_time(name, display, 0.35f, 12 * 3600 + 34 * 60 + 56, duration, [&](uint32_t t) {
     if (t % interval != 500)
@@ -132,6 +134,7 @@ int main() {
   print_nixie_effect("nixie-effect-decode", Effect::DECODE);
   print_nixie_effect("nixie-effect-rubber-band", Effect::RUBBER_BAND);
   print_ambient("ambient-wave", AmbientEffect::WAVE, 4000, 4000);
+  print_ambient("ambient-wave-from-center", AmbientEffect::WAVE, 4000, 4000, WaveDirection::FROM_CENTER);
   print_ambient("ambient-glints", AmbientEffect::GLINTS, 2000, 4000);
   print_ambient("ambient-glitch", AmbientEffect::GLITCH, 4000, 4000);
   ClockDisplay display;

@@ -270,6 +270,7 @@ class ClockDisplay {
 
   /// Changes the brightness of the steady picture now and then, see ambient.h
   void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
+  void set_wave_direction(WaveDirection direction, uint32_t now) { this->ambient_.set_wave_direction(direction, now); }
   void set_ambient_speed(AmbientEffect effect, uint16_t percent, uint32_t now) { this->ambient_.set_speed(effect, percent, now); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
@@ -999,6 +1000,13 @@ class RestartTimeout {
   // or the start of the clock
   uint32_t last_connected_{0};
 };
+
+/// The PWM level of the buzzer for a volume in percent. The original firmware always uses 25 %, and we never go above it. The
+/// volume is squared because the ear hears small levels better.
+constexpr float buzzer_level(float volume) {
+  const float share = std::clamp(volume / 100.0f, 0.0f, 1.0f);
+  return 0.25f * share * share;
+}
 
 /// Once per hour, in its first minute.
 class HourBeep {

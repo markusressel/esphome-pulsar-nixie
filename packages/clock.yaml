@@ -196,13 +196,14 @@ script:
     parameters:
       duration_ms: uint32_t
       pitch_hz: float
+      volume: float
     then:
       - output.ledc.set_frequency:
           id: buzzer
           frequency: !lambda return pitch_hz;
       - output.set_level:
           id: buzzer
-          level: 25%
+          level: !lambda return nixie_tubes::buzzer_level(volume);
       - delay: !lambda return duration_ms;
       - output.turn_off: buzzer
   # The alarm of the timer, with the rhythm of the original firmware: about 5 s
@@ -211,13 +212,12 @@ script:
       - repeat:
           count: 17
           then:
-            # the hour beep can have another pitch
             - output.ledc.set_frequency:
                 id: buzzer
-                frequency: 3000Hz
+                frequency: !lambda return id(timer_alarm_pitch).state;
             - output.set_level:
                 id: buzzer
-                level: 25%
+                level: !lambda return nixie_tubes::buzzer_level(id(timer_alarm_volume).state);
             - delay: 200ms
             - output.turn_off: buzzer
             - delay: 100ms
@@ -483,8 +483,9 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_timer_end(x * 1000);
-  # The defaults are those of the original firmware. A new value plays the beep, but only while "Hour Beep" is on: it could disturb
-  # somebody. That is in set_action and not in on_value, which also comes with the restored value at the start.
+  # The defaults are those of the original firmware. A new value plays the beep, but only while its switch is on: it could
+  # disturb somebody. A ringing alarm takes it over with its next beep. That is in set_action and not in on_value, which also
+  # comes with the restored value at the start.
   - platform: template
     id: hour_beep_duration
     name: Hour Beep Duration
@@ -498,14 +499,9 @@ number:
     restore_value: true
     optimistic: true
     set_action:
-      - if:
-          condition:
-            switch.is_on: hour_beep
-          then:
-            - script.execute:
-                id: beep
-                duration_ms: !lambda return x;
-                pitch_hz: !lambda return id(hour_beep_pitch).state;
+      - lambda: |-
+          if (id(hour_beep).state && !id(timer_beeps).is_running())
+            id(beep).execute(x, id(hour_beep_pitch).state, id(hour_beep_volume).state);
   - platform: template
     id: hour_beep_pitch
     name: Hour Beep Pitch
@@ -519,14 +515,59 @@ number:
     restore_value: true
     optimistic: true
     set_action:
-      - if:
-          condition:
-            switch.is_on: hour_beep
-          then:
-            - script.execute:
-                id: beep
-                duration_ms: !lambda return id(hour_beep_duration).state;
-                pitch_hz: !lambda return x;
+      - lambda: |-
+          if (id(hour_beep).state && !id(timer_beeps).is_running())
+            id(beep).execute(id(hour_beep_duration).state, x, id(hour_beep_volume).state);
+  - platform: template
+    id: hour_beep_volume
+    name: Hour Beep Volume
+    icon: mdi:volume-high
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          if (id(hour_beep).state && !id(timer_beeps).is_running())
+            id(beep).execute(id(hour_beep_duration).state, id(hour_beep_pitch).state, x);
+  - platform: template
+    id: timer_alarm_pitch
+    name: Timer Alarm Pitch
+    device_id: timer_device
+    icon: mdi:sine-wave
+    entity_category: config
+    unit_of_measurement: Hz
+    min_value: 500
+    max_value: 5000
+    step: 100
+    initial_value: 3000
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          if (id(timer_alarm).state && !id(timer_beeps).is_running())
+            id(beep).execute(200, x, id(timer_alarm_volume).state);
+  - platform: template
+    id: timer_alarm_volume
+    name: Timer Alarm Volume
+    device_id: timer_device
+    icon: mdi:volume-high
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    set_action:
+      - lambda: |-
+          if (id(timer_alarm).state && !id(timer_beeps).is_running())
+            id(beep).execute(200, id(timer_alarm_pitch).state, x);
   # 100 % are the timings of the original firmware, or of effects.h for what it doesn't have
   - platform: template
     name: Animation Speed
@@ -800,6 +841,18 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
   - platform: template
+    name: Ambient Wave Direction
+    device_id: effects_device
+    icon: mdi:arrow-left-right
+    entity_category: config
+    options: [Left to right, Right to left, From the center, To the center]
+    initial_option: Left to right
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_wave_direction(static_cast<nixie_tubes::WaveDirection>(i), millis());
+  - platform: template
     name: Show Date
     device_id: effects_device
     icon: mdi:calendar
@@ -988,7 +1041,7 @@ interval:
             }
             id(tubes).set_time(now.hour, now.minute, now.second, millis(), now.timestamp);
             if (hour_beep_timer.due(now.hour, now.minute) && id(hour_beep).state)
-              id(beep).execute(id(hour_beep_duration).state, id(hour_beep_pitch).state);
+              id(beep).execute(id(hour_beep_duration).state, id(hour_beep_pitch).state, id(hour_beep_volume).state);
           } else {
             id(tubes).clear(millis());
           }
