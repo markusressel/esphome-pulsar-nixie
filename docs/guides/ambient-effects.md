@@ -8,12 +8,12 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 
 | Switch | What it does | How often |
 |---|---|---|
-| **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | Every 20 to 40 seconds |
-| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | Every 15 to 40 seconds |
-| **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | Every 1 to 5 minutes |
+| **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | About every 30 seconds |
+| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | About every 30 seconds |
+| **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | About every 3 minutes |
 
 These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
-them plays, see [Speed](#speed).
+them plays, see [Speed](#speed). How often each one comes is up to you, too: see [Interval](#interval).
 
 The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.
 
@@ -51,12 +51,22 @@ often it comes.
 A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 [times when they wait](#when-they-play) you don't see it.
 
+## Interval
+
+**Ambient Wave Interval**, **Ambient Glints Interval** and **Ambient Glitch Interval** set how often each one comes, from every 20 seconds
+to once an hour. It is an average: with 30 seconds, the next one comes after 15 to 45 seconds. The defaults are 30 seconds for the wave and
+the glints, and 180 seconds for the glitch. A new interval doesn't play the effect.
+
+After each effect there are at least 5 seconds of rest, whichever one comes next. An effect that is due meanwhile waits, and the one that
+has waited the longest comes first. So with short intervals for all three they come a bit less often than you set, but none is left out.
+
 ## Suggested settings
 
 | | Setting | Why |
 |---|---|---|
 | "Tubes" | 70 % or less | A tube can only get brighter if there is room for it. At 70 % there is room for twice as much light. Above about 80 % the glints get darker instead of brighter, and at 100 % the wave only gets darker. |
 | **Fade Minimum Pulse** | 30 µs, the default | It is also the limit for the dark part of the wave, and for glints that get darker. With 100 µs and a very dark display they can't get darker. The glitch always can. |
+| A rare surprise | All intervals at 600 seconds or more | You see one of them every few minutes |
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
 | A sparkling look | Glints, with the wake and sleep animation "Glints" | The same flashes when the tubes go on and off |
@@ -81,13 +91,14 @@ What would have come in such a time is left out, and the next one comes after a 
 with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
 time, it doesn't show its effect at once either.
 
-Only one plays at a time. They have their own [speeds](#speed): **Effect Speed** and **Animation Speed** don't change them.
+Only one plays at a time, with a [rest](#interval) after it and after everything in the list above. What you want to see now, with a switch
+or a new speed, comes without the rest. They have their own [speeds](#speed): **Effect Speed** and **Animation Speed** don't change them.
 
 ## Good to know
 
 - They hardly matter for the [wear](tube-lifetime.md): together they change it by less than 1 %. The wear sensors count the light as it
   really is.
-- The switches and speeds keep their state over restarts and updates.
+- The switches, speeds and intervals keep their state over restarts and updates.
 - A tube flickers although **Ambient Glitch** and **Ambient Glints** are off? See
   [Troubleshooting](troubleshooting.md#a-tube-flickers-now-and-then).
 

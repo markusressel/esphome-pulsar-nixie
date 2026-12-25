@@ -279,6 +279,7 @@ class ClockDisplay {
   void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
   void set_wave_direction(WaveDirection direction, uint32_t now) { this->ambient_.set_wave_direction(direction, now); }
   void set_ambient_speed(AmbientEffect effect, uint16_t percent, uint32_t now) { this->ambient_.set_speed(effect, percent, now); }
+  void set_ambient_interval(AmbientEffect effect, uint16_t seconds, uint32_t now) { this->ambient_.set_interval(effect, seconds, now); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
   void set_date_format(DateFormat format) { this->date_format_ = format; }

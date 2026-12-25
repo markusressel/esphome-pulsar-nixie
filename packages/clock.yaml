@@ -641,6 +641,52 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_ambient_speed(nixie_tubes::AmbientEffect::GLITCH, x, millis());
+  # On average, at random between half of it and one and a half. There are always at least 5 s between two effects, see ambient.h.
+  - platform: template
+    name: Ambient Wave Interval
+    device_id: effects_device
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 20
+    max_value: 3600
+    step: 10
+    mode: box
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_interval(nixie_tubes::AmbientEffect::WAVE, x, millis());
+  - platform: template
+    name: Ambient Glints Interval
+    device_id: effects_device
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 20
+    max_value: 3600
+    step: 10
+    mode: box
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_interval(nixie_tubes::AmbientEffect::GLINTS, x, millis());
+  - platform: template
+    name: Ambient Glitch Interval
+    device_id: effects_device
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 20
+    max_value: 3600
+    step: 10
+    mode: box
+    initial_value: 180
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_interval(nixie_tubes::AmbientEffect::GLITCH, x, millis());
   - platform: template
     name: Dots Blink Duration
     device_id: effects_device
