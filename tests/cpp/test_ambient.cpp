@@ -240,7 +240,7 @@ struct Interval {
   AmbientEffect effect;
   uint32_t shortest, longest;
 };
-constexpr Interval INTERVALS[] = {{WAVE, 20000, 40000}, {GLINTS, 15000, 40000}, {GLITCH, 60000, 300000}};
+constexpr Interval INTERVALS[] = {{WAVE, 15000, 45000}, {GLINTS, 15000, 45000}, {GLITCH, 90000, 270000}};
 
 /// The time between two starts, over the wrap-around of the milliseconds
 static std::vector<uint32_t> get_waits(Ambient &ambient, uint32_t runs, const std::function<bool(uint32_t)> &is_blocked) {
@@ -258,7 +258,7 @@ static std::vector<uint32_t> get_waits(Ambient &ambient, uint32_t runs, const st
       last = t;
     }
     was_running = ambient.is_running();
-    if (t > runs * 40 * MINUTE)
+    if (t > runs * 100 * MINUTE)
       break;
   }
   return waits;
@@ -288,16 +288,18 @@ TEST(Ambient, WhatIsDueDuringAPauseIsLeftOut) {
       ambient.pause(START - MINUTE + t);
     uint32_t t = 8 * 60 * MINUTE;
     uint32_t soon = 0;
-    // how often it comes in the first second after a pause: only by chance
+    // how often it comes right after the rest that follows a pause: only by chance
     for (int i = 0; i < 100; i++) {
-      for (const uint32_t end = t + 1000; t < end; t += 50) {
+      bool played = false;
+      for (const uint32_t end = t + 6000; t < end; t += 50) {
         ambient.play(ALL_LIT, 2.0f, START - MINUTE + t);
-        soon += ambient.is_running();
+        played |= ambient.is_running();
       }
+      soon += played;
       for (const uint32_t end = t + 10 * MINUTE; t < end; t += 1000)
         ambient.pause(START - MINUTE + t);
     }
-    EXPECT_LE(soon, 20 * 20) << int(effect);
+    EXPECT_LE(soon, 55) << int(effect);
   }
 }
 
@@ -336,6 +338,140 @@ TEST(Ambient, OneWaitsForTheEndOfTheOther) {
   EXPECT_EQ(runs, 2);
   EXPECT_GE(end, 1000 + 920 + 700 - 1);
   EXPECT_LE(end, 1000 + 1160 + 2100);
+}
+
+struct AmbientProbe : Ambient {
+  using Ambient::effect_;
+};
+
+TEST(Ambient, ThereIsARestBetweenTwoAndNoneWaitsForever) {
+  // the defaults, and much more than there is time for
+  for (const uint32_t seconds : {0, 20}) {
+    AmbientProbe ambient;
+    for (const AmbientEffect effect : ALL_AMBIENT) {
+      ambient.set(effect, true, START - MINUTE);
+      ambient.set_speed(effect, 25, START - MINUTE);
+      if (seconds > 0)
+        ambient.set_interval(effect, seconds, START - MINUTE);
+    }
+    // the switches showed them all
+    ambient.pause(START - MINUTE);
+    std::array<uint32_t, 3> last{}, longest{}, counts{};
+    uint32_t end = 0, shortest_rest = UINT32_MAX;
+    bool was_running = false;
+    for (uint32_t t = 0; t < 10 * 60 * MINUTE; t += 50) {
+      ambient.play(ALL_LIT, 2.0f, START - MINUTE + t);
+      if (ambient.is_running() && !was_running) {
+        shortest_rest = std::min(shortest_rest, t - end);
+        const auto index = static_cast<size_t>(ambient.effect_);
+        longest[index] = std::max(longest[index], t - last[index]);
+        last[index] = t;
+        counts[index]++;
+      }
+      if (!ambient.is_running() && was_running)
+        end = t;
+      was_running = ambient.is_running();
+    }
+    EXPECT_EQ(shortest_rest, 5000);
+    for (size_t index = 0; index < 3; index++) {
+      SCOPED_TRACE(index);
+      // at most the two others come before it, each with its rest
+      EXPECT_LE(longest[index], (seconds > 0 ? 30000 : INTERVALS[index].longest) + 3 * (5000 + 9000));
+      EXPECT_GE(counts[index], 100);
+    }
+    if (seconds > 0) {
+      EXPECT_NEAR(counts[0], counts[2], counts[0] / 5);
+    }
+  }
+}
+
+TEST(Ambient, RestsAfterAPauseButNotForSomebodyWhoWantsToSeeIt) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    for (const bool speed : {true, false}) {
+      Ambient ambient;
+      ambient.set(WAVE, true, START - MINUTE);
+      ambient.set_interval(WAVE, 20, START - MINUTE);
+      // the wave is often due in one of the rests
+      uint32_t now = START - MINUTE;
+      for (int i = 0; i < 100; i++) {
+        ambient.pause(now);
+        for (const uint32_t end = now + 5000; now != end; now += 50) {
+          ambient.play(ALL_LIT, 2.0f, now);
+          ASSERT_FALSE(ambient.is_running());
+        }
+      }
+      now -= 50;
+      if (speed) {
+        ambient.set_speed(effect, 50, now);
+      } else {
+        ambient.set(effect, false, now);
+        ambient.set(effect, true, now);
+      }
+      ambient.play(ALL_LIT, 2.0f, now);
+      ASSERT_TRUE(ambient.is_running());
+    }
+  }
+}
+
+TEST(Ambient, WhatSomebodyWantsToSeeComesBeforeTheOthers) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    AmbientProbe ambient;
+    for (const AmbientEffect other : ALL_AMBIENT) {
+      ambient.set(other, true, START);
+      ambient.pause(START);
+    }
+    // all of them are due
+    ambient.set_speed(effect, 50, START + 10 * MINUTE);
+    ambient.play(ALL_LIT, 2.0f, START + 10 * MINUTE);
+    ASSERT_TRUE(ambient.is_running());
+    EXPECT_EQ(ambient.effect_, effect);
+  }
+}
+
+TEST(Ambient, TheIntervalSetsHowOftenItComes) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    for (const uint32_t seconds : {20, 100, 3600}) {
+      SCOPED_TRACE(::testing::Message() << int(effect) << " " << seconds);
+      Ambient ambient;
+      ambient.set(effect, true, START - MINUTE);
+      ambient.pause(START - MINUTE);
+      ambient.set_interval(effect, seconds, START - MINUTE);
+      const auto waits = get_waits(ambient, 60, [](uint32_t) { return false; });
+      ASSERT_EQ(waits.size(), 60);
+      uint64_t total = 0;
+      for (const uint32_t wait : waits) {
+        ASSERT_GE(wait, seconds * 500);
+        ASSERT_LE(wait, seconds * 1500 + 50);
+        total += wait;
+      }
+      EXPECT_NEAR(total / waits.size(), seconds * 1000, seconds * 150);
+    }
+  }
+}
+
+TEST(Ambient, ANewIntervalDoesNotPlayIt) {
+  Ambient ambient;
+  // switched off it stays off
+  ambient.set_interval(WAVE, 20, START);
+  EXPECT_FALSE(ambient.is_active());
+  // something to show stays
+  ambient.set(WAVE, true, START);
+  ambient.set_interval(WAVE, 30, START);
+  ambient.play(ALL_LIT, 2.0f, START);
+  EXPECT_TRUE(ambient.is_running());
+  // the time starts anew, but not with the same interval
+  ambient.set_interval(WAVE, 600, START + 1000);
+  for (uint32_t t = 1000; t < 300000; t += 50) {
+    ambient.play(ALL_LIT, 2.0f, START + t);
+    ambient.set_interval(WAVE, 600, START + t);
+    ASSERT_FALSE(ambient.is_running());
+  }
+  uint32_t t = 300000;
+  for (; t < 902000 && !ambient.is_running(); t += 50) {
+    ambient.play(ALL_LIT, 2.0f, START + t);
+    ambient.set_interval(WAVE, 600, START + t);
+  }
+  EXPECT_TRUE(ambient.is_running());
 }
 
 TEST(Ambient, ASwitchStartsAndEndsItAtOnce) {
@@ -589,14 +725,15 @@ TEST(AmbientDisplay, WhatIsDueDuringACleaningIsLeftOut) {
     for (uint32_t t = 0; t < 5 * MINUTE; t += 1000, clock.now += 1000)
       ASSERT_TRUE(clock.display.get_picture(clock.now).cleaning);
     bool played = false;
-    clock.run(1000, [&] {
+    // with the rest after it
+    clock.run(6000, [&] {
       ASSERT_FALSE(clock.picture.cleaning);
       played |= clock.display.is_animating();
     });
     soon += played;
   }
-  // only by chance: it comes every 20 to 40 s
-  EXPECT_LE(soon, 5);
+  // only by chance: it comes every 15 to 45 s
+  EXPECT_LE(soon, 20);
 }
 
 TEST(AmbientDisplay, TheLargerOneOfGlowAndTheEffectCounts) {

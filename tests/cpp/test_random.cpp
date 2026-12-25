@@ -146,8 +146,8 @@ class RandomClock {
       case 29: display.clean_if_neglected(this->below_(6), this->below_(10), this->below_(200), now); break;
       case 30: display.stop_protection(now); break;
       case 31: display.set_dots_duration(50 + this->below_(951)); break;
-      case 32:
-      case 33: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;
+      case 33: display.set_ambient_interval(static_cast<AmbientEffect>(this->below_(3)), 20 + this->below_(100), now); break;
+      case 32: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;
     }
   }
   Effect random_digit_effect_() {

@@ -61,13 +61,15 @@ The wear is counted from the finished picture, so it is right without knowing ab
 |---|---|
 | They only play over a steady picture. A digit effect doesn't count, as it only takes a part of the tubes. | Two effects on the whole display would look like a mistake |
 | What is due while it can't play is left out, with a new random time | If it stayed due, all of them would play right after the tubes wake up. If the time started anew during each pause, some would never come: with **Show Every** 30 seconds the wave and the glitch would have no chance. |
-| What is due while another one plays waits for its end | It is only a second or two, or some at a low speed |
+| 5 seconds of rest after each one, and after each pause | Two effects back to back are too much. It also keeps them away from a nixie effect. |
+| What is due while another one plays, or in the rest, waits. The one that has waited the longest comes first. | At a fixed order, the wave and the glints could keep the glitch from ever coming. This way at most the two others come before it. |
+| A switch or a new speed plays without the rest | Somebody wants to see it now |
 | Glints only get brighter with room for 1.5 times the light, and all of them darker without it | Less isn't visible as a sparkle, and both kinds at once would look like a mistake |
 | Glints are on 3 to 5 tubes, and soft | A jump on a single tube looks like a loose contact |
 | The glitch is on 2 or 3 tubes, with random starts and lengths | Even turns look like a machine. The other tubes stay lit, so the time stays readable. |
 | A new speed plays an effect that is off, too | So you can choose the speed before you switch it on. It is left out like everything else while nothing can play, so a restored speed doesn't play at the start. |
 | Nothing plays at the start | It needs no code: the restored switches count as turned on while the tubes are still dark, which leaves the first one out |
-| The random times come from the time and a counter | No start time gets older than 5 minutes, so the wrap-around of the milliseconds after 49.7 days doesn't matter |
+| The random times come from the time and a counter | No start time gets older than some hours, so the wrap-around of the milliseconds after 49.7 days doesn't matter |
 | The main loop only runs faster while one plays, and they never count as busy | They must not delay a restart |
 
 ## What only a clock can show

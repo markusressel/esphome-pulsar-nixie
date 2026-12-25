@@ -52,6 +52,8 @@ the entities.
 - **Ambient Wave Direction**: "Left to right" (the default), "Right to left", "From the center" or "To the center".
 - **Ambient Wave Speed**, **Ambient Glints Speed**, **Ambient Glitch Speed**: how fast each of them plays. A new speed plays it once, even if
   its switch is off. 60, 35 and 80 % by default.
+- **Ambient Wave Interval**, **Ambient Glints Interval**, **Ambient Glitch Interval**: how often each of them comes, on average. 30, 30 and
+  180 seconds by default. There are always at least 5 seconds of rest between two of them.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 
