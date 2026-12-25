@@ -19,7 +19,7 @@
       
       
       
-        <link rel="prev" href="../use-as-package/">
+        <link rel="prev" href="../status/">
       
       
         <link rel="next" href="../../reference/entities/">
@@ -456,6 +456,8 @@
       
         
       
+        
+      
     
     
     
@@ -747,6 +749,33 @@
                   
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States: start, Wi-Fi, Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
     
   
   
@@ -813,6 +842,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         The tubes stay dark
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tubes-dont-show-the-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tubes don't show the time
       </span>
     </span>
   </a>
@@ -1202,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1282,6 +1324,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/status-display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Display of the state
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -1335,6 +1404,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         The tubes stay dark
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tubes-dont-show-the-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tubes don't show the time
       </span>
     </span>
   </a>
@@ -1460,6 +1540,8 @@
       
         
       
+        
+      
     
     
     
@@ -1502,15 +1584,52 @@
 <h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
 <h2 id="the-tubes-stay-dark">The tubes stay dark<a class="headerlink" href="#the-tubes-stay-dark" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Is the light "Tubes" on? It stays off after the first installation. "Tubes" also has to be on for a <a href="../show-text/">text</a> and for "Calibration".</li>
+<li>Is the light "Tubes" on? It has to be on for a <a href="../show-text/">text</a> and for "Calibration".</li>
 <li>The clock is dark while an update is written.</li>
-<li>The clock needs to know the time once: from Home Assistant, or from its clock chip. An empty battery (CR1220) loses it when unplugged.</li>
+<li>Is <strong>Status Display</strong> on? Off, the clock is dark while it doesn't know the time. It gets the time from Home Assistant, or from its clock
+  chip. An empty battery (CR1220) loses it when unplugged.</li>
 </ul>
+<h2 id="the-tubes-dont-show-the-time">The tubes don't show the time<a class="headerlink" href="#the-tubes-dont-show-the-time" title="Permanent link">&para;</a></h2>
+<p>The clock shows its <a href="../status/">state</a>, as long as <strong>Status Display</strong> is on:</p>
+<table>
+<thead>
+<tr>
+<th>On the tubes</th>
+<th>Means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All tubes count from 0 to 9 together, once</td>
+<td>The clock has just got power</td>
+<td>Nothing. If this comes again and again, the power supply may be too weak or have a loose contact.</td>
+</tr>
+<tr>
+<td>A digit wanders over the tubes, all the time</td>
+<td>No Wi-Fi, and the time is not known. A wrong password looks the same.</td>
+<td><a href="#the-clock-doesnt-join-the-wi-fi">The clock doesn't join the Wi-Fi</a>. If this comes whenever the clock was unplugged, replace the battery (CR1220).</td>
+</tr>
+<tr>
+<td>A digit wanders over the tubes, once a minute</td>
+<td>The Wi-Fi has been gone for 5 minutes or longer</td>
+<td>Is the access point on? The time is still right.</td>
+</tr>
+<tr>
+<td>One to three digits on the right, and the dots take turns</td>
+<td>The end of the IP address. The clock waits for Home Assistant.</td>
+<td><a href="../../getting-started/install/#add-it-to-home-assistant">Add it to Home Assistant</a>. If it is there already, look for an error of the ESPHome integration.</td>
+</tr>
+</tbody>
+</table>
+<p>If one digit stays dark or lights up unevenly while all tubes count, it may need a <a href="../digit-cleaning/#clean-the-digits-by-hand">cleaning</a>.</p>
 <h2 id="the-time-is-wrong">The time is wrong<a class="headerlink" href="#the-time-is-wrong" title="Permanent link">&para;</a></h2>
 <p>Set <code>timezone</code> in <code>nixiepixel.yaml</code> to your time zone, and update the clock. Home Assistant sets the clock whenever it is
-connected.</p>
+connected. A new clock can be wrong by some hours until it connects for the first time.</p>
 <p>For 12 instead of 24 hours use the setting <strong>Hour Format</strong>.</p>
 <h2 id="the-clock-doesnt-join-the-wi-fi">The clock doesn't join the Wi-Fi<a class="headerlink" href="#the-clock-doesnt-join-the-wi-fi" title="Permanent link">&para;</a></h2>
+<p>A digit <a href="../status/#waiting-for-the-wi-fi">wanders over the tubes</a>: all the time without a known time, else only for 30 seconds after the clock got
+power, and once a minute after 5 minutes.</p>
 <ul>
 <li>The ESP32-C3 only knows 2.4 GHz.</li>
 <li>Check the name and password in <code>secrets.yaml</code>. Both are case-sensitive.</li>
@@ -1563,7 +1682,7 @@ show what happened.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../use-as-package/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Use as a package">
+          <a href="../status/" class="md-footer__link md-footer__link--prev" aria-label="Previous: States: start, Wi-Fi, Home Assistant">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1573,7 +1692,7 @@ show what happened.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Use as a package
+                States: start, Wi-Fi, Home Assistant
               </div>
             </div>
           </a>

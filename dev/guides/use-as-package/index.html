@@ -22,7 +22,7 @@
         <link rel="prev" href="../tube-lifetime/">
       
       
-        <link rel="next" href="../troubleshooting/">
+        <link rel="next" href="../status/">
       
       
         
@@ -456,6 +456,8 @@
       
         
       
+        
+      
     
     
     
@@ -748,6 +750,33 @@
 
       </a>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States: start, Wi-Fi, Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1099,6 +1128,8 @@
       
         
       
+        
+      
     
     
     
@@ -1167,6 +1198,33 @@
     
   
   Tube wear
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/status-display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Display of the state
 
     
   </span>
@@ -1278,6 +1336,8 @@
       
         
       
+        
+      
     
     
     
@@ -1362,6 +1422,9 @@
   new device, and with another key neither Home Assistant nor the update over Wi-Fi can connect.</li>
 <li><strong>Pin a commit</strong> instead of <code>main</code> for builds that only change when you want them to.</li>
 <li>ESPHome says "Found and merged multiple configurations for ota". That is right: the package switches the tubes off during an update.</li>
+<li><strong>Your own <code>on_client_connected</code> (<code>api:</code>) and <code>on_disconnect</code> (<code>wifi:</code>) have to be lists of actions</strong>, without <code>then:</code>. ESPHome joins lists, but
+  with <code>then:</code> yours replace the ones of the package, without a warning. The clock then doesn't notice Home Assistant, and shows its
+  <a href="../status/#waiting-for-home-assistant">address</a> after every start.</li>
 <li>You can change what is in the package with
   <a href="https://esphome.io/components/packages/#extend"><code>!extend</code> and <code>!remove</code></a>.</li>
 </ul>
@@ -1419,13 +1482,13 @@
         
         
           
-          <a href="../troubleshooting/" class="md-footer__link md-footer__link--next" aria-label="Next: Troubleshooting">
+          <a href="../status/" class="md-footer__link md-footer__link--next" aria-label="Next: States: start, Wi-Fi, Home Assistant">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Troubleshooting
+                States: start, Wi-Fi, Home Assistant
               </div>
             </div>
             <div class="md-footer__button md-icon">

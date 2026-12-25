@@ -7,6 +7,9 @@
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/</loc>
       </url>
       <url>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/status-display/</loc>
+      </url>
+      <url>
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/development/tube-wear/</loc>
       </url>
       <url>
@@ -35,6 +38,9 @@
       </url>
       <url>
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/show-values/</loc>
+      </url>
+      <url>
+        <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/status/</loc>
       </url>
       <url>
         <loc>https://markusressel.github.io/esphome-pulsar-nixie/latest/guides/timer/</loc>

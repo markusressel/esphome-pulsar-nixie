@@ -464,6 +464,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-it-to-home-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add it to Home Assistant
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#update" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -526,6 +537,8 @@
   
     
     
+      
+        
       
         
       
@@ -822,6 +835,33 @@
     
   
   Use as a package
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  States: start, Wi-Fi, Home Assistant
 
     
   </span>
@@ -1180,6 +1220,8 @@
       
         
       
+        
+      
     
     
     
@@ -1248,6 +1290,33 @@
     
   
   Tube wear
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/status-display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Display of the state
 
     
   </span>
@@ -1335,6 +1404,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         First start with the tubes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-it-to-home-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add it to Home Assistant
       </span>
     </span>
   </a>
@@ -1455,17 +1535,16 @@
 </ol>
 <h2 id="flash-over-usb">Flash over USB<a class="headerlink" href="#flash-over-usb" title="Permanent link">&para;</a></h2>
 <p>The USB port is only reachable with the tubes removed. Unplug everything, let the capacitors discharge, and take the tubes out.
-Remember the place of each one. Then connect only USB, not the normal supply.</p>
+Remember the place of each one. Then connect only USB, not the normal supply.
+<strong>USB powers the high voltage too:</strong> don't touch the board or the empty sockets while it is connected.</p>
 <ol>
 <li><strong><code>just backup</code></strong> saves the original firmware with its settings to <code>backups/</code>. It only reads. Keep a second copy somewhere else.</li>
 <li><strong><code>just flash</code></strong> builds, tests and writes the new firmware. It refuses to run without a backup. If the clock isn't
    <code>/dev/ttyACM0</code>, pass the port: <code>just flash /dev/ttyACM1</code>.</li>
 <li>The log has to show two I2C devices, <code>0x68</code> (clock chip) and <code>0x76</code> (climate sensor), and the IP address.</li>
-<li>Home Assistant finds the clock by itself, under Settings &gt; Devices &amp; services. It asks for the encryption key: that is
-   <code>api_encryption_key</code> in <code>secrets.yaml</code>.</li>
 <li><strong><code>just flash &lt;IP address&gt;</code></strong> updates it over Wi-Fi. Try this now: USB is not reachable once the tubes are back in.</li>
-<li>Leave the light "Tubes" off.</li>
 </ol>
+<p>You can <a href="#add-it-to-home-assistant">add the clock to Home Assistant</a> now, or later with the tubes: then you see its address on them.</p>
 <div class="admonition warning">
 <p class="admonition-title">The backup contains your Wi-Fi password</p>
 <p>Don't share it.</p>
@@ -1473,10 +1552,24 @@ Remember the place of each one. Then connect only USB, not the normal supply.</p
 <h2 id="first-start-with-the-tubes">First start with the tubes<a class="headerlink" href="#first-start-with-the-tubes" title="Permanent link">&para;</a></h2>
 <p>Unplug USB, wait for the capacitors, insert the tubes, and connect the normal supply.</p>
 <ol>
-<li>Tubes and dots have to stay dark after the start.</li>
-<li>Switch the backlight on: red has to be red.</li>
-<li>Switch "Tubes" on with 50 %. There has to be exactly one digit per tube, and the right time. <strong>If not, unplug the clock at once.</strong></li>
+<li>The tubes light up by themselves, with 50 % unless you changed "Tubes" before. For one second all of them count from 0 to 9 together, and
+   both dots are lit. There has to be exactly one digit per tube, the same on all of them. <strong>If not, unplug the clock at once.</strong> You can repeat it
+   by unplugging the clock.</li>
+<li>A single digit wanders over the tubes until the clock has joined the Wi-Fi, for 30 seconds at most if the clock already knows a time.</li>
+<li>Then the time appears. <strong>It is only right once Home Assistant has connected:</strong> before that it may be wrong by the offset of your time
+   zone, because the original firmware keeps the time differently in the clock chip.</li>
+<li>If Home Assistant hasn't connected yet, the clock shows the end of its IP address, 30 seconds after it has joined the Wi-Fi. Without
+   a known time it does so at once.</li>
+<li>The backlight shows a rainbow. Set it to red: red has to be red.</li>
 <li>Try 100 % and 1 %: every digit lights up evenly and without flicker.</li>
+</ol>
+<p>What the tubes show in each state, and how to switch it off: <a href="../../guides/status/">States</a>.</p>
+<h2 id="add-it-to-home-assistant">Add it to Home Assistant<a class="headerlink" href="#add-it-to-home-assistant" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Home Assistant finds the clock by itself, under Settings &gt; Devices &amp; services. More than one ESPHome device there? The number on
+   the tubes is the end of the IP address of the clock: <code>42</code> for 192.168.1.42.</li>
+<li>It asks for the encryption key: that is <code>api_encryption_key</code> in <code>secrets.yaml</code>.</li>
+<li>The number disappears at once, and the clock gets the right time.</li>
 </ol>
 <h2 id="update">Update<a class="headerlink" href="#update" title="Permanent link">&para;</a></h2>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>pull
