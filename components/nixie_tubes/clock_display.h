@@ -216,6 +216,9 @@ class ClockDisplay {
     const float left = this->get_switch_time_left_(now);
     // they are on while the tubes wake up, so also when that is interrupted
     this->switch_dots_on_ = this->dots_mode_ != DotsMode::OFF && (awake || left > 0.0f || this->are_time_dots_on_(now));
+    // "Flicker" is different every time, but not when it turns around
+    if (left <= 0.0f)
+      this->switch_seed_ = scramble(now);
     this->awake_ = awake;
     const uint32_t duration = this->get_switch_duration_();
     this->switch_start_ = now - static_cast<uint32_t>(left * duration);
@@ -362,7 +365,7 @@ class ClockDisplay {
       fading = {};
     if (this->switching_) {
       for (uint8_t i = 0; i < TUBE_COUNT; i++)
-        fading.levels[i] = this->get_appear_level_(tube_start(this->get_switch_animation_(), i), now);
+        fading.levels[i] = this->get_appear_level_(tube_start(this->get_switch_animation_(), i, this->switch_seed_), i, now);
     }
     picture.old_digits = fading.old_digits;
     const Light light = this->get_light_(now);
@@ -385,7 +388,8 @@ class ClockDisplay {
       return 0.0f;
     if (!this->calibrating_ && !this->is_dot_on_(dot, now))
       return 0.0f;
-    const float level = this->get_appear_level_(dot_start(this->get_switch_animation_(), dot), now);
+    const uint32_t start = dot_start(this->get_switch_animation_(), dot, this->switch_seed_);
+    const float level = this->get_appear_level_(start, TUBE_COUNT + dot, now);
     // squared like the fade of the tubes
     return level * level * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
@@ -711,14 +715,16 @@ class ClockDisplay {
   Digits get_switch_frame_(const Digits &digits, uint32_t now) const {
     if (this->get_switch_time_left_(now) <= 0.0f)
       return digits;
-    return switch_frame(this->get_switch_animation_(), digits, this->get_switch_position_(now));
+    return switch_frame(this->get_switch_animation_(), digits, this->get_switch_position_(now), this->switch_seed_);
   }
-  /// The brightness of a digit or dot in the running animation, from 0 to 1. `start` is when it appears in it.
-  float get_appear_level_(uint32_t start, uint32_t now) const {
+  /// The brightness of a digit or dot in the running animation, from 0 to 1. `start` is when it appears in it,
+  /// `light` is a tube, or TUBE_COUNT + a dot.
+  float get_appear_level_(uint32_t start, uint32_t light, uint32_t now) const {
     if (this->get_switch_time_left_(now) <= 0.0f)
       return 1.0f;
     return appear_level(this->get_switch_animation_(), start, this->get_switch_position_(now),
-                        this->awake_ ? this->wake_digit_fade_ : this->sleep_digit_fade_);
+                        this->awake_ ? this->wake_digit_fade_ : this->sleep_digit_fade_,
+                        light_seed(this->switch_seed_, light));
   }
   /// The lit time of the tubes without a fade, and how far the fade of the whole display is, from 0 to 1
   struct Light {
@@ -838,6 +844,7 @@ class ClockDisplay {
   /// The light fades them in, also until it has reached the target
   bool wake_up_fade_{false};
   float wake_up_level_{0.0f};
+  uint32_t switch_seed_{0};
   uint16_t fade_min_us_{MIN_FADE_US};
   SwitchAnimation wake_animation_{SwitchAnimation::ROLL};
   SwitchAnimation sleep_animation_{SwitchAnimation::ROLL};

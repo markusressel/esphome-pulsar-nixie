@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <vector>
 
 #include "clock_display.h"
 
@@ -911,6 +912,35 @@ TEST(ClockDisplay, TurnsAroundInTheMiddleOfTheAnimation) {
   display.set_awake(true, 1750);
   EXPECT_EQ(display.get_picture(1750).digits, before);
   EXPECT_EQ(display.get_picture(2500).digits, time);
+}
+
+TEST(ClockDisplay, FlickersDifferentlyEveryTimeButNotWhenItTurnsAround) {
+  ClockDisplay display = awake_display();
+  display.set_wake_animation(SwitchAnimation::FLICKER);
+  display.set_sleep_animation(SwitchAnimation::FLICKER);
+  display.set_brightness(1.0f);
+  display.set_time(12, 34, 50, 0);
+  display.set_awake(false, 0);
+  // the lit times of the tubes in the wake animation, every 10 ms
+  auto wake = [&display](uint32_t start) {
+    display.set_awake(true, start);
+    std::vector<decltype(display.get_picture(0).lit_us)> frames;
+    for (uint32_t t = 0; t < 1000; t += 10)
+      frames.push_back(display.get_picture(start + t).lit_us);
+    return frames;
+  };
+  const auto first = wake(10000);
+  display.set_awake(false, 20000);
+  EXPECT_NE(wake(30000), first);
+  display.set_awake(false, 40000);
+  // falling asleep again after 500 ms goes the same way back
+  display.set_awake(true, 50000);
+  std::vector<Digits> digits;
+  for (uint32_t t = 0; t < 500; t += 10)
+    digits.push_back(display.get_picture(50000 + t).digits);
+  display.set_awake(false, 50500);
+  for (uint32_t t = 10; t < 500; t += 10)
+    EXPECT_EQ(display.get_picture(50500 + t).digits, digits[(500 - t) / 10]) << t;
 }
 
 TEST(ClockDisplay, IsDarkAfterFallingAsleepWithoutAPictureInBetween) {
