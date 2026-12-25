@@ -1810,7 +1810,7 @@ tube. There is no pause between two tubes.</p>
   switched on, for 2 s each. Ours has them too, rounded instead of cut off.</li>
 <li>The date (<code>0x42004c52</code>) is DD MM YY or MM DD YY, with both dots lit.</li>
 <li>The temperature (<code>0x42004d50</code>) is on tubes 2 and 3, counted from 0. Below 0 it shows 0, ours leaves it out.</li>
-<li>With 12 hours, 0 is shown as 12, and the leading zero stays (<code>0x42004870</code>).</li>
+<li>With 12 hours, 0 is shown as 12, and the leading zero stays (<code>0x42004870</code>). Ours leaves it out then, unless <strong>Leading Zero</strong> is "Show".</li>
 </ul>
 <h2 id="cathode-protection-repair-mode">Cathode protection ("repair mode")<a class="headerlink" href="#cathode-protection-repair-mode" title="Permanent link">&para;</a></h2>
 <p>Runs for 1 minute to 12 hours with full brightness, also at night, with the dots off (<code>0x420056e4</code> to <code>0x42005898</code>). The digit is
