@@ -37,7 +37,7 @@ class RandomClock {
   /// Ends everything that hides the time, and sets normal speeds. The effects and formats stay as they are.
   void calm_down() {
     this->display_.stop_timer(this->now_);
-    this->display_.stop_protection();
+    this->display_.stop_protection(this->now_);
     this->display_.set_calibrating(false);
     this->display_.show_values("", 0, this->now_);
     this->display_.show_text("", 0, this->now_);
@@ -73,7 +73,7 @@ class RandomClock {
   void do_something_() {
     const uint32_t now = this->now_;
     ClockDisplay &display = this->display_;
-    switch (this->below_(26)) {
+    switch (this->below_(31)) {
       case 0: display.start_timer(this->below_(20), now); break;
       case 1: display.stop_timer(now); break;
       case 2: display.show_text("LEET 42", this->below_(5000), now); break;
@@ -100,6 +100,11 @@ class RandomClock {
       case 23: display.clear(now); break;
       case 24: display.set_fade_minimum(this->below_(200)); break;
       case 25: display.set_brightness(this->below_(50) / 100.0f, (50 + this->below_(51)) / 100.0f); break;
+      case 26: display.set_automatic_cleaning(this->below_(4) > 0); break;
+      case 27: display.set_cleaning_prevented(this->below_(2), now); break;
+      case 28: display.set_cleaning_threshold(6 + this->below_(95)); break;
+      case 29: display.clean_if_neglected(this->below_(6), this->below_(10), this->below_(200), now); break;
+      case 30: display.stop_protection(now); break;
     }
   }
   void check_(const Picture &picture) {

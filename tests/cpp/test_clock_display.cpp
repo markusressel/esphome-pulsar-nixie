@@ -409,6 +409,15 @@ TEST(ClockDisplay, TheSecondsComeAndGoAtOnceWithoutADigitEffect) {
   EXPECT_EQ(display.get_picture(200).digits, (Digits{1, 5, 0, 0, 0, 1}));
 }
 
+TEST(ClockDisplay, TwoFormatsCanChangeAtOnce) {
+  ClockDisplay display = awake_display();
+  display.set_time(15, 0, 1, 0);
+  display.get_picture(0);
+  display.set_twelve_hours(true);
+  display.set_show_seconds(false);
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{0, 3, 0, 0, BLANK, BLANK}));
+}
+
 TEST(ClockDisplay, SomethingElseEndsTheEffectOverTheTime) {
   enum { TEXT, NO_TIME, TIMER };
   for (int next : {TEXT, NO_TIME, TIMER}) {
@@ -509,7 +518,7 @@ TEST(ClockDisplay, IsBusyWithWhatARestartWouldLose) {
   display.stop_timer(0);
   display.start_protection(0, 0, 60000, 0);
   EXPECT_TRUE(display.is_busy());
-  display.stop_protection();
+  display.stop_protection(0);
   display.show_text("42", 1000, 0);
   EXPECT_TRUE(display.is_busy());
   // it could stay forever
@@ -663,7 +672,7 @@ TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
   EXPECT_EQ(picture.digits[4], 6);
   EXPECT_EQ(picture.only_tube, 4);
   EXPECT_TRUE(picture.cleaning);
-  display.stop_protection();
+  display.stop_protection(2000);
   EXPECT_FALSE(display.is_protecting());
   EXPECT_EQ(display.get_picture(3000).only_tube, TUBE_COUNT);
   EXPECT_FALSE(display.get_picture(3000).cleaning);

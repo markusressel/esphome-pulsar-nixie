@@ -27,7 +27,7 @@ locally, but it reports changes by itself (push), while the original has to be p
 - **A display for Home Assistant**: an action shows any number, e.g. a temperature. See [Show a text](guides/show-text.md) and [Show values on cue](guides/show-values.md).
 - **Clock faces**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more. See [Clock faces](guides/clock-faces.md).
 - **Timer** with an alarm, the **date**, and 12 or 24 hours. See [Timer](guides/timer.md).
-- **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them. See
+- **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them, also by itself. See
   [Digit cleaning](guides/digit-cleaning.md).
 - **Climate**: temperature, humidity and pressure of the sensor in the clock.
 - **Backlight**: the 12 LEDs as a light with colors and a rainbow effect.

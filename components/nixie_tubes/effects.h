@@ -468,12 +468,13 @@ constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second
 /// The digit cleaning (against cathode poisoning): burns deposits off rarely used digits with full brightness, for a limited time.
 class Protection {
  public:
-  /// A tube or digit out of range means all of them.
-  void start(uint8_t tube, uint8_t digit, uint32_t duration_ms, uint32_t now) {
+  /// A tube or digit out of range means all of them. `automatic`: the clock has started it, nobody else.
+  void start(uint8_t tube, uint8_t digit, uint32_t duration_ms, uint32_t now, bool automatic = false) {
     this->tube_ = tube < TUBE_COUNT ? tube : TUBE_COUNT;
     this->digit_ = digit;
     this->duration_ = duration_ms;
     this->start_ = now;
+    this->automatic_ = automatic;
     this->active_ = true;
   }
   void stop() { this->active_ = false; }
@@ -484,6 +485,8 @@ class Protection {
     return this->active_;
   }
   bool is_active() const { return this->active_; }
+  /// One that the clock has started is running
+  bool is_automatic() const { return this->active_ && this->automatic_; }
   /// The only lit tube, or TUBE_COUNT for all of them
   uint8_t tube() const { return this->tube_; }
   /// The fixed digit, or all digits for 1 s each
@@ -491,6 +494,7 @@ class Protection {
 
  protected:
   bool active_{false};
+  bool automatic_{false};
   uint8_t tube_{TUBE_COUNT};
   uint8_t digit_{BLANK};
   uint32_t duration_{0};

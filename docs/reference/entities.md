@@ -59,13 +59,19 @@ See [Timer](../guides/timer.md).
 
 Deposits build up on digits that are rarely lit (cathode poisoning), and they get dark spots. Lighting such a digit burns them off.
 
-- **Neglect Warning**: a digit has reached the threshold. Nothing starts by itself.
-- **Neglect Warning Threshold**: from how many hours of neglect (see below) the warning comes.
+- **Neglect Warning**: a digit has reached the threshold.
+- **Neglect Warning Threshold**: from how many hours of neglect (see below) the warning comes. Keep it above the threshold of the
+  automatic cleaning.
 - **Most Neglected Digit**: the digit that needs it most, "None" below one hour.
 - **Clean Digits Now**: lights the digits below with full brightness instead of showing the time, also when "Tubes" is off. It
   switches itself off when it is done, so it is normally off.
 - **Cleaning Tube**, **Cleaning Digit**, **Cleaning Duration**: what it lights, and for how long. A single
   tube is lit without a pause, which is harder on it than normal operation: use it only for a digit that needs it.
+- **Automatic Cleaning**: the clock cleans neglected digits by itself, one at a time for a minute, see
+  [Digit cleaning](../guides/digit-cleaning.md#automatic-cleaning). Off by default. **Clean Digits Now** is on meanwhile.
+- **Automatic Cleaning Threshold**: from how many hours of neglect on a digit is cleaned, 24 by default.
+- **Prevent Automatic Cleaning**: for automations, e.g. while somebody is in the room. On stops a running automatic cleaning and
+  starts none. It switches itself off after 24 hours, and when the clock restarts.
 
 ## NixiePixel Wear
 
@@ -86,4 +92,4 @@ Estimates, see [Tube wear](../development/tube-wear.md).
   [Show values on cue](../guides/show-values.md).
 - **`esphome.nixiepixel_start_timer`**: starts the timer with a duration in seconds, see [Timer](../guides/timer.md).
 - **`esphome.nixiepixel_start_digit_cleaning`**: cleans a digit, a tube or all of them, see
-  [Digit cleaning](../guides/digit-cleaning.md#clean-the-digits).
+  [Digit cleaning](../guides/digit-cleaning.md#clean-the-digits-by-hand).
