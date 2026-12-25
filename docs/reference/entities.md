@@ -28,11 +28,13 @@ the entities.
   wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Wake Digit Fade**, **Sleep Digit Fade**: whether each digit and dot fades when it appears or disappears in the animation.
+  Which fades suit which animation: [Suggested fades](../guides/animations.md#suggested-fades).
 - **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long.
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says and when the clock face changes.
+  What goes well with the effects: [Suggested settings](../guides/animations.md#suggested-settings).
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 
@@ -51,7 +53,8 @@ See [Timer](../guides/timer.md).
 
 - **Tube 1-6 Brightness**, **Dots Brightness**: make single tubes or the dots darker, to even out differences.
 - **Fade Minimum Pulse**: how dark a tube gets in a fade before it goes out, 30 µs by default. Shorter pulses look smoother. Make it
-  longer if a digit lights up unevenly or flickers in a fade. It doesn't change the steady brightness.
+  longer if a digit lights up unevenly or flickers in a fade. It doesn't change the steady brightness. See
+  [Smooth fades](../guides/brightness.md#smooth-fades).
 - **Calibration**: shows an 8 on all tubes and steady dots, to compare them. "Tubes" has to be on. Make the brighter ones darker until
   all look the same. Below about 25 % of "Tubes", the shortest possible pulse limits the effect.
 
@@ -61,7 +64,7 @@ Deposits build up on digits that are rarely lit (cathode poisoning), and they ge
 
 - **Neglect Warning**: a digit has reached the threshold.
 - **Neglect Warning Threshold**: from how many hours of neglect (see below) the warning comes. Keep it above the threshold of the
-  automatic cleaning.
+  automatic cleaning, see [Suggested settings](../guides/digit-cleaning.md#suggested-settings).
 - **Most Neglected Digit**: the digit that needs it most, "None" below one hour.
 - **Clean Digits Now**: lights the digits below with full brightness instead of showing the time, also when "Tubes" is off. It
   switches itself off when it is done, so it is normally off.

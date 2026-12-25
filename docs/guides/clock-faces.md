@@ -43,5 +43,8 @@ summer time. While the date is in the future, the clock shows the time.
 The dots tell what the tubes show: only the left one for the hours, both for the minutes, only the right one for the seconds. The tubes
 stand for 32, 16, 8, 4, 2 and 1.
 
+As the permanent face, "Crossfade", "Fade" or "Glow" suit it better as the **Digit Effect**: the flips run through 2 to 9, which are no
+binary digits.
+
 As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
 [Digit cleaning](digit-cleaning.md).

@@ -78,9 +78,10 @@ table of the lifetimes. The sensors **Tube 1-6 Cleaning Wear** show how much it 
 ## What helps
 
 1. Switch the tubes off when nobody sees them, with a motion sensor for example.
-2. Stay below 100 %. That is a setting of the light "Tubes", in your automation or by hand.
+2. Stay below 100 %, [70 % by day](brightness.md#all-tubes) for example. That is a setting of the light "Tubes", in your automation or by hand.
 3. [Dim them for the night](brightness.md#all-tubes).
-4. Clean the digits that are never shown, [automatically](digit-cleaning.md#automatic-cleaning) or
+4. If you don't need the seconds, set **Time Format** to "hh:mm". Tubes 5 and 6 are dark then while the time is shown.
+5. Clean the digits that are never shown, [automatically](digit-cleaning.md#automatic-cleaning) or
    [by hand](digit-cleaning.md#clean-the-digits-by-hand).
 
 The sensors **Tube 1-6 Wear** show how many hours your tubes have collected since this firmware was installed, converted to full

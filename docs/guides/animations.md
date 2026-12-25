@@ -14,6 +14,8 @@ Two kinds of fades can be switched on and off, and combined:
 - **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up" and "Flip in sequence"
   all of them do that together. "None" doesn't change with them.
 
+Which of them suit which animation: [Suggested fades](#suggested-fades).
+
 The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
 the sleep animation.
 
@@ -72,6 +74,23 @@ time: the order, how long each tube takes, and the flickering itself.
 
 ![Animation "Flicker"](../images/animation-flicker.svg)
 
+### Suggested fades
+
+All four fades are on by default, which is the softest look. **Wake Fade** then hides the start of most animations: it takes a second, and
+in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %. These settings show more of the animation. The ones for
+"Flicker" as the wake animation are in use on the author's clock, the others are suggestions from the code of the firmware.
+
+| Animation | Wake Fade | Wake Digit Fade | Why |
+|---|---|---|---|
+| None | On | No effect | It is the only fade there is |
+| Roll | On or off | On | The digits roll longer than most of the fade takes. Off shows the start, too. |
+| One by one, From the center, Slide in | Off | On | The first tubes would appear almost in the dark. Each digit still comes softly. |
+| Count up, Flip in sequence | Off | On | All tubes light up together within 0.3 seconds, instead of being dark for the first digits |
+| One by one, flipping; From the center, flipping | Off | On, or off for clearer flips | The digit fade takes as long as the flip of the tube, so the flip starts dark |
+| Flicker | Off | Off | The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer. |
+
+The same goes for **Sleep Fade** and **Sleep Digit Fade**, only backwards: with Sleep Fade, the end of the animation is almost in the dark.
+
 ## While the clock runs
 
 - **Digit Effect** plays every time the time changes, or its format, on the digits that change. "Flip all" runs through 0-9 on all
@@ -95,11 +114,32 @@ Brightness"). With a very dark display the fades are therefore less visible.
 
 At 100 % speed, the flips and shifts have the timings of the original firmware.
 
+### Suggested settings
+
+The default, "Flip in sequence" without a nixie effect, needs no other settings. For the other effects, these are suggestions from
+the code of the firmware:
+
+| Effect | Goes well with | Why |
+|---|---|---|
+| Digit Effect "Flip all" | **Time Format** "hh:mm", or a higher [Effect Speed](#speed) | With the seconds, the last digit flips every second |
+| Digit Effect "Glow" | "Tubes" at 70 % or less | The new digit can then get about twice as much light |
+| "Fade", "Crossfade" | **Fade Minimum Pulse** at 30 µs, the default | With a longer pulse, the fades are less visible in the dark. At 100 µs and a low brightness, "Crossfade" only switches. |
+| Nixie Effect "Crossfade" | At least one value, like **Show Date** | While only the time is shown, there is nothing to blend into |
+
 ## Speed
 
-- **Animation Speed**, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. **Wake Fade** keeps its own length.
+- **Animation Speed**, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. **Wake Fade** keeps its own length:
+  1 second, or the `transition` of the action `light.turn_on`. **Sleep Fade** is always as long as the animation.
 - **Effect Speed**, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
   and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
+
+100 % is a good start for both. Suggestions for other values:
+
+- To keep **Wake Fade** and still see more of the animation, set **Animation Speed** to 50 %. Most animations then go on for at least
+  0.6 seconds after the fade. "From the center, flipping" is too short for that.
+- With "Flip in sequence" as the digit effect, keep **Effect Speed** at 60 % or more: even six digits are then done within the second.
+- With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
+  and without a pause at 50 %.
 
 ## Time and dots
 
@@ -107,7 +147,8 @@ At 100 % speed, the flips and shifts have the timings of the original firmware.
   them are dark then. The timer always has its seconds.
 - **Dots Blink**: whether the dots light up every 2 seconds, every second, always or never.
 - **Dots Blink Duration**: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
-  with "Every second" they are always on.
+  with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
+  with 1000 ms.
 
 The timer, the date, the [clock faces](clock-faces.md) and a text have their own dots.
 
@@ -118,6 +159,9 @@ each, in this order, as often as **Show Every** says. They come and go with the 
 the other values.
 
 **Show Extra Face** adds one of the [clock faces](clock-faces.md) at the end, for 6 seconds.
+
+The more you show, the longer **Show Every** should be. All four values and a face hide the time for about 17 seconds with a flip or shift
+as the nixie effect. The default of 1 minute is fine for one or two values, 5 minutes are a better choice for all of them.
 
 An automation can also show them [on cue](show-values.md).
 
