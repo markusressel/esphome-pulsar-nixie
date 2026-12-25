@@ -4,6 +4,7 @@
 
 #include "effects.h"
 #include "faces.h"
+#include "status.h"
 #include "text.h"
 #include "values.h"
 
@@ -273,6 +274,18 @@ class ClockDisplay {
   void set_show_humidity(bool show) { this->show_humidity_ = show; }
   void set_humidity(float percent) { this->humidity_ = percent; }
 
+  /// Whether the clock shows its state while it starts or isn't connected, see status.h
+  void set_status_display(bool show) { this->status_display_ = show; }
+  /// Call it all the time, after set_time() or clear(), also while the display of the state is off
+  void update_status(const StatusInputs &inputs, uint32_t now) {
+    const bool was_shown = this->is_status_shown_(), was_hint = this->status_.is_hint();
+    this->status_.update(inputs, this->second_, this->get_occupied_(now), now);
+    if (was_shown && !this->is_status_shown_())
+      this->bring_time_in_(was_hint, now);
+  }
+  /// What is on the tubes, or would be if they were on. NONE is everything else.
+  State get_shown_state() const { return this->is_status_hidden_() ? State::NONE : this->status_.get_state(); }
+
   /// Shows the same digit on all tubes and the dots all the time, to compare their brightness.
   void set_calibrating(bool calibrating) { this->calibrating_ = calibrating; }
   bool is_calibrating() const { return this->calibrating_; }
@@ -366,14 +379,17 @@ class ClockDisplay {
     }
     if (this->calibrating_)
       picture.digits = all_tubes(CALIBRATION_DIGIT);
+    const bool status = this->is_status_shown_();
+    if (status)
+      this->status_.get_picture(now, picture.digits, fading);
     this->switching_ = this->get_switch_time_left_(now) > 0.0f;
     picture.digits = this->get_switch_frame_(picture.digits, now);
     // these pictures replace the digits of the effect
-    if (blinked_off || this->calibrating_ || this->switching_)
+    if (blinked_off || this->calibrating_ || (this->switching_ && !status))
       fading = {};
     if (this->switching_) {
       for (uint8_t i = 0; i < TUBE_COUNT; i++)
-        fading.levels[i] = this->get_appear_level_(tube_start(this->get_switch_animation_(), i, this->switch_seed_), i, now);
+        fading.levels[i] *= this->get_appear_level_(tube_start(this->get_switch_animation_(), i, this->switch_seed_), i, now);
     }
     picture.old_digits = fading.old_digits;
     const Light light = this->get_light_(now);
@@ -390,11 +406,13 @@ class ClockDisplay {
     return picture;
   }
   /// The PWM level of a dot (0: between tubes 2 and 3, 1: between tubes 4 and 5), from 0 to 1. They blink with the
-  /// seconds (see set_dots_mode()), are off while a value is shown, and steady in a date and a text. They take part in the wake-up and sleep animations.
+  /// seconds (see set_dots_mode()), are off while a value is shown, and steady in a date and a text. A state has its own
+  /// dots. They take part in the wake-up and sleep animations.
   float get_dot_level(uint8_t dot, uint32_t now) const {
     if (this->is_protecting())
       return 0.0f;
-    if (!this->calibrating_ && !this->is_dot_on_(dot, now))
+    const bool on = this->is_status_shown_() ? this->status_.is_dot_on(dot, now) : this->is_dot_on_(dot, now);
+    if (!this->calibrating_ && !on)
       return 0.0f;
     const uint32_t start = dot_start(this->get_switch_animation_(), dot, this->switch_seed_);
     const float level = this->get_appear_level_(start, TUBE_COUNT + dot, now);
@@ -404,10 +422,36 @@ class ClockDisplay {
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
   bool is_animating() const {
-    return this->animation_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_;
+    return this->animation_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_ ||
+           (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
   }
 
  protected:
+  /// By something that somebody has started, by an automatic cleaning, or because the display of the state is off
+  bool is_status_hidden_() const {
+    return !this->status_display_ || this->timer_active_ || this->requested_ || this->value_ == Value::TEXT || this->calibrating_ ||
+           this->is_protecting();
+  }
+  bool is_status_shown_() const { return this->get_shown_state() != State::NONE; }
+  Occupied get_occupied_(uint32_t now) const {
+    if (this->is_status_hidden_())
+      return Occupied::BY_OTHERS;
+    const bool only_time = this->awake_ && !this->switching_ && this->value_ == Value::NONE &&
+                           this->effect_over_time_ == Effect::NONE && !this->animation_.is_whole_display_running(now);
+    return only_time ? Occupied::NO : Occupied::BY_CLOCK;
+  }
+  /// The wake animation without its fade of the brightness, when the time comes back after a state
+  void bring_time_in_(bool after_hint, uint32_t now) {
+    if (!this->awake_ || this->wake_animation_ == SwitchAnimation::NONE)
+      return;
+    // the next nixie effect or value can come with the next minute
+    if (after_hint && this->second_ * 1000 + (now - this->second_start_) + this->get_switch_duration_() >= 60000)
+      return;
+    this->switch_dots_on_ = this->dots_mode_ != DotsMode::OFF;
+    this->switch_seed_ = scramble(now);
+    this->switch_start_ = now;
+    this->switching_ = true;
+  }
   /// The timer, or what is shown on cue. A text without an end doesn't count.
   bool is_showing_with_end_() const {
     return this->timer_active_ || this->requested_ || (this->value_ == Value::TEXT && this->text_duration_ > 0);
@@ -709,8 +753,11 @@ class ClockDisplay {
       return 0;
     return this->switch_speed_.to_real(switch_duration(animation));
   }
-  /// The part of the running wake-up or sleep animation that is still to come, from 1 to 0
+  /// The part of the running wake-up or sleep animation that is still to come, from 1 to 0. A state is there at once, without
+  /// waking up.
   float get_switch_time_left_(uint32_t now) const {
+    if (this->awake_ && this->is_status_shown_())
+      return 0.0f;
     const uint32_t duration = this->get_switch_duration_(), elapsed = now - this->switch_start_;
     return this->switching_ && elapsed < duration ? static_cast<float>(duration - elapsed) / duration : 0.0f;
   }
@@ -780,6 +827,8 @@ class ClockDisplay {
   static constexpr uint32_t BLINK_MS = 500;
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
 
+  Status status_;
+  bool status_display_{false};
   Animation animation_;
   /// The effect of the whole display while the time or a face stays, see effect_over_picture()
   Effect effect_over_time_{Effect::NONE};

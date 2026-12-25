@@ -32,6 +32,7 @@ locally, but it reports changes by itself (push), while the original has to be p
 - **Climate**: temperature, humidity and pressure of the sensor in the clock.
 - **Backlight**: the 12 LEDs as a light with colors and a rainbow effect.
 - **Keeps time without a network**: from its battery-backed clock chip.
+- **Shows its state** on the tubes: the start, a missing Wi-Fi, and the end of its IP address until Home Assistant connects. See [States](guides/status.md).
 
 ## Which project do I need?
 
@@ -52,6 +53,7 @@ They don't work together: ha-pulsar-nixie needs the original firmware.
 | Install the firmware | [Install](getting-started/install.md) |
 | Get the original firmware back | [Back to the original](getting-started/restore.md) |
 | Know what an entity does | [Entities](reference/entities.md) |
+| Know what the tubes show at the start | [States](guides/status.md) |
 | Fix a problem | [Troubleshooting](guides/troubleshooting.md) |
 | Know how it works | [Development](development/index.md) |
 

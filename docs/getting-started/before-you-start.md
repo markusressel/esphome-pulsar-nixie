@@ -19,7 +19,7 @@ Look at the print on the board and compare it with [Supported hardware](../hardw
 !!! danger "The tubes run on about 170 V"
     - Unplug the clock and let the capacitors discharge before you touch the board, or remove or insert tubes.
     - Without the tubes the high voltage is exposed: don't touch the board or the sockets while it has power.
-    - USB probably also powers the high voltage. Unplug the normal supply first, and don't touch the board while USB is connected.
+    - USB also powers the high voltage. Unplug the normal supply first, and don't touch the board while USB is connected.
 
 You do this at your own risk.
 

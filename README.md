@@ -70,6 +70,7 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **Climate**: temperature, humidity and pressure, in Home Assistant and on the tubes.
 - **Backlight** with colors and a rainbow effect, and an hour beep.
 - **Keeps time without a network**, from the battery-backed clock chip.
+- **[Shows its state](docs/guides/status.md)** on the tubes: the start, a missing Wi-Fi, and the end of its IP address until Home Assistant connects.
 
 The web interface and [a few other features](docs/getting-started/before-you-start.md#what-you-lose) of the original firmware
 are missing.
@@ -104,6 +105,7 @@ The tubes have to come out for the USB port. Follow [Install](docs/getting-start
 - [Brightness](docs/guides/brightness.md)
 - [Digit cleaning](docs/guides/digit-cleaning.md)
 - [How long the tubes last](docs/guides/tube-lifetime.md)
+- [States: start, Wi-Fi, Home Assistant](docs/guides/status.md)
 - [Troubleshooting](docs/guides/troubleshooting.md)
 - [Entities](docs/reference/entities.md)
 - [Supported hardware](docs/hardware/index.md), [Add your board](docs/hardware/add-a-board.md)

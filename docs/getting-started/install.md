@@ -18,15 +18,15 @@ just secrets      # creates secrets.yaml with a new API key
 
 The USB port is only reachable with the tubes removed. Unplug everything, let the capacitors discharge, and take the tubes out.
 Remember the place of each one. Then connect only USB, not the normal supply.
+**USB powers the high voltage too:** don't touch the board or the empty sockets while it is connected.
 
 1. **`just backup`** saves the original firmware with its settings to `backups/`. It only reads. Keep a second copy somewhere else.
 2. **`just flash`** builds, tests and writes the new firmware. It refuses to run without a backup. If the clock isn't
    `/dev/ttyACM0`, pass the port: `just flash /dev/ttyACM1`.
 3. The log has to show two I2C devices, `0x68` (clock chip) and `0x76` (climate sensor), and the IP address.
-4. Home Assistant finds the clock by itself, under Settings > Devices & services. It asks for the encryption key: that is
-   `api_encryption_key` in `secrets.yaml`.
-5. **`just flash <IP address>`** updates it over Wi-Fi. Try this now: USB is not reachable once the tubes are back in.
-6. Leave the light "Tubes" off.
+4. **`just flash <IP address>`** updates it over Wi-Fi. Try this now: USB is not reachable once the tubes are back in.
+
+You can [add the clock to Home Assistant](#add-it-to-home-assistant) now, or later with the tubes: then you see its address on them.
 
 !!! warning "The backup contains your Wi-Fi password"
     Don't share it.
@@ -35,10 +35,25 @@ Remember the place of each one. Then connect only USB, not the normal supply.
 
 Unplug USB, wait for the capacitors, insert the tubes, and connect the normal supply.
 
-1. Tubes and dots have to stay dark after the start.
-2. Switch the backlight on: red has to be red.
-3. Switch "Tubes" on with 50 %. There has to be exactly one digit per tube, and the right time. **If not, unplug the clock at once.**
-4. Try 100 % and 1 %: every digit lights up evenly and without flicker.
+1. The tubes light up by themselves, with 50 % unless you changed "Tubes" before. For one second all of them count from 0 to 9 together, and
+   both dots are lit. There has to be exactly one digit per tube, the same on all of them. **If not, unplug the clock at once.** You can repeat it
+   by unplugging the clock.
+2. A single digit wanders over the tubes until the clock has joined the Wi-Fi, for 30 seconds at most if the clock already knows a time.
+3. Then the time appears. **It is only right once Home Assistant has connected:** before that it may be wrong by the offset of your time
+   zone, because the original firmware keeps the time differently in the clock chip.
+4. If Home Assistant hasn't connected yet, the clock shows the end of its IP address, 30 seconds after it has joined the Wi-Fi. Without
+   a known time it does so at once.
+5. The backlight shows a rainbow. Set it to red: red has to be red.
+6. Try 100 % and 1 %: every digit lights up evenly and without flicker.
+
+What the tubes show in each state, and how to switch it off: [States](../guides/status.md).
+
+## Add it to Home Assistant
+
+1. Home Assistant finds the clock by itself, under Settings > Devices & services. More than one ESPHome device there? The number on
+   the tubes is the end of the IP address of the clock: `42` for 192.168.1.42.
+2. It asks for the encryption key: that is `api_encryption_key` in `secrets.yaml`.
+3. The number disappears at once, and the clock gets the right time.
 
 ## Update
 

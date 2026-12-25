@@ -11,6 +11,8 @@ COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
 NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
          "slot-machine"]
+# the states of the clock, and the time in ms that a viewer without animations shows
+STATES = {"boot": 850, "connecting": 700, "pending": 750}
 DARK = 15
 DOT = '<use href="#dot"/>'
 # the digits as thin wires, 30 x 56
@@ -55,7 +57,11 @@ def shown(timeline: list[tuple[int, bool]], total: int, element: str) -> str:
 def faded(frames: list[tuple[int, float]], total: int, dark: int, element: str) -> str:
     """An element with a brightness from 0 to 1 that wakes up, falls asleep backwards and stays dark at the end"""
     asleep = total - dark
-    points = frames + [(asleep - at, level) for at, level in reversed(frames)] + [(asleep, 0), (total, 0)]
+    return leveled(frames + [(asleep - at, level) for at, level in reversed(frames)] + [(asleep, 0), (total, 0)], total, element)
+
+
+def leveled(points: list[tuple[int, float]], total: int, element: str, still: str = "") -> str:
+    """An element with the brightness of the points: (at which ms, level). `still` are the attributes without animations."""
     # only the corners. Two points at the same time are a jump.
     corners = [points[0]]
     for point, following in pairwise(points[1:]):
@@ -65,7 +71,7 @@ def faded(frames: list[tuple[int, float]], total: int, dark: int, element: str) 
     corners.append(points[-1])
     times = ";".join(number(at / total) for at, _ in corners)
     values = ";".join(number(level) for _, level in corners)
-    return f'<g>{element}<animate attributeName="opacity" dur="{total}ms" repeatCount="indefinite" keyTimes="{times}" values="{values}"/></g>'
+    return f'<g{still}>{element}<animate attributeName="opacity" dur="{total}ms" repeatCount="indefinite" keyTimes="{times}" values="{values}"/></g>'
 
 
 def clock(title: str, frames: list[tuple[int, list[int], list[float]]]) -> str:
@@ -76,18 +82,38 @@ def clock(title: str, frames: list[tuple[int, list[int], list[float]]]) -> str:
     timeline = [(at, digits) for at, digits, _ in frames]
     timeline += [(duration + awake + duration - at, digits) for at, digits in reversed(timeline[:-1])]
     timeline.append((total - dark, [DARK] * 6))
-    out = []
 
     def fade(position: int, element: str) -> str:
         return faded([(at, levels[position]) for at, _, levels in frames], total, dark, element)
 
-    xs = [22, 76, 152, 206, 282, 336]
-    for tube, x in enumerate(xs):
-        digits = "".join(shown([(at, d[tube] == digit) for at, d in timeline], total,
-                               f'<g opacity="{int(digit == tube + 1)}"><use href="#d{digit}"/>{{}}</g>') for digit in range(10))
-        out.append(f'<g transform="translate({x} 18)"><use href="#tube"/><g transform="translate(8 28)">{fade(tube, digits)}</g><use href="#front"/></g>')
-    for dot, x in enumerate((137, 267)):
-        out.append(f'<g transform="translate({x} 98)">{fade(len(xs) + dot, DOT)}</g>')
+    tubes = ["".join(shown([(at, d[tube] == digit) for at, d in timeline], total,
+                           f'<g opacity="{int(digit == tube + 1)}"><use href="#d{digit}"/>{{}}</g>') for digit in range(10)) for tube in range(6)]
+    return front(title, [fade(tube, digits) for tube, digits in enumerate(tubes)], [fade(6 + dot, DOT) for dot in range(2)])
+
+
+def state(title: str, rows: list[list[int]], still: int) -> str:
+    """Repeats what the clock shows in a state. The rows are from frames.cpp: ms, 4 numbers per tube, 2 dots."""
+    total = rows[-1][0]
+
+    def lamp(levels: list[int], element: str) -> str:
+        if not any(levels):
+            return ""
+        points = [(row[0], level / 1000) for row, level in zip(rows, levels, strict=True)]
+        return leveled(points, total, element, f' opacity="{number(dict(points)[still])}"')
+
+    def digit_levels(tube: int, digit: int) -> list[int]:
+        # the digit itself, and the one that it blends with
+        return [sum(row[i + 1] for i in (1 + 4 * tube, 3 + 4 * tube) if row[i] == digit) for row in rows]
+
+    tubes = ["".join(lamp(digit_levels(tube, digit), f'<use href="#d{digit}"/>') for digit in range(10)) for tube in range(6)]
+    return front(title, tubes, [lamp([row[25 + dot] for row in rows], DOT) for dot in range(2)])
+
+
+def front(title: str, tubes: list[str], dots: list[str]) -> str:
+    """The clock with what is lit in each tube, and the dots"""
+    out = [f'<g transform="translate({x} 18)"><use href="#tube"/><g transform="translate(8 28)">{tube}</g><use href="#front"/></g>'
+           for x, tube in zip((22, 76, 152, 206, 282, 336), tubes, strict=True)]
+    out += [f'<g transform="translate({x} 98)">{dot}</g>' for x, dot in zip((137, 267), dots, strict=True)]
     return svg(404, 142, title, f'<rect width="404" height="142" rx="16" fill="url(#panel)"/>{"".join(out)}')
 
 
@@ -116,7 +142,10 @@ def main() -> None:
         program = Path(directory) / "frames"
         subprocess.run(["c++", "-std=c++20", f"-I{COMPONENT}", HERE / "frames.cpp", "-o", program], check=True)
         lines = subprocess.run([program], check=True, capture_output=True, text=True).stdout.splitlines()
-    rows = [list(map(int, line.split())) for line in lines]
+    for name, still in STATES.items():
+        state_rows = [list(map(int, line.split()[1:])) for line in lines if line.startswith(name)]
+        (out / f"state-{name}.svg").write_text(state(f"State: {name}", state_rows, still))
+    rows = [list(map(int, line.split())) for line in lines if line[0].isdigit()]
     for animation, group in groupby(rows, key=lambda row: row[0]):
         name = NAMES[animation - 1]
         (out / f"animation-{name}.svg").write_text(clock(f"Animation: {name}", [(row[1], row[2:8], [level / 1000 for level in row[8:]]) for row in group]))

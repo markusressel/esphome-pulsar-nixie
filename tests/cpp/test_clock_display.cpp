@@ -927,7 +927,7 @@ TEST(ClockDisplay, TheSlotMachineStopsAtTheTimeWhateverEffectIsChosen) {
       display.set_brightness(1.0f);
       uint32_t second = 28;
       uint8_t last = display.get_picture(offset).digits[5];
-      for (uint32_t t = 0; t < 2000; t += 10) {
+      for (uint32_t t = 0; t < 1450; t += 10) {
         const uint32_t now = offset + t;
         const bool changed = now / 1000 + 28 != second;
         second = now / 1000 + 28;
@@ -940,8 +940,8 @@ TEST(ClockDisplay, TheSlotMachineStopsAtTheTimeWhateverEffectIsChosen) {
         last = digits[5];
       }
       // then the clock goes on with its effects, which end with the change of the second
-      const uint32_t later = (offset + 1990) / 1000 * 1000 + 2000;
-      for (uint32_t now = offset + 2000; now <= later; now += 10) {
+      const uint32_t later = (offset + 1440) / 1000 * 1000 + 2000;
+      for (uint32_t now = offset + 1450; now <= later; now += 10) {
         display.set_time(12, 34, now / 1000 + 28, now);
         display.get_picture(now);
       }
@@ -959,11 +959,11 @@ TEST(ClockDisplay, TheSlotMachineTurnsAroundInTheMiddle) {
   display.set_awake(false, 0);
   // the last tube starts first
   EXPECT_EQ(display.get_picture(100).digits, (Digits{1, 2, 3, 4, 5, 9}));
-  const Digits before = display.get_picture(900).digits;
-  EXPECT_EQ(before, switch_frame(SwitchAnimation::SLOT_MACHINE, {1, 2, 3, 4, 5, 0}, 1100));
-  display.set_awake(true, 900);
-  EXPECT_EQ(display.get_picture(900).digits, before);
-  EXPECT_EQ(display.get_picture(1800).digits, (Digits{1, 2, 3, 4, 5, 0}));
+  const Digits before = display.get_picture(700).digits;
+  EXPECT_EQ(before, switch_frame(SwitchAnimation::SLOT_MACHINE, {1, 2, 3, 4, 5, 0}, 750));
+  display.set_awake(true, 700);
+  EXPECT_EQ(display.get_picture(700).digits, before);
+  EXPECT_EQ(display.get_picture(1400).digits, (Digits{1, 2, 3, 4, 5, 0}));
 }
 
 TEST(ClockDisplay, FlickersDifferentlyEveryTimeButNotWhenItTurnsAround) {

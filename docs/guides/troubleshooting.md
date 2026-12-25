@@ -2,18 +2,35 @@
 
 ## The tubes stay dark
 
-- Is the light "Tubes" on? It stays off after the first installation. "Tubes" also has to be on for a [text](show-text.md) and for "Calibration".
+- Is the light "Tubes" on? It has to be on for a [text](show-text.md) and for "Calibration".
 - The clock is dark while an update is written.
-- The clock needs to know the time once: from Home Assistant, or from its clock chip. An empty battery (CR1220) loses it when unplugged.
+- Is **Status Display** on? Off, the clock is dark while it doesn't know the time. It gets the time from Home Assistant, or from its clock
+  chip. An empty battery (CR1220) loses it when unplugged.
+
+## The tubes don't show the time
+
+The clock shows its [state](status.md), as long as **Status Display** is on:
+
+| On the tubes | Means | What to do |
+|---|---|---|
+| All tubes count from 0 to 9 together, once | The clock has just got power | Nothing. If this comes again and again, the power supply may be too weak or have a loose contact. |
+| A digit wanders over the tubes, all the time | No Wi-Fi, and the time is not known. A wrong password looks the same. | [The clock doesn't join the Wi-Fi](#the-clock-doesnt-join-the-wi-fi). If this comes whenever the clock was unplugged, replace the battery (CR1220). |
+| A digit wanders over the tubes, once a minute | The Wi-Fi has been gone for 5 minutes or longer | Is the access point on? The time is still right. |
+| One to three digits on the right, and the dots take turns | The end of the IP address. The clock waits for Home Assistant. | [Add it to Home Assistant](../getting-started/install.md#add-it-to-home-assistant). If it is there already, look for an error of the ESPHome integration. |
+
+If one digit stays dark or lights up unevenly while all tubes count, it may need a [cleaning](digit-cleaning.md#clean-the-digits-by-hand).
 
 ## The time is wrong
 
 Set `timezone` in `nixiepixel.yaml` to your time zone, and update the clock. Home Assistant sets the clock whenever it is
-connected.
+connected. A new clock can be wrong by some hours until it connects for the first time.
 
 For 12 instead of 24 hours use the setting **Hour Format**.
 
 ## The clock doesn't join the Wi-Fi
+
+A digit [wanders over the tubes](status.md#waiting-for-the-wi-fi): all the time without a known time, else only for 30 seconds after the clock got
+power, and once a minute after 5 minutes.
 
 - The ESP32-C3 only knows 2.4 GHz.
 - Check the name and password in `secrets.yaml`. Both are case-sensitive.
