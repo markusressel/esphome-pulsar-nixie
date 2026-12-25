@@ -7,8 +7,8 @@ The first installation still goes over USB, with a backup of the original firmwa
 
 ```yaml
 substitutions:
-  # A commit or a release of esphome-pulsar-nixie. Change it to update.
-  nixie_version: main
+  # A release of esphome-pulsar-nixie. Change it to update.
+  nixie_version: 1.0.0
   timezone: Europe/Berlin
 
 esphome:
@@ -45,7 +45,8 @@ wifi:
 
 - **Keep the name `nixiepixel` and the API key** if the clock runs this firmware already. With another name Home Assistant sees a
   new device, and with another key neither Home Assistant nor the update over Wi-Fi can connect.
-- **Pin a commit** instead of `main` for builds that only change when you want them to.
+- **To update**, set `nixie_version` to a newer [release](https://github.com/markusressel/esphome-pulsar-nixie/releases) and install it over Wi-Fi. A commit works, too. With `main`
+  you get the newest state, which can change with every build.
 - ESPHome says "Found and merged multiple configurations for ota". That is right: the package switches the tubes off during an update.
 - **Your own `on_client_connected` (`api:`) and `on_disconnect` (`wifi:`) have to be lists of actions**, without `then:`. ESPHome joins lists, but
   with `then:` yours replace the ones of the package, without a warning. The clock then doesn't notice Home Assistant, and shows its

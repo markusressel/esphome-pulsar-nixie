@@ -10,6 +10,7 @@
 <div align="center">
 
 [![ESPHome](https://img.shields.io/badge/ESPHome-2026.12-000000?logo=esphome&logoColor=white)](https://esphome.io)
+[![Release](https://img.shields.io/github/v/release/markusressel/esphome-pulsar-nixie?label=release)](https://github.com/markusressel/esphome-pulsar-nixie/releases)
 [![Board](https://img.shields.io/badge/board-IN--16x6_v1.0-ff6a1a)](docs/getting-started/before-you-start.md)
 [![CI](https://github.com/markusressel/esphome-pulsar-nixie/actions/workflows/ci.yml/badge.svg)](https://github.com/markusressel/esphome-pulsar-nixie/actions/workflows/ci.yml)
 [![Documentation](https://img.shields.io/badge/docs-online-1793d1)](https://markusressel.github.io/esphome-pulsar-nixie/)
@@ -84,7 +85,7 @@ clock stays closed. The two don't work together.
 ## Installation
 
 ```shell
-git clone https://github.com/markusressel/esphome-pulsar-nixie
+git clone --branch 1.0.0 https://github.com/markusressel/esphome-pulsar-nixie
 cd esphome-pulsar-nixie
 just secrets      # creates secrets.yaml: enter your Wi-Fi there
 just backup       # saves the original firmware over USB, only reads
@@ -92,7 +93,7 @@ just flash        # builds, tests and writes the new one
 ```
 
 The tubes have to come out for the USB port. Follow [Install](docs/getting-started/install.md) step by step. `just restore`
-[brings the original back](docs/getting-started/restore.md).
+[brings the original back](docs/getting-started/restore.md). What is new in each version: [Releases](https://github.com/markusressel/esphome-pulsar-nixie/releases).
 
 ## Documentation
 
