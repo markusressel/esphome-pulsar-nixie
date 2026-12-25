@@ -979,6 +979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nixiepixel-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NixiePixel Values
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nixiepixel-timer" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1480,6 +1491,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nixiepixel-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NixiePixel Values
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nixiepixel-timer" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1620,7 +1642,7 @@
 
 
 <h1 id="entities">Entities<a class="headerlink" href="#entities" title="Permanent link">&para;</a></h1>
-<p>Home Assistant can't show descriptions next to entities, so they are here. The clock appears as six devices, which group
+<p>Home Assistant can't show descriptions next to entities, so they are here. The clock appears as seven devices, which group
 the entities.</p>
 <h2 id="nixiepixel">NixiePixel<a class="headerlink" href="#nixiepixel" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1673,8 +1695,15 @@ the entities.</p>
   its switch is off. 60, 35 and 80 % by default.</li>
 <li><strong>Ambient Wave Interval</strong>, <strong>Ambient Glints Interval</strong>, <strong>Ambient Glitch Interval</strong>: how often each of them comes, on average. 30, 30 and
   180 seconds by default. There are always at least 5 seconds of rest between two of them.</li>
-<li><strong>Show Date</strong> (and its order), <strong>Show Temperature</strong> and <strong>Show Pressure</strong> (and their units), <strong>Show Humidity</strong>, <strong>Show Extra Face</strong> (a clock face, for 6 s): shows the values for 2 s each, as often as <strong>Show Every</strong> says. They come and go
-  with the nixie effect.</li>
+</ul>
+<h2 id="nixiepixel-values">NixiePixel Values<a class="headerlink" href="#nixiepixel-values" title="Permanent link">&para;</a></h2>
+<p>What the clock shows now and then instead of the time, see
+<a href="../../guides/animations/#date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity</a>.</p>
+<ul>
+<li><strong>Show Every</strong>: how often the values below come, and the <strong>Nixie Effect</strong>, also without a value.</li>
+<li><strong>Show Date</strong> (and its order), <strong>Show Temperature</strong> and <strong>Show Pressure</strong> (and their units), <strong>Show Humidity</strong>: each for 2 seconds. They
+  come and go with the nixie effect.</li>
+<li><strong>Show Extra Face</strong>: a <a href="../../guides/clock-faces/">clock face</a> after them, for 6 seconds.</li>
 </ul>
 <h2 id="nixiepixel-timer">NixiePixel Timer<a class="headerlink" href="#nixiepixel-timer" title="Permanent link">&para;</a></h2>
 <p>See <a href="../../guides/timer/">Timer</a>.</p>
