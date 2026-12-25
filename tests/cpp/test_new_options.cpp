@@ -347,6 +347,19 @@ TEST(Pendulum, SwingsWithoutAGapOrAJump) {
   });
 }
 
+TEST(Pendulum, WaitsForALateSecond) {
+  LoopClock clock(12 * 3600, 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_duration(1000);
+  clock.run(980);
+  const auto dots = clock.dots;
+  EXPECT_EQ(dots[0] + dots[1], 1.0f);
+  for (uint32_t late = 50; late < 1000; late += 50) {
+    EXPECT_EQ(clock.display.get_dot_level(0, clock.now + late), dots[0]);
+    EXPECT_EQ(clock.display.get_dot_level(1, clock.now + late), dots[1]);
+  }
+}
+
 TEST(Pendulum, TheDurationLimitsEachSwing) {
   for (const uint32_t duration : {50, 100, 200, 500, 800, 900, 1000}) {
     LoopClock clock(at(12, 0, 0), 0);

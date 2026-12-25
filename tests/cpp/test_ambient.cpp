@@ -398,6 +398,49 @@ TEST(AmbientDisplay, OtherPicturesEndItAndLeaveItOut) {
   }
 }
 
+TEST(AmbientDisplay, WhatIsDueDuringACleaningIsLeftOut) {
+  LoopClock clock(12 * 3600, 100);
+  clock.display.set_brightness(0.25f);
+  clock.display.set_ambient(WAVE, true, clock.now);
+  uint32_t soon = 0;
+  for (int i = 0; i < 30; i++) {
+    clock.display.start_protection(TUBE_COUNT, BLANK, 5 * MINUTE, clock.now);
+    for (uint32_t t = 0; t < 5 * MINUTE; t += 1000, clock.now += 1000)
+      ASSERT_TRUE(clock.display.get_picture(clock.now).cleaning);
+    bool played = false;
+    clock.run(1000, [&] {
+      ASSERT_FALSE(clock.picture.cleaning);
+      played |= clock.display.is_animating();
+    });
+    soon += played;
+  }
+  // only by chance: it comes every 20 to 40 s
+  EXPECT_LE(soon, 5);
+}
+
+TEST(AmbientDisplay, TheLargerOneOfGlowAndTheEffectCounts) {
+  LoopClock both(12 * 3600, 300), glow(12 * 3600, 300), wave(12 * 3600, 300);
+  for (LoopClock *each : {&both, &glow, &wave}) {
+    each->display.set_brightness(0.25f);
+    if (each != &wave)
+      each->display.set_digit_effect(Effect::GLOW);
+    if (each != &glow)
+      each->display.set_ambient(WAVE, true, each->now);
+  }
+  // the last tube is bright from 100 to 300 ms after the next change of the second
+  uint32_t overlaps = 0;
+  for (int i = 0; i < 110; i++) {
+    for (LoopClock *each : {&both, &glow, &wave})
+      each->run(10);
+    const uint16_t glow_us = glow.picture.lit_us[5], wave_us = wave.picture.lit_us[5];
+    if (wave_us < 325)
+      continue;
+    EXPECT_EQ(both.picture.lit_us[5], std::max(glow_us, wave_us));
+    overlaps += glow_us > 325 && wave_us > 325;
+  }
+  EXPECT_GE(overlaps, 5);
+}
+
 /// The blinking zeros of the timer and the countdown
 TEST(AmbientDisplay, BlinkingZerosStayAsTheyAre) {
   for (const bool timer : {true, false}) {

@@ -263,7 +263,7 @@ the code of the firmware:
   the wake and sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up softly every 2 seconds.
 - **Dots Blink Duration**: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
   with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
-  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less, both dots are dark between two swings.
+  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less than 800 ms, both dots are dark for a moment between two swings.
 
 ![Dots "Pendulum"](../images/dots-pendulum.svg)
 
