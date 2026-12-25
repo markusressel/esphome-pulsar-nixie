@@ -298,24 +298,31 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
 }
 
 TEST(SwitchAnimation, FlickersUntilItIsStable) {
-  for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
-    const uint32_t start = tube_start(SwitchAnimation::FLICKER, tube);
-    int lit = 0, changed = 0;
-    float last = 0.0f;
-    for (uint32_t t = 0; t < 700; t++) {
-      const float level = appear_level(SwitchAnimation::FLICKER, start, start + t, false);
-      ASSERT_TRUE(level == 0.0f || level == 1.0f);
-      changed += level != last;
-      last = level;
-      lit += level > 0.0f;
-      const float faded = appear_level(SwitchAnimation::FLICKER, start, start + t, true);
-      ASSERT_EQ(faded > 0.0f, level > 0.0f);
-      ASSERT_LE(faded, 1.0f);
+  constexpr auto FLICKER = SwitchAnimation::FLICKER;
+  for (uint32_t animation_seed = 0; animation_seed < 200; animation_seed++) {
+    for (uint32_t light = 0; light < TUBE_COUNT + DOT_COUNT; light++) {
+      const uint32_t seed = light_seed(animation_seed, light);
+      const uint32_t start = light < TUBE_COUNT ? tube_start(FLICKER, light, animation_seed)
+                                                : dot_start(FLICKER, light - TUBE_COUNT, animation_seed);
+      ASSERT_LE(start + appear_duration(FLICKER), switch_duration(FLICKER));
+      ASSERT_EQ(appear_level(FLICKER, start, start - 1, false, seed), start == 0 ? 1.0f : 0.0f);
+      int lit = 0, changed = 0;
+      float last = 0.0f;
+      for (uint32_t t = 0; t < 700; t++) {
+        const float level = appear_level(FLICKER, start, start + t, false, seed);
+        ASSERT_TRUE(level == 0.0f || level == 1.0f);
+        changed += level != last;
+        last = level;
+        lit += level > 0.0f;
+        const float faded = appear_level(FLICKER, start, start + t, true, seed);
+        ASSERT_EQ(faded > 0.0f, level > 0.0f);
+        ASSERT_LE(faded, 1.0f);
+      }
+      EXPECT_GE(changed, 3) << animation_seed << " " << light;
+      EXPECT_GT(lit, 200) << animation_seed << " " << light;
+      EXPECT_LT(lit, 670) << animation_seed << " " << light;
+      EXPECT_EQ(appear_level(FLICKER, start, start + 700, true, seed), 1.0f);
     }
-    EXPECT_GE(changed, 3) << tube;
-    EXPECT_GT(lit, 200) << tube;
-    EXPECT_LT(lit, 660) << tube;
-    EXPECT_EQ(appear_level(SwitchAnimation::FLICKER, start, start + 700, true), 1.0f);
   }
 }
 

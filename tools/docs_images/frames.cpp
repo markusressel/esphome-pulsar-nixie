@@ -14,9 +14,9 @@ int main() {
       for (const uint8_t digit : switch_frame(animation, {1, 2, 3, 4, 5, 6}, t))
         std::printf(" %d", digit <= 9 ? digit : 15);
       for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
-        std::printf(" %.0f", 1000 * appear_level(animation, tube_start(animation, tube), t, true));
+        std::printf(" %.0f", 1000 * appear_level(animation, tube_start(animation, tube), t, true, light_seed(0, tube)));
       for (uint32_t dot = 0; dot < DOT_COUNT; dot++)
-        std::printf(" %.0f", 1000 * appear_level(animation, dot_start(animation, dot), t, true));
+        std::printf(" %.0f", 1000 * appear_level(animation, dot_start(animation, dot), t, true, light_seed(0, TUBE_COUNT + dot)));
       std::printf("\n");
     }
   }

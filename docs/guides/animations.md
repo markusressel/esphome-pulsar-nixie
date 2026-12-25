@@ -67,7 +67,8 @@ Like "From the center", and each pair runs through 0-9 when it appears. As a sle
 
 ### Flicker
 
-The tubes ignite in no particular order, and flicker until they are stable, like old neon tubes.
+The tubes ignite in no particular order, and flicker until they are stable, like old neon tubes. It is different every
+time: the order, how long each tube takes, and the flickering itself.
 
 ![Animation "Flicker"](../images/animation-flicker.svg)
 

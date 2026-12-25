@@ -302,6 +302,18 @@ constexpr uint32_t FLIP_TUBE_MS = 10 * FLIP_SEQUENCE_STEP_MS;
 constexpr uint32_t FLICKER_STEP_MS = 35;
 /// When the last tube starts to flicker
 constexpr uint32_t FLICKER_DELAY_MS = 300;
+/// A flickering tube is stable after this time at the earliest, and after appear_duration() at the latest
+constexpr uint32_t FLICKER_MIN_MS = 400;
+
+/// A number that looks random, but is always the same for the same value
+constexpr uint32_t scramble(uint32_t value) {
+  value = (value + 1) * 2654435761U;
+  value = (value ^ value >> 15) * 0x85EBCA6BU;
+  return value ^ value >> 13;
+}
+/// Makes the tubes and dots different from each other in FLICKER. `seed` is the one of the whole animation, `light` is a
+/// tube, or TUBE_COUNT + a dot.
+constexpr uint32_t light_seed(uint32_t seed, uint32_t light) { return scramble(seed ^ (light + 1) * 0x9E3779B9U); }
 
 /// How long a digit or dot takes to appear. In COUNT and FLIP_SEQUENCE all of them appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
@@ -346,8 +358,8 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
   }
 }
 
-/// When a tube starts to appear, in ms after the start
-constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube) {
+/// When a tube starts to appear, in ms after the start. Only FLICKER is different with another seed.
+constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube, uint32_t seed = 0) {
   switch (animation) {
     case SwitchAnimation::ROLL:
       return tube * 100;
@@ -364,15 +376,14 @@ constexpr uint32_t tube_start(SwitchAnimation animation, uint32_t tube) {
       return (distance == 0 ? 0 : distance + 1) * appear_duration(animation);
     }
     case SwitchAnimation::FLICKER:
-      // the tubes 5, 3, 1, 6, 4, 2 follow each other
-      return (tube * 3 + 2) % 7 * FLICKER_DELAY_MS / 5;
+      return light_seed(seed, tube) % (FLICKER_DELAY_MS + 1);
     default:
       return 0;
   }
 }
 
 /// The same for a dot
-constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot) {
+constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot, uint32_t seed = 0) {
   switch (animation) {
     case SwitchAnimation::ONE_BY_ONE:
     case SwitchAnimation::ONE_BY_ONE_FLIP:
@@ -384,7 +395,7 @@ constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot) {
       // with the tube on its left
       return tube_start(animation, 2 * dot + 1);
     case SwitchAnimation::FLICKER:
-      return 80 + dot * 140;
+      return light_seed(seed, TUBE_COUNT + dot) % (FLICKER_DELAY_MS + 1);
     default:
       // with the tube on its right
       return tube_start(animation, 2 * dot + 2);
@@ -392,30 +403,33 @@ constexpr uint32_t dot_start(SwitchAnimation animation, uint32_t dot) {
 }
 
 /// The brightness of a flickering digit or dot: dark or lit, and lit more often the longer it runs. With a fade it also gets
-/// brighter. `seed` makes the tubes different.
+/// brighter. `seed` is from light_seed(): it also decides how long the digit or dot takes until it is stable.
 constexpr float flicker_level(uint32_t seed, uint32_t elapsed, bool fade) {
-  const float progress = static_cast<float>(elapsed) / appear_duration(SwitchAnimation::FLICKER);
-  // looks random, but is the same again when the animation goes backwards
-  uint32_t random = (seed + 1) * 2654435761U + elapsed / FLICKER_STEP_MS * 40503U;
-  random = (random ^ random >> 15) * 0x85EBCA6BU;
-  random ^= random >> 13;
-  if (random % 100 >= 30 + 70 * progress)
+  const uint32_t range = appear_duration(SwitchAnimation::FLICKER) - FLICKER_MIN_MS + 1;
+  const uint32_t duration = FLICKER_MIN_MS + scramble(seed) % range;
+  if (elapsed >= duration)
+    return 1.0f;
+  const float progress = static_cast<float>(elapsed) / duration;
+  // It starts with a flash, so that every tube flickers. The rest is the same again when the animation goes backwards.
+  const uint32_t step = elapsed / FLICKER_STEP_MS;
+  if (step == 1 || (step > 1 && scramble(seed + step * 40503U) % 100 >= 30 + 70 * progress))
     return 0.0f;
   return fade ? 0.4f + 0.6f * progress : 1.0f;
 }
 
 /// The brightness of a digit or dot that starts to appear at `start`, from 0 to 1. Without a fade it is there at once.
-constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t elapsed, bool fade) {
+/// `seed` is from light_seed(), for FLICKER.
+constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t elapsed, bool fade, uint32_t seed = 0) {
   if (elapsed < start)
     return 0.0f;
   const uint32_t duration = appear_duration(animation);
   if (animation == SwitchAnimation::FLICKER && elapsed - start < duration)
-    return flicker_level(start, elapsed - start, fade);
+    return flicker_level(seed, elapsed - start, fade);
   return fade && elapsed - start < duration ? static_cast<float>(elapsed - start) / duration : 1.0f;
 }
 
 /// The picture `elapsed` ms after the tubes started to wake up. From switch_duration() on it is `digits`.
-inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint32_t elapsed) {
+inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint32_t elapsed, uint32_t seed = 0) {
   if (elapsed >= switch_duration(animation))
     return digits;
   Digits out = digits;
@@ -423,7 +437,7 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
     // nothing to animate on a dark tube
     if (digits[i] > 9)
       continue;
-    const uint32_t start = tube_start(animation, i);
+    const uint32_t start = tube_start(animation, i, seed);
     if (elapsed < start) {
       out[i] = BLANK;
       continue;
