@@ -641,6 +641,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interval
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1502,6 +1513,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interval
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1658,22 +1680,22 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 <tr>
 <td><strong>Ambient Wave</strong></td>
 <td>A pulse runs over the tubes, from left to right or in another <a href="#ambient-wave">direction</a>. Each tube gets darker, then brighter, then normal. 1.7 seconds.</td>
-<td>Every 20 to 40 seconds</td>
+<td>About every 30 seconds</td>
 </tr>
 <tr>
 <td><strong>Ambient Glints</strong></td>
 <td>A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds.</td>
-<td>Every 15 to 40 seconds</td>
+<td>About every 30 seconds</td>
 </tr>
 <tr>
 <td><strong>Ambient Glitch</strong></td>
 <td>2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds.</td>
-<td>Every 1 to 5 minutes</td>
+<td>About every 3 minutes</td>
 </tr>
 </tbody>
 </table>
 <p>These are the lengths at the default speeds. The times and the tubes are random. <strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong> and <strong>Ambient Glitch Speed</strong> set how fast each of
-them plays, see <a href="#speed">Speed</a>.</p>
+them plays, see <a href="#speed">Speed</a>. How often each one comes is up to you, too: see <a href="#interval">Interval</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.</p>
 <h2 id="ambient-wave">Ambient Wave<a class="headerlink" href="#ambient-wave" title="Permanent link">&para;</a></h2>
 <p>Each tube goes down to 40 % of its light and then up to 200 %, for 0.4 seconds in total. The next tube begins 0.12 seconds later.</p>
@@ -1695,6 +1717,12 @@ the glints and 80 % for the glitch. The times under each effect above, and the p
 often it comes.</p>
 <p>A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 <a href="#when-they-play">times when they wait</a> you don't see it.</p>
+<h2 id="interval">Interval<a class="headerlink" href="#interval" title="Permanent link">&para;</a></h2>
+<p><strong>Ambient Wave Interval</strong>, <strong>Ambient Glints Interval</strong> and <strong>Ambient Glitch Interval</strong> set how often each one comes, from every 20 seconds
+to once an hour. It is an average: with 30 seconds, the next one comes after 15 to 45 seconds. The defaults are 30 seconds for the wave and
+the glints, and 180 seconds for the glitch. A new interval doesn't play the effect.</p>
+<p>After each effect there are at least 5 seconds of rest, whichever one comes next. An effect that is due meanwhile waits, and the one that
+has waited the longest comes first. So with short intervals for all three they come a bit less often than you set, but none is left out.</p>
 <h2 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1714,6 +1742,11 @@ often it comes.</p>
 <td><strong>Fade Minimum Pulse</strong></td>
 <td>30 µs, the default</td>
 <td>It is also the limit for the dark part of the wave, and for glints that get darker. With 100 µs and a very dark display they can't get darker. The glitch always can.</td>
+</tr>
+<tr>
+<td>A rare surprise</td>
+<td>All intervals at 600 seconds or more</td>
+<td>You see one of them every few minutes</td>
 </tr>
 <tr>
 <td>A calm look</td>
@@ -1752,12 +1785,13 @@ effect goes on meanwhile, and the dots stay as they are.</p>
 <p>What would have come in such a time is left out, and the next one comes after a new random time. So nothing piles up: after a night
 with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
 time, it doesn't show its effect at once either.</p>
-<p>Only one plays at a time. They have their own <a href="#speed">speeds</a>: <strong>Effect Speed</strong> and <strong>Animation Speed</strong> don't change them.</p>
+<p>Only one plays at a time, with a <a href="#interval">rest</a> after it and after everything in the list above. What you want to see now, with a switch
+or a new speed, comes without the rest. They have their own <a href="#speed">speeds</a>: <strong>Effect Speed</strong> and <strong>Animation Speed</strong> don't change them.</p>
 <h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
 <ul>
 <li>They hardly matter for the <a href="../tube-lifetime/">wear</a>: together they change it by less than 1 %. The wear sensors count the light as it
   really is.</li>
-<li>The switches and speeds keep their state over restarts and updates.</li>
+<li>The switches, speeds and intervals keep their state over restarts and updates.</li>
 <li>A tube flickers although <strong>Ambient Glitch</strong> and <strong>Ambient Glints</strong> are off? See
   <a href="../troubleshooting/#a-tube-flickers-now-and-then">Troubleshooting</a>.</li>
 </ul>

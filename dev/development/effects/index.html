@@ -1715,8 +1715,16 @@ The wear is counted from the finished picture, so it is right without knowing ab
 <td>If it stayed due, all of them would play right after the tubes wake up. If the time started anew during each pause, some would never come: with <strong>Show Every</strong> 30 seconds the wave and the glitch would have no chance.</td>
 </tr>
 <tr>
-<td>What is due while another one plays waits for its end</td>
-<td>It is only a second or two, or some at a low speed</td>
+<td>5 seconds of rest after each one, and after each pause</td>
+<td>Two effects back to back are too much. It also keeps them away from a nixie effect.</td>
+</tr>
+<tr>
+<td>What is due while another one plays, or in the rest, waits. The one that has waited the longest comes first.</td>
+<td>At a fixed order, the wave and the glints could keep the glitch from ever coming. This way at most the two others come before it.</td>
+</tr>
+<tr>
+<td>A switch or a new speed plays without the rest</td>
+<td>Somebody wants to see it now</td>
 </tr>
 <tr>
 <td>Glints only get brighter with room for 1.5 times the light, and all of them darker without it</td>
@@ -1740,7 +1748,7 @@ The wear is counted from the finished picture, so it is right without knowing ab
 </tr>
 <tr>
 <td>The random times come from the time and a counter</td>
-<td>No start time gets older than 5 minutes, so the wrap-around of the milliseconds after 49.7 days doesn't matter</td>
+<td>No start time gets older than some hours, so the wrap-around of the milliseconds after 49.7 days doesn't matter</td>
 </tr>
 <tr>
 <td>The main loop only runs faster while one plays, and they never count as busy</td>
