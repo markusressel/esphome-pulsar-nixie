@@ -155,6 +155,27 @@ TEST(AutomaticCleaning, RestsAfterARun) {
   }
 }
 
+TEST(AutomaticCleaning, RestsBetweenRunsOnlyWhileTheTubesAreOn) {
+  ClockDisplay display = automatic_display();
+  ASSERT_TRUE(starts(display, READY));
+  constexpr uint32_t END = READY + MINUTE;
+  display.get_picture(END);
+  EXPECT_FALSE(starts(display, END));
+  display.set_awake(false, END);
+  ASSERT_TRUE(starts(display, END));
+  // switched on again right after a run: the time stays for 4 minutes
+  display.get_picture(END + MINUTE);
+  display.set_awake(true, END + MINUTE);
+  EXPECT_FALSE(starts(display, END + MINUTE));
+  display.get_picture(END + 5 * MINUTE);
+  EXPECT_TRUE(starts(display, END + 5 * MINUTE));
+
+  // the rest after a stop by hand stays
+  display.stop_protection(END + 5 * MINUTE);
+  display.set_awake(false, END + 5 * MINUTE);
+  EXPECT_FALSE(starts(display, END + 10 * MINUTE));
+}
+
 TEST(AutomaticCleaning, WaitsAnHourAfterSomebodyHasStoppedIt) {
   for (const uint32_t start : {READY, 0U - 30 * MINUTE}) {
     SCOPED_TRACE(start);
@@ -216,6 +237,8 @@ TEST(AutomaticCleaning, IsPreventedForADay) {
     ClockDisplay display = automatic_display();
     EXPECT_FALSE(display.is_cleaning_prevented());
     display.set_cleaning_prevented(true, start);
+    display.get_picture(start);
+    EXPECT_TRUE(display.is_cleaning_prevented());
     display.get_picture(start + 23 * HOUR);
     EXPECT_TRUE(display.is_cleaning_prevented());
     // from now on again
@@ -280,6 +303,7 @@ TEST(AutomaticCleaning, CleansFromTheCountersOfTheWear) {
   state.neglect_hours[4][8] = 25.0;
   state.neglect_hours[2][9] = 23.0;
   CleaningClock clock(state);
+  clock.display_.set_awake(true, 0);
   clock.run(HOUR);
   // each one once, although the most neglected one had more than the threshold until its run was counted
   ASSERT_EQ(clock.runs_.size(), 2);
@@ -296,6 +320,22 @@ TEST(AutomaticCleaning, CleansFromTheCountersOfTheWear) {
   EXPECT_NEAR(clock.wear_.get_neglect_hours(0, 7), 20.0, 0.1);
   EXPECT_NEAR(clock.wear_.get_neglect_hours(4, 8), 19.0, 0.1);
   EXPECT_NEAR(clock.wear_.get_neglect_hours(2, 9), 23.0, 0.1);
+}
+
+TEST(AutomaticCleaning, CleansOneAfterTheOtherWhileTheTubesAreOff) {
+  WearState state;
+  state.neglect_hours[0][7] = 32.0;
+  state.neglect_hours[4][8] = 25.0;
+  CleaningClock clock(state);
+  clock.run(HOUR);
+  // from the counters after each run, not from old ones
+  ASSERT_EQ(clock.runs_.size(), 3);
+  EXPECT_EQ(clock.runs_[0].tube, 0);
+  EXPECT_EQ(clock.runs_[1].tube, 0);
+  EXPECT_EQ(clock.runs_[2].tube, 4);
+  EXPECT_LE(clock.runs_[2].start - clock.runs_[0].start, 2 * MINUTE + 1000);
+  EXPECT_NEAR(clock.wear_.get_neglect_hours(0, 7), 20.0, 0.2);
+  EXPECT_NEAR(clock.wear_.get_neglect_hours(4, 8), 19.0, 0.2);
 }
 
 TEST(AutomaticCleaning, AStoppedRunCountsPartly) {

@@ -310,7 +310,7 @@ class ClockDisplay {
   /// Cleans the digit for a minute if it is neglected enough and nothing speaks against it. Call it with the most neglected
   /// digit right after the counters have changed: old ones would clean the same digit again.
   void clean_if_neglected(uint8_t tube, uint8_t digit, double neglect_hours, uint32_t now) {
-    if (neglect_hours >= this->cleaning_threshold_ && !this->resting_ && !this->is_protecting() &&
+    if (neglect_hours >= this->cleaning_threshold_ && !this->is_resting_() && !this->is_protecting() &&
         this->is_automatic_cleaning_allowed_())
       this->protection_.start(tube, digit, AUTOMATIC_CLEANING_MS, now, true);
   }
@@ -402,7 +402,11 @@ class ClockDisplay {
   bool is_automatic_cleaning_allowed_() const {
     return this->automatic_cleaning_ && !this->prevented_ && !this->calibrating_ && !this->is_showing_with_end_();
   }
-  /// No automatic run for the duration. It can't cut a longer rest: none starts during a rest.
+  /// The rest between two runs is there for the time, so it doesn't matter while the tubes are off
+  bool is_resting_() const {
+    return this->resting_ && (this->awake_ || this->rest_duration_ != REST_AFTER_CLEANING_MS);
+  }
+  /// No automatic run for the duration. It can't cut a longer rest: no run starts during one.
   void start_rest_(uint32_t duration_ms, uint32_t now) {
     this->resting_ = true;
     this->rest_start_ = now;
@@ -753,7 +757,7 @@ class ClockDisplay {
   /// Home Assistant prevents the cleaning again meanwhile, if it has to. Clearly shorter than the 10 minutes after which the
   /// clock restarts without Wi-Fi, or it would never clean then.
   static constexpr uint32_t REST_AFTER_BOOT_MS = 5 * 60000;
-  /// The time stays readable, also if many digits are neglected
+  /// The time stays readable, also if many digits are neglected. Only while the tubes are on, see is_resting_().
   static constexpr uint32_t REST_AFTER_CLEANING_MS = 4 * 60000;
   static constexpr uint32_t REST_AFTER_STOP_MS = 3600000;
   /// Half of the period

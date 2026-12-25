@@ -36,7 +36,8 @@ meanwhile. The clock keeps this setting over restarts and updates.
   20 hours for their turn, so a lower value cleans them for nothing. Keep the Neglect Warning Threshold above it: the warning then tells
   you that the cleaning doesn't keep up.
 - It also works while "Tubes" is off.
-- The time is back for at least 4 minutes between two cleanings. After a start of the clock it waits for 5 minutes.
+- While "Tubes" is on, the time is back for at least 4 minutes between two cleanings. While it is off, they follow each other without a
+  pause. After a start of the clock it waits for 5 minutes.
 - It never hides a timer, a text with a duration, or values on cue, and ends at once when one of them starts. The same goes for
   **Calibration**.
 - Switching **Clean Digits Now** off while it runs stops it. The next one comes after an hour at the earliest.
@@ -47,6 +48,7 @@ As long as **Prevent Automatic Cleaning** is on, the clock starts no automatic c
 ran still counts. This automation follows a presence sensor:
 
 ```yaml
+mode: restart
 triggers:
   - trigger: state
     entity_id: binary_sensor.living_room_presence
