@@ -15,6 +15,9 @@ At the end the tubes show blinking zeros, and then the time comes back:
 - **Timer Blink**: whether they blink.
 - **Timer Alarm**: whether the clock beeps for the first 5 seconds.
 
+The defaults suit most uses. Without the alarm, keep **Timer Blink** on and set a longer **Timer End Duration**, e.g. 120 seconds, so that
+you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.
+
 ## In automations
 
 The action `esphome.nixiepixel_start_timer` starts it with any duration, up to 359999 seconds (99:59:59):

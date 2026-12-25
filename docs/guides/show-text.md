@@ -40,6 +40,9 @@ Capital and small letters are the same, except for G and g. A message with any o
 
 `seconds` can be up to 86400 (a day). `0` keeps the message until the next one or a restart.
 
+Use at least 3 seconds: the [nixie effect](animations.md#while-the-clock-runs) that brings the message is part of them. It takes up to 0.6
+seconds, or 1.2 seconds with **Effect Speed** at 50 %.
+
 ## Good to know
 
 - "Tubes" has to be on.

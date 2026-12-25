@@ -71,11 +71,29 @@ The switch goes off by itself 24 hours after it was last switched on, so that a 
 Switching it on again starts the 24 hours anew, also while it is on. To switch the automatic cleaning off for good, use **Automatic
 Cleaning**.
 
+### Suggested settings
+
+The defaults fit together: **Automatic Cleaning Threshold** 24 hours, **Cleaning Effect** 6 hours per minute and **Neglect Warning
+Threshold** 100 hours. If you change one, look at the others:
+
+| You want | Change | Mind |
+|---|---|---|
+| More cleaning, because of dark spots | **Cleaning Effect** to 3 | About twice as much cleaning, and wear from it |
+| Less cleaning | **Cleaning Effect** to 12 | About half as much, and dark spots become more likely |
+| Less neglect in between | **Automatic Cleaning Threshold**, not below 20 hours | Doesn't change how much is cleaned in the long run, only how early |
+| An earlier or later warning | **Neglect Warning Threshold**, at least 24 hours above the higher one of the other two | **Prevent Automatic Cleaning** can hold the cleaning back for 24 hours |
+
+In a bedroom, prevent the automatic cleaning at night too: it lights a digit with full brightness, also while "Tubes" is off.
+
 ## Clean the digits by hand
 
 Choose **Cleaning Tube**, **Cleaning Digit** and **Cleaning Duration**, and switch **Clean Digits Now** on. The clock then lights
 these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
 turns, one second each.
+
+Choose a single tube and digit, the ones of **Most Neglected Digit**. The minutes it needs are its neglect divided by the **Cleaning
+Effect**: 10 minutes for 60 hours. The defaults, "All" tubes and digits for 1 minute, light each digit for only 6 seconds. Even a whole hour of
+that takes away only about 5 hours of neglect.
 
 Automations can do it in one step. `tube` is 1 to 6 or `all`, `digit` is 0 to 9 or `all`, and `minutes` goes up to 720 (12 hours):
 
