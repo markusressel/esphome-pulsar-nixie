@@ -40,6 +40,13 @@ def test_all_faces_are_documented():
     assert [face for face in options[0].split(", ") if f"| {face} |" not in guide] == []
 
 
+def test_no_accidental_emojis():
+    # the site turns ":mm:" into a flag, except in code
+    for page in (ROOT / "docs").rglob("*.md"):
+        text = re.sub(r"```.*?```|`[^`\n]*`", "", page.read_text(), flags=re.DOTALL)
+        assert re.findall(r":[a-z][a-z0-9_+-]*:", text) == [], page.name
+
+
 def get_options(name: str) -> list[str]:
     options = re.search(rf"^    name: {name}\n(?:    .*\n)*?    options: \[(.+)\]$", CONFIG, re.MULTILINE)[1]
     return [option.strip('"') for option in re.findall(r'"[^"]+"|[^,\s][^,]*', options)]
