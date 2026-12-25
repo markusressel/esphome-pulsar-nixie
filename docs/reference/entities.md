@@ -14,8 +14,9 @@ the entities.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
-- **Hour Beep Duration**, **Hour Beep Pitch**: 500 ms and 3000 Hz by default, like the original firmware. A new value plays the beep once, but
-  only if **Hour Beep** is on. The buzzer may be quieter at other pitches. The alarm of the timer doesn't change.
+- **Hour Beep Duration**, **Hour Beep Pitch**, **Hour Beep Volume**: 500 ms, 3000 Hz and 100 % by default, like the original firmware. A new value plays the beep once, but
+  only if **Hour Beep** is on. The buzzer may be quieter at other pitches. The alarm of the timer has its own
+  settings.
 - **Status Display**: whether the tubes show when the clock starts, waits for the Wi-Fi or waits for Home Assistant, see
   [States](../guides/status.md). On by default. Off, they show the time or stay dark.
 - **Restart**: restarts the clock.
@@ -58,6 +59,7 @@ See [Timer](../guides/timer.md).
 - **Timer**: starts and stops the countdown.
 - **Timer Hours**, **Timer Minutes**, **Timer Seconds**: how long it runs when this switch starts it.
 - **Timer Alarm**: whether the clock beeps for 5 seconds at the end.
+- **Timer Alarm Pitch**, **Timer Alarm Volume**: 3000 Hz and 100 % by default. A new value plays a short beep, but only if **Timer Alarm** is on.
 - **Timer End Duration**: how long the zeros stay at the end.
 - **Timer Blink**: whether they blink.
 - **Timer Finished**: an event for automations, when the timer has run out.

@@ -1000,6 +1000,13 @@ class RestartTimeout {
   uint32_t last_connected_{0};
 };
 
+/// The PWM level of the buzzer for a volume in percent. The original firmware always uses 25 %, and we never go above it. The
+/// volume is squared because the ear hears small levels better.
+constexpr float buzzer_level(float volume) {
+  const float share = std::clamp(volume / 100.0f, 0.0f, 1.0f);
+  return 0.25f * share * share;
+}
+
 /// Once per hour, in its first minute.
 class HourBeep {
  public:

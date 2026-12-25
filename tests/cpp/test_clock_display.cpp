@@ -1071,6 +1071,15 @@ TEST(ClockDisplay, ConvertsThePressureAndLeavesOutUnknownValues) {
   EXPECT_EQ(shown(PressureUnit::MBAR, NAN), time);
 }
 
+TEST(Buzzer, IsNeverLouderThanInTheOriginalFirmware) {
+  EXPECT_FLOAT_EQ(buzzer_level(100), 0.25f);
+  EXPECT_FLOAT_EQ(buzzer_level(50), 0.0625f);
+  EXPECT_FLOAT_EQ(buzzer_level(10), 0.0025f);
+  EXPECT_EQ(buzzer_level(0), 0.0f);
+  EXPECT_EQ(buzzer_level(-10), 0.0f);
+  EXPECT_FLOAT_EQ(buzzer_level(300), 0.25f);
+}
+
 TEST(HourBeep, OncePerHour) {
   HourBeep beep;
   EXPECT_FALSE(beep.due(11, 59));
