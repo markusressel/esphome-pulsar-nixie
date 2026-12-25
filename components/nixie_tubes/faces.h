@@ -40,6 +40,8 @@ struct FacePicture {
   std::array<bool, DOT_COUNT> dots{};
   /// Whether the digit effect fits. Otherwise the digits change too fast for it.
   bool with_effect{true};
+  /// The zeros at the end of the countdown
+  bool blinking{false};
 };
 
 /// Hours, minutes and seconds, or with 100 hours and more: days, hours and minutes, or with 100 days and more: only the
@@ -68,6 +70,7 @@ inline bool countdown_face(const Moment &moment, uint32_t target, FacePicture &o
     return false;
   if (left <= 0) {
     out.with_effect = false;
+    out.blinking = true;
     if (moment.milliseconds < 500) {
       out.digits = all_tubes(0);
       out.dots = {true, true};

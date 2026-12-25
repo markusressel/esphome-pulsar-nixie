@@ -3,7 +3,7 @@
 #include <functional>
 #include <vector>
 
-#include "tube_wear.h"
+#include "loop_clock.h"
 
 using namespace esphome::nixie_tubes;
 
@@ -603,7 +603,7 @@ TEST(Status, TheNextChangeOfTheBrightnessDoesNotJump) {
 }
 
 TEST(Status, TheTimeComesInWithTheWakeAnimation) {
-  for (int i = 0; i <= static_cast<int>(SwitchAnimation::SLOT_MACHINE); i++) {
+  for (int i = 0; i < SWITCH_ANIMATION_COUNT; i++) {
     SCOPED_TRACE(i);
     StatusClock clock(power_on(WITH_HOME_ASSISTANT));
     clock.display_.set_wake_animation(static_cast<SwitchAnimation>(i));
@@ -650,43 +650,72 @@ const Action ACTIONS[] = {
      [](const Picture &p) { return p.digits == all_tubes(8); }},
 };
 
-TEST(Status, WhatSomebodyStartsGoesFirstInEveryState) {
-  struct Case {
-    State state;
-    StatusInputs inputs;
-    bool time_known;
-    uint32_t start;
-    State after;
-  };
-  for (const Case &c :
-       {Case{State::BOOT, power_on(NO_WIFI), true, 300, State::CONNECTING}, Case{State::CONNECTING, power_on(NO_WIFI), true, 5000, State::CONNECTING},
-        Case{State::CONNECTING, NO_WIFI, false, 6 * MINUTE, State::CONNECTING}, Case{State::PENDING, WIFI, false, 6 * MINUTE, State::PENDING},
-        Case{State::PENDING, power_on(WIFI), true, 6 * MINUTE, State::PENDING},
-        // a hint is over then, and the next one comes in the next minute
-        Case{State::PENDING, power_on(WIFI), true, 12 * MINUTE + 53500, State::NONE},
-        Case{State::WIFI_LOST, NO_WIFI, true, 5 * MINUTE + 53500, State::NONE}}) {
-    for (const Action &action : ACTIONS) {
-      if (std::string_view(action.name) == "automatic cleaning" && c.start < 5 * MINUTE)
-        continue;  // it rests after the start
-      SCOPED_TRACE(::testing::Message() << ::testing::PrintToString(c.state) << ", " << action.name);
-      StatusClock clock(c.inputs, c.time_known);
-      clock.display_.set_humidity(34.0f);
-      clock.run_to(c.start);
-      ASSERT_EQ(clock.display_.get_shown_state(), c.state);
-      action.start(clock.display_, clock.now());
-      // at once, not with the next update
-      EXPECT_TRUE(action.is_shown(clock.display_.get_picture(clock.now())));
-      EXPECT_EQ(clock.display_.get_shown_state(), State::NONE);
-      clock.run(490);
-      EXPECT_TRUE(action.is_shown(clock.display_.get_picture(clock.now())));
-      action.stop(clock.display_, clock.now());
-      clock.run(800);
-      EXPECT_EQ(clock.display_.get_shown_state(), c.after);
-      if (c.after == State::NONE) {
-        EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
-      }
-      EXPECT_LE(clock.longest_dark_, TICK);
+struct StateCase {
+  State state;
+  StatusInputs inputs;
+  bool time_known;
+  uint32_t start;
+  State after;
+};
+class StatusOverridden : public ::testing::TestWithParam<StateCase> {};
+INSTANTIATE_TEST_SUITE_P(
+    All, StatusOverridden,
+    ::testing::Values(StateCase{State::BOOT, power_on(NO_WIFI), true, 300, State::CONNECTING},
+                      StateCase{State::CONNECTING, power_on(NO_WIFI), true, 5000, State::CONNECTING},
+                      StateCase{State::CONNECTING, NO_WIFI, false, 6 * MINUTE, State::CONNECTING},
+                      StateCase{State::PENDING, WIFI, false, 6 * MINUTE, State::PENDING},
+                      StateCase{State::PENDING, power_on(WIFI), true, 6 * MINUTE, State::PENDING},
+                      // a hint is over then, and the next one comes in the next minute
+                      StateCase{State::PENDING, power_on(WIFI), true, 12 * MINUTE + 53500, State::NONE},
+                      StateCase{State::WIFI_LOST, NO_WIFI, true, 5 * MINUTE + 53500, State::NONE}),
+    [](const auto &info) { return std::to_string(info.index); });
+
+TEST_P(StatusOverridden, ByWhatSomebodyStarts) {
+  const StateCase &c = GetParam();
+  for (const Action &action : ACTIONS) {
+    if (std::string_view(action.name) == "automatic cleaning" && c.start < 5 * MINUTE)
+      continue;  // it rests after the start
+    SCOPED_TRACE(::testing::Message() << ::testing::PrintToString(c.state) << ", " << action.name);
+    StatusClock clock(c.inputs, c.time_known);
+    clock.display_.set_humidity(34.0f);
+    clock.run_to(c.start);
+    ASSERT_EQ(clock.display_.get_shown_state(), c.state);
+    action.start(clock.display_, clock.now());
+    // at once, not with the next update
+    EXPECT_TRUE(action.is_shown(clock.display_.get_picture(clock.now())));
+    EXPECT_EQ(clock.display_.get_shown_state(), State::NONE);
+    clock.run(490);
+    EXPECT_TRUE(action.is_shown(clock.display_.get_picture(clock.now())));
+    action.stop(clock.display_, clock.now());
+    clock.run(800);
+    EXPECT_EQ(clock.display_.get_shown_state(), c.after);
+    if (c.after == State::NONE) {
+      EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
     }
+    EXPECT_LE(clock.longest_dark_, TICK);
+  }
+}
+
+TEST(Status, NoOtherEffectShowsThroughAState) {
+  for (const StatusInputs &inputs : {power_on(WIFI), power_on(NO_WIFI)}) {
+    StatusClock clock(inputs);
+    clock.display_.set_digit_effect(Effect::CATHODE_ORDER);
+    clock.display_.set_display_effect(Effect::DECODE);
+    clock.display_.set_display_interval(0);
+    clock.display_.set_dots_mode(DotsMode::PENDULUM);
+    // the pictures and the dots are checked while it runs
+    for (uint32_t t = 0; t < 90 * SECOND; t += 200) {
+      for (const AmbientEffect effect : {AmbientEffect::WAVE, AmbientEffect::GLINTS, AmbientEffect::GLITCH}) {
+        clock.display_.set_ambient(effect, false, clock.now());
+        clock.display_.set_ambient(effect, clock.display_.get_shown_state() != State::NONE, clock.now());
+      }
+      clock.run(200);
+    }
+    EXPECT_LE(clock.longest_dark_, TICK);
+    // the times of the states are the same
+    const State first = inputs.wifi ? State::PENDING : State::CONNECTING;
+    ASSERT_GE(clock.timeline_.size(), 3);
+    EXPECT_TRUE(std::count_if(clock.timeline_.begin(), clock.timeline_.end(), [&](const Shown &shown) { return shown.state == first; }) == 1);
   }
 }
 
@@ -755,61 +784,69 @@ TEST(Status, AHintIsLeftOutIfSomethingElseIsOnTheTubes) {
   }
 }
 
-TEST(Status, HintsNeverHideWhatTheScheduleShows) {
+/// The parameters: the option of "Show Every" and the nixie effect
+class StatusSchedule : public ::testing::TestWithParam<std::tuple<int, Effect>> {};
+static std::string schedule_name(const ::testing::TestParamInfo<std::tuple<int, Effect>> &info) {
+  return std::to_string(std::get<0>(info.param)) + "_" + std::to_string(static_cast<int>(std::get<1>(info.param)));
+}
+INSTANTIATE_TEST_SUITE_P(All, StatusSchedule, ::testing::Combine(::testing::Range(0, 7), ::testing::Values(Effect::NONE, Effect::FLIP_SEQUENCE)),
+                         schedule_name);
+INSTANTIATE_TEST_SUITE_P(Longest, StatusSchedule, ::testing::Combine(::testing::Range(0, 2), ::testing::Values(Effect::DECODE)), schedule_name);
+
+TEST_P(StatusSchedule, HintsNeverHideWhatItShows) {
+  const uint8_t interval = std::get<0>(GetParam());
+  const Effect effect = std::get<1>(GetParam());
   // the slowest effect and wake animation that the settings allow
   for (const StatusInputs &inputs : {NO_WIFI, power_on(WIFI)}) {
-    for (uint8_t interval = 0; interval < 7; interval++) {
-      for (int values = 0; values < 32; values++) {
-        for (const Effect effect : {Effect::NONE, Effect::FLIP_SEQUENCE}) {
-          SCOPED_TRACE(::testing::Message() << inputs.wifi << " " << int(interval) << " " << values << " " << int(effect));
-          StatusClock clock(inputs, true, 11 * 3600 + 48 * 60);
-          // the same clock without states
-          ClockDisplay plain = clock.display_;
-          plain.set_status_display(false);
-          // until 11:59:55, faster than the real loop
-          while (clock.elapsed_ < 11 * MINUTE + 55 * SECOND) {
-            clock.elapsed_ += SECOND;
-            clock.display_.set_time(11, 59, 55, clock.now());
-            clock.display_.update_status(inputs, clock.now());
-          }
-          for (ClockDisplay *display : {&clock.display_, &plain}) {
-            display->set_wake_animation(SwitchAnimation::ROLL);
-            display->set_switch_speed(25);
-            display->set_effect_speed(50);
-            display->set_display_effect(effect);
-            display->set_display_interval(interval);
-            display->set_date(24, 12, 2026);
-            display->set_temperature(21.0f);
-            display->set_pressure(1013.0f);
-            display->set_humidity(34.0f);
-            display->set_date_format(values & 1 ? DateFormat::DAY_FIRST : DateFormat::OFF);
-            display->set_temperature_unit(values & 2 ? TemperatureUnit::CELSIUS : TemperatureUnit::OFF);
-            display->set_pressure_unit(values & 4 ? PressureUnit::MBAR : PressureUnit::OFF);
-            display->set_show_humidity(values & 8);
-            display->set_extra_face(values & 16 ? Face::BINARY : Face::TIME);
-          }
-          int hints = 0;
-          bool was_hint = false;
-          for (uint32_t end = clock.elapsed_ + 75 * SECOND; clock.elapsed_ < end; clock.elapsed_ += TICK) {
-            const uint32_t s = (11 * 3600 + 48 * 60 + clock.elapsed_ / 1000);
-            const uint32_t now = clock.now();
-            for (ClockDisplay *display : {&clock.display_, &plain})
-              display->set_time(s / 3600, s / 60 % 60, s % 60, now, 1798000000 + s);
-            clock.display_.update_status(inputs, now);
-            const Digits shown = clock.display_.get_picture(now).digits, expected = plain.get_picture(now).digits;
-            const bool is_hint = clock.display_.get_shown_state() != State::NONE;
-            hints += is_hint && !was_hint;
-            was_hint = is_hint;
-            // only from second 53 to the end of the minute
-            if (s % 60 < 53) {
-              ASSERT_EQ(shown, expected) << s % 60;
-            } else if (shown != expected) {
-              ASSERT_EQ(expected, digit_pairs(s / 3600, s / 60 % 60, s % 60)) << s % 60;
-            }
-          }
-          ASSERT_EQ(hints, 1);
+    for (int values = 0; values < 32; values++) {
+      SCOPED_TRACE(::testing::Message() << inputs.wifi << " " << values);
+      StatusClock clock(inputs, true, 11 * 3600 + 48 * 60);
+      // the same clock without states
+      ClockDisplay plain = clock.display_;
+      plain.set_status_display(false);
+      // until 11:59:55, faster than the real loop
+      while (clock.elapsed_ < 11 * MINUTE + 55 * SECOND) {
+        clock.elapsed_ += SECOND;
+        clock.display_.set_time(11, 59, 55, clock.now());
+        clock.display_.update_status(inputs, clock.now());
+      }
+      for (ClockDisplay *display : {&clock.display_, &plain}) {
+        display->set_wake_animation(SwitchAnimation::ROLL);
+        display->set_switch_speed(25);
+        display->set_effect_speed(50);
+        display->set_display_effect(effect);
+        display->set_display_interval(interval);
+        display->set_date(24, 12, 2026);
+        display->set_temperature(21.0f);
+        display->set_pressure(1013.0f);
+        display->set_humidity(34.0f);
+        display->set_date_format(values & 1 ? DateFormat::DAY_FIRST : DateFormat::OFF);
+        display->set_temperature_unit(values & 2 ? TemperatureUnit::CELSIUS : TemperatureUnit::OFF);
+        display->set_pressure_unit(values & 4 ? PressureUnit::MBAR : PressureUnit::OFF);
+        display->set_show_humidity(values & 8);
+        display->set_extra_face(values & 16 ? Face::BINARY : Face::TIME);
+      }
+      int hints = 0;
+      bool was_hint = false;
+      for (uint32_t end = clock.elapsed_ + 75 * SECOND; clock.elapsed_ < end; clock.elapsed_ += TICK) {
+        const uint32_t s = (11 * 3600 + 48 * 60 + clock.elapsed_ / 1000);
+        const uint32_t now = clock.now();
+        for (ClockDisplay *display : {&clock.display_, &plain})
+          display->set_time(s / 3600, s / 60 % 60, s % 60, now, 1798000000 + s);
+        clock.display_.update_status(inputs, now);
+        const Digits shown = clock.display_.get_picture(now).digits, expected = plain.get_picture(now).digits;
+        const bool is_hint = clock.display_.get_shown_state() != State::NONE;
+        hints += is_hint && !was_hint;
+        was_hint = is_hint;
+        // only from second 53 to the end of the minute
+        if (s % 60 < 53) {
+          ASSERT_EQ(shown, expected) << s % 60;
+        } else if (shown != expected) {
+          ASSERT_EQ(expected, digit_pairs(s / 3600, s / 60 % 60, s % 60)) << s % 60;
         }
       }
+      // all values and a face with this slow effect take until second 54.8: the hint is left out
+      ASSERT_EQ(hints, effect == Effect::DECODE && values == 31 ? 0 : 1);
     }
   }
 }

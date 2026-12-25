@@ -1,0 +1,416 @@
+#include "loop_clock.h"
+
+// The options that the original firmware doesn't have, with every start time against the change of the second and at every speed
+using namespace esphome::nixie_tubes;
+
+constexpr uint32_t at(uint32_t hour, uint32_t minute, uint32_t second) { return hour * 3600 + minute * 60 + second; }
+
+/// Text needs a name of the tests that ctest can use
+static std::string speed_name(const ::testing::TestParamInfo<int> &info) { return std::to_string(info.param); }
+
+struct Format {
+  bool twelve_hours, show_seconds;
+};
+constexpr Format FORMATS[] = {{false, true}, {true, true}, {false, false}, {true, false}};
+static void set_format(LoopClock &clock, const Format &format) {
+  clock.twelve_hours = format.twelve_hours;
+  clock.show_seconds = format.show_seconds;
+  clock.display.set_twelve_hours(format.twelve_hours);
+  clock.display.set_show_seconds(format.show_seconds);
+}
+
+constexpr Effect DIGIT_EFFECTS[] = {Effect::NONE,      Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE,
+                                    Effect::CROSSFADE, Effect::GLOW,     Effect::CATHODE_ORDER, Effect::ODOMETER};
+
+/// The parameter is the speed in percent
+class DigitEffect : public ::testing::TestWithParam<int> {};
+INSTANTIATE_TEST_SUITE_P(Speeds, DigitEffect, ::testing::Values(50, 55, 75, 100, 150, 200), speed_name);
+
+TEST_P(DigitEffect, EndsWithTheChangeOfTheSecond) {
+  // the seconds before a change
+  constexpr uint32_t TIMES[] = {at(23, 59, 58), at(12, 59, 58), at(9, 59, 58), at(19, 59, 58), at(12, 34, 48), at(0, 0, 4), at(12, 9, 58)};
+  for (const Effect effect : {Effect::CATHODE_ORDER, Effect::ODOMETER}) {
+    for (const uint32_t time : TIMES) {
+      for (const Format &format : FORMATS) {
+        // the clock notices the change at once, or 10 ms later
+        for (const uint32_t into_second : {100, 110}) {
+          SCOPED_TRACE(::testing::Message() << int(effect) << " " << time << " " << into_second);
+          LoopClock clock(time, into_second);
+          set_format(clock, format);
+          clock.run(100);
+          clock.display.set_digit_effect(effect);
+          clock.display.set_effect_speed(GetParam());
+          Digits last = clock.get_time();
+          bool fits = true;
+          clock.run(4000, [&] {
+            if (clock.into_second() == 30) {
+              // it goes on over the change if it doesn't fit into the second
+              const bool did_fit = fits;
+              fits = changed_digits_duration(effect, last, clock.get_time()) * 100 / GetParam() <= 1000;
+              last = clock.get_time();
+              EXPECT_TRUE(!fits || !did_fit || clock.picture.digits == last);
+            } else if (clock.into_second() == 990 && !fits) {
+              EXPECT_TRUE(clock.display.is_animating());
+            }
+          });
+          clock.run(1000);
+          if (HasFailure())
+            return;
+        }
+      }
+    }
+  }
+}
+
+TEST_P(DigitEffect, CanStartAtAnyTime) {
+  for (const Effect effect : {Effect::CATHODE_ORDER, Effect::ODOMETER}) {
+    for (uint32_t start = 0; start < 1000; start += 10) {
+      SCOPED_TRACE(::testing::Message() << int(effect) << " " << start);
+      LoopClock clock(at(12, 34, 27), start);
+      clock.display.set_digit_effect(effect);
+      clock.display.set_effect_speed(GetParam());
+      // another format, and a text that goes to other digits and dark tubes and then gives way to the time
+      switch (start / 10 % 3) {
+        case 0: set_format(clock, FORMATS[start / 30 % 4]); break;
+        case 1: clock.display.show_text("90 5", 300, clock.now); break;
+        default:
+          clock.display.show_text("90 5", 0, clock.now);
+          clock.run(100);
+          clock.display.show_text("  1234", 1500, clock.now);
+          break;
+      }
+      clock.run(3500);
+      int right = 0;
+      clock.run(2000, [&] { right += clock.into_second() == 30 && clock.picture.digits == clock.get_time(); });
+      ASSERT_EQ(right, 2);
+    }
+  }
+}
+
+TEST_P(DigitEffect, WorksWithFacesTheTimerAndTheCountdown) {
+  for (const Effect effect : {Effect::CATHODE_ORDER, Effect::ODOMETER}) {
+    for (const Face face : {Face::COUNTDOWN, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP, Face::PERCENT, Face::TIME}) {
+      SCOPED_TRACE(::testing::Message() << int(effect) << " " << int(face));
+      const uint32_t second = at(16, 39, 58), timestamp = 1798000000 + second;
+      LoopClock clock(second, 500), plain(second, 500);
+      for (LoopClock *each : {&clock, &plain}) {
+        each->display.set_digit_effect(each == &clock ? effect : Effect::NONE);
+        each->display.set_effect_speed(GetParam());
+        // over 1:00:00
+        each->display.set_countdown_target(timestamp + 3602);
+        each->display.set_count_up_start(timestamp - 3597);
+        each->display.set_face(face, each->now);
+        each->run(20);
+        if (face == Face::TIME)
+          each->display.start_timer(3602, each->now);
+      }
+      int same = 0;
+      for (int i = 0; i < 700; i++) {
+        clock.run(10);
+        plain.run(10);
+        // once in the second: the effect is over
+        const uint32_t since_change = face == Face::TIME ? (clock.into_second() + 1000 - 520) % 1000 : clock.into_second();
+        same += since_change == 30 && clock.picture.digits == plain.picture.digits;
+      }
+      // The first effect can be late. The slow odometer doesn't fit when all digits change.
+      EXPECT_GE(same, effect == Effect::ODOMETER && GetParam() < 60 ? 4 : 6);
+    }
+  }
+}
+
+/// The nixie effects. The parameter is the speed in percent.
+class NixieEffect : public ::testing::TestWithParam<int> {};
+INSTANTIATE_TEST_SUITE_P(Speeds, NixieEffect, ::testing::Values(50, 55, 75, 100, 150, 200), speed_name);
+
+TEST_P(NixieEffect, PlaysOverTheRunningTimeAlsoWithoutADigitEffect) {
+  Speed speed;
+  speed.set_percent(GetParam());
+  for (const Effect effect : {Effect::DECODE, Effect::RUBBER_BAND}) {
+    for (const Format &format : FORMATS) {
+      for (const uint32_t into_second : {900, 910}) {
+        SCOPED_TRACE(::testing::Message() << int(effect) << " " << into_second);
+        LoopClock clock(at(15, 59, 29), into_second);
+        set_format(clock, format);
+        clock.display.set_display_effect(effect);
+        clock.display.set_effect_speed(GetParam());
+        // the interval that sees the change
+        clock.run(100);
+        const uint32_t start = clock.now;
+        ASSERT_TRUE(clock.display.is_animating());
+        clock.run(3000, [&] {
+          const Digits time = clock.get_time();
+          Digits expected;
+          const bool over = effect_frame(effect, true, time, time, speed.to_normal(clock.now - start), expected, scramble(start));
+          EXPECT_EQ(clock.picture.digits, expected) << clock.now - start;
+          EXPECT_EQ(clock.display.is_animating(), !over);
+        });
+      }
+    }
+  }
+}
+
+TEST_P(NixieEffect, WorksWithEveryDigitEffectAndFace) {
+  for (const Effect effect : {Effect::DECODE, Effect::RUBBER_BAND}) {
+    for (const Effect digit_effect : DIGIT_EFFECTS) {
+      for (const Face face : {Face::TIME, Face::UNIX, Face::PERCENT}) {
+        SCOPED_TRACE(::testing::Message() << int(effect) << " " << int(digit_effect) << " " << int(face));
+        LoopClock clock(at(12, 59, 28), 300);
+        // brighter digits and blended ones move, too
+        clock.display.set_brightness(0.4f);
+        clock.display.set_digit_effect(digit_effect);
+        clock.display.set_effect_speed(GetParam());
+        clock.display.set_face(face, clock.now);
+        clock.display.set_display_effect(effect);
+        clock.run(5000);
+        if (face == Face::TIME) {
+          clock.display.set_effect_speed(100);
+          clock.run(2000);
+          clock.run(1000, [&] {
+            if (clock.into_second() == 460) {
+              EXPECT_EQ(clock.picture.digits, clock.get_time());
+            }
+          });
+        }
+        if (HasFailure())
+          return;
+      }
+    }
+  }
+}
+
+TEST_P(NixieEffect, BringsValuesAndTheTimeAtAnyTime) {
+  const uint32_t steps = 100;
+  for (const Effect effect : {Effect::DECODE, Effect::RUBBER_BAND}) {
+    const uint32_t duration = effect_duration(effect) * 100 / GetParam();
+    for (uint32_t i = 0; i < steps; i++) {
+      SCOPED_TRACE(::testing::Message() << int(effect) << " " << i);
+      LoopClock clock(at(12, 34, 5), i * 10);
+      clock.display.set_display_effect(effect);
+      clock.display.set_effect_speed(GetParam());
+      if (i % 2 == 0) {
+        clock.display.show_text("42", 100 + duration, clock.now);
+        clock.run(duration + 10);
+        EXPECT_EQ(clock.picture.digits, number_digits(42, 2));
+        clock.run(100);
+      } else {
+        clock.display.set_face(Face::UNIX, clock.now);
+        clock.run(500);
+        clock.display.set_face(Face::TIME, clock.now);
+        clock.run(20);
+      }
+      EXPECT_TRUE(clock.display.is_animating());
+      // Its target is fixed, like with the other effects: at the end it can be an old second. The next picture is right.
+      clock.run(duration + 20);
+      EXPECT_FALSE(clock.display.is_animating());
+      EXPECT_EQ(clock.picture.digits, clock.get_time());
+      if (HasFailure())
+        return;
+    }
+  }
+}
+
+/// The wake and sleep animations. The parameter is the speed in percent.
+class SwitchOption : public ::testing::TestWithParam<int> {
+ protected:
+  void SetUp() override { this->speed_.set_percent(GetParam()); }
+  uint32_t real_duration_(SwitchAnimation animation) const { return this->speed_.to_real(switch_duration(animation)); }
+  Speed speed_;
+};
+INSTANTIATE_TEST_SUITE_P(Speeds, SwitchOption, ::testing::Values(25, 50, 75, 100, 200), speed_name);
+constexpr SwitchAnimation NEW_ANIMATIONS[] = {SwitchAnimation::DECODE, SwitchAnimation::CATHODE_ORDER};
+
+static LoopClock switching_clock(SwitchAnimation animation, uint32_t start, uint32_t speed) {
+  LoopClock clock(at(12, 59, 58), start);
+  clock.display.set_wake_animation(animation);
+  clock.display.set_sleep_animation(animation);
+  clock.display.set_wake_digit_fade(start % 20 == 0);
+  clock.display.set_sleep_digit_fade(start % 30 == 0);
+  clock.display.set_switch_speed(speed);
+  set_format(clock, FORMATS[start / 10 % 4]);
+  return clock;
+}
+
+TEST_P(SwitchOption, EndsWithTheTimeAndSleepsBackwards) {
+  for (const SwitchAnimation animation : NEW_ANIMATIONS) {
+    const uint32_t duration = this->real_duration_(animation);
+    for (uint32_t start = 0; start < 1000; start += 30) {
+      SCOPED_TRACE(::testing::Message() << int(animation) << " " << start);
+      LoopClock clock = switching_clock(animation, start, GetParam());
+      clock.run(20);
+      for (const bool awake : {false, true}) {
+        const uint32_t switched = clock.now;
+        clock.display.set_awake(awake, switched);
+        clock.display.set_brightness(awake ? 1.0f : 0.0f);
+        clock.run(duration, [&] {
+          const uint32_t elapsed = speed_.to_normal(clock.now - switched);
+          const uint32_t position = awake ? elapsed : switch_duration(animation) - elapsed;
+          if (clock.now - switched < duration) {
+            EXPECT_EQ(clock.picture.digits, switch_frame(animation, clock.get_time(), position, scramble(switched))) << elapsed;
+          }
+        });
+        EXPECT_FALSE(clock.display.is_animating());
+        EXPECT_EQ(clock.display.is_lit(clock.now), awake);
+        clock.run(300);
+      }
+      EXPECT_EQ(clock.picture.digits, clock.get_time());
+      if (HasFailure())
+        return;
+    }
+  }
+}
+
+TEST_P(SwitchOption, WorksWithEveryDigitEffect) {
+  for (const SwitchAnimation animation : NEW_ANIMATIONS) {
+    for (const Effect effect : DIGIT_EFFECTS) {
+      for (uint32_t start = 0; start < 1000; start += 170) {
+        SCOPED_TRACE(::testing::Message() << int(animation) << " " << int(effect) << " " << start);
+        LoopClock clock = switching_clock(animation, start, GetParam());
+        clock.display.set_digit_effect(effect);
+        clock.display.set_display_effect(Effect::DECODE);
+        clock.display.set_awake(false, clock.now);
+        clock.run(this->real_duration_(animation) + 20);
+        EXPECT_FALSE(clock.display.is_lit(clock.now));
+        clock.display.set_awake(true, clock.now);
+        const uint32_t switched = clock.now;
+        clock.run(this->real_duration_(animation) - 10, [&] {
+          // one step after the other towards the front, whatever the digit effect does
+          if (animation == SwitchAnimation::CATHODE_ORDER) {
+            const uint32_t elapsed = speed_.to_normal(clock.now - switched);
+            // an effect that ran before was already on its way to the next second
+            EXPECT_TRUE(clock.picture.digits == switch_frame(animation, clock.get_time(), elapsed) ||
+                        clock.picture.digits == switch_frame(animation, clock.get_next_time(), elapsed));
+          }
+        });
+        // the first effect after it can be late, and glows or flips in the first half of the second
+        clock.run(2000);
+        clock.run(1000, [&] {
+          if (clock.into_second() == 460) {
+            EXPECT_EQ(clock.picture.digits, clock.get_time());
+          }
+        });
+        if (HasFailure())
+          return;
+      }
+    }
+  }
+}
+
+TEST_P(SwitchOption, TurnsAroundInTheMiddle) {
+  for (const SwitchAnimation animation : NEW_ANIMATIONS) {
+    const uint32_t duration = this->real_duration_(animation);
+    for (uint32_t turn = 10; turn < duration; turn += duration / 20) {
+      for (const bool awake : {false, true}) {
+        SCOPED_TRACE(::testing::Message() << int(animation) << " " << turn << " " << awake);
+        LoopClock clock = switching_clock(animation, 0, GetParam());
+        clock.run(100);
+        if (awake) {
+          clock.display.set_awake(false, clock.now);
+          clock.run(duration + 100);
+        }
+        clock.display.set_awake(awake, clock.now);
+        clock.run(turn);
+        const Digits before = clock.picture.digits;
+        clock.display.set_awake(!awake, clock.now);
+        // other speeds round the position
+        if (GetParam() == 100) {
+          EXPECT_EQ(clock.display.get_picture(clock.now).digits, before);
+        }
+        clock.run(duration + 20);
+        EXPECT_FALSE(clock.display.is_animating());
+        EXPECT_EQ(clock.display.is_lit(clock.now), !awake);
+        if (!awake) {
+          EXPECT_EQ(clock.picture.digits, clock.get_time());
+        }
+        if (HasFailure())
+          return;
+      }
+    }
+  }
+}
+
+TEST(Pendulum, SwingsWithoutAGapOrAJump) {
+  LoopClock clock(at(23, 59, 50), 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.run(1500);
+  std::array<float, 2> last = clock.dots;
+  clock.run(20000, [&] {
+    // the light looks the same in total: the levels are squared
+    EXPECT_NEAR(std::sqrt(clock.dots[0]) + std::sqrt(clock.dots[1]), 1.0f, 0.001f);
+    for (int dot = 0; dot < 2; dot++)
+      EXPECT_LE(std::abs(std::sqrt(clock.dots[dot]) - std::sqrt(last[dot])), 0.101f) << clock.into_second();
+    last = clock.dots;
+    if (clock.into_second() == 500) {
+      const int lit = clock.get_time()[5] % 2;
+      EXPECT_EQ(clock.dots[lit], 1.0f);
+      EXPECT_EQ(clock.dots[1 - lit], 0.0f);
+    }
+  });
+}
+
+TEST(Pendulum, WaitsForALateSecond) {
+  LoopClock clock(12 * 3600, 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_duration(1000);
+  clock.run(980);
+  const auto dots = clock.dots;
+  EXPECT_EQ(dots[0] + dots[1], 1.0f);
+  for (uint32_t late = 50; late < 1000; late += 50) {
+    EXPECT_EQ(clock.display.get_dot_level(0, clock.now + late), dots[0]);
+    EXPECT_EQ(clock.display.get_dot_level(1, clock.now + late), dots[1]);
+  }
+}
+
+TEST(Pendulum, TheDurationLimitsEachSwing) {
+  for (const uint32_t duration : {50, 100, 200, 500, 800, 900, 1000}) {
+    LoopClock clock(at(12, 0, 0), 0);
+    clock.display.set_dots_mode(DotsMode::PENDULUM);
+    clock.display.set_dots_duration(duration);
+    clock.run(4000);
+    uint32_t lit = 0;
+    clock.run(4000, [&] { lit += (std::sqrt(clock.dots[0]) >= 0.499f) * 10; });
+    // at least half as bright, twice in the 4 s
+    EXPECT_NEAR(lit, 2 * duration, 40) << duration;
+  }
+}
+
+TEST(Pendulum, TheRightDotStaysDarkWithoutSeconds) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_show_seconds(false);
+  float brightest = 0.0f;
+  clock.run(3000, [&] {
+    EXPECT_EQ(clock.dots[1], 0.0f);
+    brightest = std::max(brightest, clock.dots[0]);
+  });
+  EXPECT_EQ(brightest, 1.0f);
+}
+
+TEST(Pendulum, GoesOnInTheAnimationsAndStopsForOtherPictures) {
+  LoopClock clock(at(12, 0, 0), 500), steady(at(12, 0, 0), 500);
+  for (LoopClock *each : {&clock, &steady}) {
+    each->display.set_dots_mode(DotsMode::PENDULUM);
+    each->display.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
+    each->display.set_sleep_animation(SwitchAnimation::NONE);
+    each->display.set_sleep_fade(false);
+    each->run(2000);
+  }
+  clock.display.set_awake(false, clock.now);
+  clock.run(1000);
+  steady.run(1000);
+  EXPECT_EQ(clock.dots, (std::array<float, 2>{}));
+  clock.display.set_awake(true, clock.now);
+  for (uint32_t t = 10; t < 3000; t += 10) {
+    clock.run(10);
+    steady.run(10);
+    EXPECT_EQ(clock.dots[0], t < 300 ? 0.0f : steady.dots[0]) << t;
+    EXPECT_EQ(clock.dots[1], t < 750 ? 0.0f : steady.dots[1]) << t;
+  }
+  // a text without dots, the timer with its own ones, no time
+  clock.display.show_text("424242", 0, clock.now);
+  clock.run(1000, [&] { EXPECT_EQ(clock.dots, (std::array<float, 2>{})); });
+  clock.display.start_timer(10, clock.now);
+  clock.run(3000, [&] { EXPECT_EQ(clock.dots[0], clock.dots[1]); });
+  clock.display.stop_timer(clock.now);
+  clock.display.clear(clock.now);
+  EXPECT_EQ(clock.display.get_dot_level(0, clock.now) + clock.display.get_dot_level(1, clock.now), 0.0f);
+}

@@ -214,7 +214,7 @@ class Status {
   static constexpr uint32_t PENDING_MS = 10 * 60000;
   static constexpr uint32_t PENDING_HINT_MS = 5000;
   static constexpr uint32_t PENDING_HINTS_MS = 60 * 60000;
-  /// The nixie effect and the values start at 0 and 30, and take up to 22 s
+  /// The nixie effect and the values start at 0 and 30, and take up to 22 s. Some slow effects take longer: no hint then.
   static constexpr uint8_t HINT_SECOND = 53;
 
   State state_{State::NONE};

@@ -2,7 +2,7 @@
 
 #include <random>
 
-#include "clock_display.h"
+#include "loop_clock.h"
 
 using namespace esphome::nixie_tubes;
 
@@ -108,7 +108,7 @@ class RandomClock {
   void do_something_() {
     const uint32_t now = this->now_;
     ClockDisplay &display = this->display_;
-    switch (this->below_(31)) {
+    switch (this->below_(34)) {
       case 0: display.start_timer(this->below_(20), now); break;
       case 1: display.stop_timer(now); break;
       case 2: display.show_text("LEET 42", this->below_(5000), now); break;
@@ -117,18 +117,18 @@ class RandomClock {
       case 5: display.show_values("", 0, now); break;
       case 6: display.set_face(static_cast<Face>(this->below_(7)), this->now_); break;
       case 7: display.set_extra_face(static_cast<Face>(this->below_(7))); break;
-      case 8: display.set_digit_effect(static_cast<Effect>(this->below_(8))); break;
-      case 9: display.set_display_effect(static_cast<Effect>(this->below_(8))); break;
+      case 8: display.set_digit_effect(this->random_digit_effect_()); break;
+      case 9: display.set_display_effect(static_cast<Effect>(this->below_(EFFECT_COUNT))); break;
       case 10: display.set_effect_speed(10 + this->below_(400)); break;
       case 11: display.set_switch_speed(10 + this->below_(400)); break;
       case 12: display.set_awake(this->below_(2), now); break;
       case 13: display.set_brightness(this->below_(101) / 100.0f); break;
-      case 14: display.set_wake_animation(static_cast<SwitchAnimation>(this->below_(11))); break;
-      case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(11))); break;
+      case 14: display.set_wake_animation(static_cast<SwitchAnimation>(this->below_(SWITCH_ANIMATION_COUNT))); break;
+      case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(SWITCH_ANIMATION_COUNT))); break;
       case 16: display.start_protection(this->below_(7), this->below_(11), this->below_(5000), now); break;
       case 17: display.set_calibrating(this->below_(2)); break;
       case 18: display.set_show_humidity(this->below_(2)); break;
-      case 19: display.set_dots_mode(static_cast<DotsMode>(this->below_(4))); break;
+      case 19: display.set_dots_mode(static_cast<DotsMode>(this->below_(DOTS_MODE_COUNT))); break;
       case 20: display.set_show_seconds(this->below_(2)); break;
       case 21: display.set_countdown_target(1798000000 + this->below_(90000)); break;
       case 22: this->second_of_day_ = this->below_(86400); break;  // the clock is set
@@ -140,16 +140,18 @@ class RandomClock {
       case 28: display.set_cleaning_threshold(6 + this->below_(95)); break;
       case 29: display.clean_if_neglected(this->below_(6), this->below_(10), this->below_(200), now); break;
       case 30: display.stop_protection(now); break;
+      case 31: display.set_dots_duration(50 + this->below_(951)); break;
+      case 32:
+      case 33: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;
     }
   }
+  Effect random_digit_effect_() {
+    // these are only for the whole display: they don't fit into a second
+    const auto effect = static_cast<Effect>(this->below_(EFFECT_COUNT));
+    return effect == Effect::DECODE || effect == Effect::RUBBER_BAND ? Effect::NONE : effect;
+  }
   void check_(const Picture &picture) {
-    for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-      ASSERT_LE(picture.digits[i], BLANK);
-      ASSERT_LE(picture.old_digits[i], BLANK);
-      ASSERT_LE(picture.lit_us[i] + picture.old_lit_us[i], SLOT_US);
-      for (uint16_t lit_us : {picture.lit_us[i], picture.old_lit_us[i]})
-        ASSERT_TRUE(lit_us == 0 || lit_us >= MIN_PULSE_US) << lit_us;
-    }
+    expect_possible_pulses(picture);
     ASSERT_LE(picture.only_tube, TUBE_COUNT);
     for (uint8_t dot = 0; dot < DOT_COUNT; dot++) {
       const float level = this->display_.get_dot_level(dot, this->now_);

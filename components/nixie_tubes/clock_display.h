@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "ambient.h"
 #include "effects.h"
 #include "faces.h"
 #include "status.h"
@@ -14,7 +15,13 @@ namespace esphome::nixie_tubes {
 enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
 enum class TemperatureUnit : uint8_t { OFF, CELSIUS, FAHRENHEIT };
 /// When the dots light up, for the duration of set_dots_duration()
-enum class DotsMode : uint8_t { EVERY_2_SECONDS, EVERY_SECOND, STEADY, OFF };
+enum class DotsMode : uint8_t {
+  EVERY_2_SECONDS,
+  EVERY_SECOND,
+  STEADY,
+  OFF,
+  PENDULUM,  // the left one in one second, the right one in the next, with a soft change
+};
 enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
 
 struct Picture {
@@ -54,12 +61,15 @@ class ClockDisplay {
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
     FacePicture face;
     const bool is_face = this->get_face_(this->face_, now, face);
-    if (whole_display && this->digit_effect_ != Effect::NONE) {
-      // the same is on the tubes before and after it, so the digits can go on changing with their own effect
+    // The same is on the tubes before and after it, so the digits can go on changing with their own effect. These two would end with
+    // digits of an old second otherwise, also without a digit effect.
+    const bool over_time = this->digit_effect_ != Effect::NONE || this->display_effect_ == Effect::DECODE ||
+                           this->display_effect_ == Effect::RUBBER_BAND;
+    if (whole_display && over_time) {
       this->effect_over_time_ = this->display_effect_;
       this->effect_over_time_start_ = now;
     }
-    if (whole_display && this->digit_effect_ == Effect::NONE) {
+    if (whole_display && !over_time) {
       this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
     } else if (!is_face && !this->animation_.is_whole_display_running(now) && !this->format_changed_ &&
                !this->format_effect_) {
@@ -258,6 +268,9 @@ class ClockDisplay {
   /// How often: see display_effect_due()
   void set_display_interval(uint8_t option) { this->display_interval_ = option; }
 
+  /// Changes the brightness of the steady picture now and then, see ambient.h
+  void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
+
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
   void set_date_format(DateFormat format) { this->date_format_ = format; }
   /// The year can have two or four digits
@@ -345,9 +358,10 @@ class ClockDisplay {
     // set_time() does this for the time and the faces
     if (this->is_timer_shown_() && now - this->ahead_start_ >= this->ahead_duration_)
       this->ahead_ = false;
-    // Its tubes have to know where they stop. An effect would show them other digits, so there is none meanwhile.
-    const bool rolling =
-        this->get_switch_animation_() == SwitchAnimation::SLOT_MACHINE && this->get_switch_time_left_(now) > 0.0f;
+    // The tubes have to know where they stop. An effect would show them other digits, so there is none meanwhile.
+    const SwitchAnimation animation = this->get_switch_animation_();
+    const bool rolling = (animation == SwitchAnimation::SLOT_MACHINE || animation == SwitchAnimation::CATHODE_ORDER) &&
+                         this->get_switch_time_left_(now) > 0.0f;
     // the effect of the whole display plays to its end
     if (!this->ahead_ && !this->animation_.is_whole_display_running(now)) {
       this->show_format_(now);
@@ -364,13 +378,14 @@ class ClockDisplay {
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     Fading fading = this->animation_.get_fading(now);
     if (effect_over_picture(this->effect_over_time_, this->animation_.get_position(this->effect_over_time_start_, now),
-                            picture.digits, fading))
+                            picture.digits, fading, scramble(this->effect_over_time_start_)))
       this->effect_over_time_ = Effect::NONE;
     const bool blinked_off = this->is_blinked_off_(now);
     if (blinked_off)
       picture.digits = all_tubes(BLANK);
     this->update_automatic_cleaning_(now);
     if (this->protection_.update(now)) {
+      this->ambient_.pause(now);
       picture.digits = all_tubes(this->protection_.digit(now));
       picture.lit_us.fill(SLOT_US);
       picture.only_tube = this->protection_.tube();
@@ -393,13 +408,17 @@ class ClockDisplay {
     }
     picture.old_digits = fading.old_digits;
     const Light light = this->get_light_(now);
-    // less in bright light: a tube can't get brighter than with its whole slot
-    const float glow_gain = light.lit_us > 0 ? std::min(GLOW_GAIN, static_cast<float>(SLOT_US) / light.lit_us) : 1.0f;
+    // a tube can't get brighter than with its whole slot, so there is less room in bright light
+    const float room = light.lit_us > 0 ? static_cast<float>(SLOT_US) / light.lit_us : 1.0f;
+    const float glow_gain = std::min(GLOW_GAIN, room);
+    this->update_ambient_(picture.digits, room, now);
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
       const float gain = fading.glowing[i] ? glow_gain : 1.0f;
+      const float ambient = this->ambient_.get_level(i, now);
       const uint16_t tube_us =
-          scaled_lit_time(light.lit_us, this->tube_scales_[i] * (1.0f + fading.glow * (gain - 1.0f)));
-      const uint16_t faded_us = fade_lit_time(tube_us, light.level * fading.levels[i], this->fade_min_us_);
+          scaled_lit_time(light.lit_us, this->tube_scales_[i] * std::max(1.0f + fading.glow * (gain - 1.0f), ambient));
+      const uint16_t dimmed_us = dimmed_lit_time(tube_us, ambient, this->fade_min_us_);
+      const uint16_t faded_us = fade_lit_time(dimmed_us, light.level * fading.levels[i], this->fade_min_us_);
       picture.lit_us[i] = crossfade_lit_time(faded_us, fading.shares[i], this->fade_min_us_);
       picture.old_lit_us[i] = faded_us - picture.lit_us[i];
     }
@@ -411,11 +430,13 @@ class ClockDisplay {
   float get_dot_level(uint8_t dot, uint32_t now) const {
     if (this->is_protecting())
       return 0.0f;
-    const bool on = this->is_status_shown_() ? this->status_.is_dot_on(dot, now) : this->is_dot_on_(dot, now);
-    if (!this->calibrating_ && !on)
+    float light = this->is_status_shown_() ? this->status_.is_dot_on(dot, now) : this->get_dot_light_(dot, now);
+    if (this->calibrating_)
+      light = 1.0f;
+    if (light <= 0.0f)
       return 0.0f;
     const uint32_t start = dot_start(this->get_switch_animation_(), dot, this->switch_seed_);
-    const float level = this->get_appear_level_(start, TUBE_COUNT + dot, now);
+    const float level = light * this->get_appear_level_(start, TUBE_COUNT + dot, now);
     // squared like the fade of the tubes
     return level * level * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
@@ -423,7 +444,7 @@ class ClockDisplay {
   /// The picture changes faster than the time
   bool is_animating() const {
     return this->animation_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_ ||
-           (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
+           this->ambient_.is_running() || (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
   }
 
  protected:
@@ -439,6 +460,24 @@ class ClockDisplay {
     const bool only_time = this->awake_ && !this->switching_ && this->value_ == Value::NONE &&
                            this->effect_over_time_ == Effect::NONE && !this->animation_.is_whole_display_running(now);
     return only_time ? Occupied::NO : Occupied::BY_CLOCK;
+  }
+  /// `room` is how many times brighter a tube can get
+  void update_ambient_(const Digits &digits, float room, uint32_t now) {
+    if (!this->ambient_.is_any_on())
+      return;
+    std::array<bool, TUBE_COUNT> lit;
+    std::transform(digits.begin(), digits.end(), lit.begin(), [](uint8_t digit) { return digit <= 9; });
+    FacePicture face;
+    const bool blinking =
+        this->is_timer_shown_() ? this->timer_ended_ && this->timer_blink_ : this->get_shown_face_(now, face) && face.blinking;
+    // only over a steady picture. An effect on the digits that change goes together with it.
+    if (!this->awake_ || this->switching_ || this->lit_us_ == 0 || this->lit_us_ != this->target_lit_us_ || this->calibrating_ ||
+        this->is_status_shown_() || this->effect_over_time_ != Effect::NONE || this->animation_.is_whole_display_running(now) || blinking ||
+        std::find(lit.begin(), lit.end(), true) == lit.end()) {
+      this->ambient_.pause(now);
+    } else {
+      this->ambient_.play(lit, room, now);
+    }
   }
   /// The wake animation without its fade of the brightness, when the time comes back after a state
   void bring_time_in_(bool after_hint, uint32_t now) {
@@ -641,7 +680,8 @@ class ClockDisplay {
     const uint32_t seconds = this->get_timer_seconds_(now);
     return digit_pairs(seconds / 3600, seconds / 60 % 60, seconds % 60);
   }
-  bool is_dot_on_(uint8_t dot, uint32_t now) const {
+  /// How bright a dot looks, from 0 to 1
+  float get_dot_light_(uint8_t dot, uint32_t now) const {
     if (this->value_ == Value::TEXT)
       return this->text_dots_[dot];
     FacePicture face;
@@ -652,8 +692,22 @@ class ClockDisplay {
     if (this->timer_active_)
       return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
     if (dot == 1 && !this->show_seconds_)
-      return false;
+      return 0.0f;
+    // goes on in the animations: it is never dark like the other modes
+    if (this->dots_mode_ == DotsMode::PENDULUM)
+      return this->get_pendulum_light_(dot, now);
     return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_on_ : this->are_time_dots_on_(now);
+  }
+  /// The change to the other dot begins when the duration is over, and takes a part of the next second if that is the whole one
+  float get_pendulum_light_(uint8_t dot, uint32_t now) const {
+    if (this->second_ == UNKNOWN)
+      return 0.0f;
+    // the next second can come a bit late: the light waits for it
+    const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 1000) + (this->second_ % 2 == dot ? 0 : 1000);
+    const float fade = std::min(this->dots_duration_, SWING_FADE_MS);
+    if (elapsed < this->dots_duration_)
+      return std::min(elapsed / fade, 1.0f);
+    return std::max(1.0f - (elapsed - this->dots_duration_) / fade, 0.0f);
   }
   bool are_time_dots_on_(uint32_t now) const {
     if (this->second_ == UNKNOWN || this->dots_mode_ == DotsMode::OFF)
@@ -806,6 +860,8 @@ class ClockDisplay {
   static constexpr std::array<Value, 5> SCHEDULE{Value::DATE, Value::TEMPERATURE, Value::PRESSURE, Value::HUMIDITY, Value::FACE};
   /// How much more light a glowing digit gets than the others at first
   static constexpr float GLOW_GAIN = 2.0f;
+  /// How long the light of the pendulum takes from one dot to the other
+  static constexpr uint32_t SWING_FADE_MS = 200;
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
@@ -833,6 +889,7 @@ class ClockDisplay {
   /// The effect of the whole display while the time or a face stays, see effect_over_picture()
   Effect effect_over_time_{Effect::NONE};
   uint32_t effect_over_time_start_{0};
+  Ambient ambient_;
   Protection protection_;
   bool automatic_cleaning_{false};
   float cleaning_threshold_{24.0f};

@@ -191,3 +191,16 @@ TEST(LitTime, IsSplitInACrossfadeWithoutShortPulses) {
     EXPECT_EQ(last, lit_us);
   }
 }
+
+TEST(LitTime, IsDimmedForAMoment) {
+  EXPECT_EQ(dimmed_lit_time(500, 1.0f, 30), 500);
+  EXPECT_EQ(dimmed_lit_time(500, 2.0f, 30), 500);
+  EXPECT_EQ(dimmed_lit_time(500, 0.3f, 30), 150);
+  EXPECT_EQ(dimmed_lit_time(500, 0.0f, 30), 0);
+  // not below the shortest pulse, and not brighter than before
+  EXPECT_EQ(dimmed_lit_time(100, 0.1f, 30), 30);
+  EXPECT_EQ(dimmed_lit_time(25, 0.1f, 30), 25);
+  // no pause that is too short
+  EXPECT_EQ(dimmed_lit_time(SLOT_US, 0.99f, 30), SLOT_US);
+  EXPECT_EQ(dimmed_lit_time(SLOT_US, 0.98f, 30), 980);
+}

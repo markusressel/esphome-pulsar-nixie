@@ -31,8 +31,8 @@ It always ends at the end of a pass. If the Wi-Fi is there within the first seco
 
 ### The Wi-Fi is gone
 
-A digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the Wi-Fi has
-been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 minutes without Wi-Fi the clock
+A digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the
+Wi-Fi has been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 minutes without Wi-Fi the clock
 [restarts](troubleshooting.md#the-clock-restarts-now-and-then), which starts these times anew.
 
 ### Waiting for Home Assistant
@@ -60,14 +60,16 @@ Nothing that you start is hidden. These are always visible, and the state comes 
 - **Calibration**
 
 A state hides the time, the [clock faces](clock-faces.md) and the values on a schedule. They go on underneath. What only comes for a
-moment at second 53 is left out if anything but the time or a clock face is on the tubes.
+moment at second 53 is left out if anything but the time or a clock face is on the tubes. That can happen every minute: with all four
+values and an extra face, the nixie effect "Decode" with an **Effect Speed** of 60 % or less (or "Rubber band" with 55 % or less), the time only comes back
+after second 53.
 
 While "Tubes" is off, no state is shown. Switched on during a state, the tubes show it at once, without the wake animation.
 
 ## Switch it off
 
-**Status Display**, on the device "NixiePixel", is on by default. Off, the clock never shows a state: it shows the time, or it is dark while it doesn't
-know the time. The clock keeps this setting over restarts and updates. The times above are fixed.
+**Status Display**, on the device "NixiePixel", is on by default. Off, the clock never shows a state: it shows the time, or it is dark
+while it doesn't know the time. The clock keeps this setting over restarts and updates. The times above are fixed.
 
 ## What it can't tell
 

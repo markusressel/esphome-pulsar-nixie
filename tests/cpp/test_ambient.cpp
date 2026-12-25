@@ -1,0 +1,645 @@
+#include <functional>
+#include <vector>
+
+#include "loop_clock.h"
+
+using namespace esphome::nixie_tubes;
+
+constexpr AmbientEffect WAVE = AmbientEffect::WAVE, GLINTS = AmbientEffect::GLINTS, GLITCH = AmbientEffect::GLITCH;
+constexpr AmbientEffect ALL_AMBIENT[] = {WAVE, GLINTS, GLITCH};
+using Lit = std::array<bool, TUBE_COUNT>;
+constexpr Lit ALL_LIT{true, true, true, true, true, true};
+// the milliseconds wrap around soon
+constexpr uint32_t START = 0U - 500;
+constexpr uint32_t MINUTE = 60000;
+
+/// The levels of all tubes, from the start to the end of a run
+static std::vector<std::array<float, TUBE_COUNT>> play(Ambient &ambient, AmbientEffect effect, const Lit &lit, float room, uint32_t start) {
+  std::vector<std::array<float, TUBE_COUNT>> levels;
+  ambient.set(effect, true, start);
+  for (uint32_t now = start;; now++) {
+    ambient.play(lit, room, now);
+    if (!ambient.is_running())
+      break;
+    levels.emplace_back();
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+      levels.back()[tube] = ambient.get_level(tube, now);
+  }
+  ambient.set(effect, false, start);
+  return levels;
+}
+
+TEST(Ambient, NothingHappensWithoutASwitch) {
+  Ambient ambient;
+  for (uint32_t t = 0; t < 10 * MINUTE; t += 100) {
+    ambient.play(ALL_LIT, 5.0f, START + t);
+    ASSERT_FALSE(ambient.is_running());
+    ASSERT_EQ(ambient.get_level(0, START + t), 1.0f);
+  }
+}
+
+TEST(Ambient, TheWaveRunsFromTheLeftToTheRight) {
+  for (const auto &[room, peak] : {std::pair{5.0f, 2.0f}, std::pair{1.6f, 1.6f}, std::pair{1.0f, 1.0f}}) {
+    Ambient ambient;
+    const auto levels = play(ambient, WAVE, ALL_LIT, room, START);
+    ASSERT_EQ(levels.size(), 1000);
+    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
+      const uint32_t start = tube * 120;
+      EXPECT_FLOAT_EQ(levels[start + 100][tube], 0.4f);
+      EXPECT_FLOAT_EQ(levels[start + 200][tube], 1.0f);
+      EXPECT_FLOAT_EQ(levels[start + 300][tube], peak);
+      for (uint32_t t = 0; t < levels.size(); t++) {
+        if (t <= start || t >= start + 400) {
+          ASSERT_EQ(levels[t][tube], 1.0f);
+        }
+        ASSERT_GE(levels[t][tube], 0.4f - 0.0001f);
+        ASSERT_LE(levels[t][tube], peak + 0.0001f);
+        // no jumps
+        if (t > 0) {
+          ASSERT_NEAR(levels[t][tube], levels[t - 1][tube], 0.05f);
+        }
+      }
+    }
+  }
+}
+
+TEST(Ambient, AGlintJumpsAndSettles) {
+  constexpr Lit LIT{true, false, true, true, false, true};
+  uint32_t brighter = 0, shortest = UINT32_MAX, longest = 0;
+  Digits tubes{};
+  Ambient ambient;
+  for (uint32_t i = 0; i < 400; i++) {
+    const auto levels = play(ambient, GLINTS, LIT, 3.0f, START + i * 1000);
+    const auto &first = levels[0];
+    const uint8_t tube = std::find_if(first.begin(), first.end(), [](float level) { return level != 1.0f; }) - first.begin();
+    ASSERT_LT(tube, TUBE_COUNT);
+    ASSERT_TRUE(LIT[tube]);
+    tubes[tube]++;
+    const bool bright = first[tube] > 1.0f;
+    brighter += bright;
+    ASSERT_FLOAT_EQ(first[tube], bright ? 2.0f : 0.3f);
+    shortest = std::min<uint32_t>(shortest, levels.size());
+    longest = std::max<uint32_t>(longest, levels.size());
+    for (size_t t = 1; t < levels.size(); t++) {
+      for (uint8_t other = 0; other < TUBE_COUNT; other++)
+        ASSERT_TRUE(other == tube || levels[t][other] == 1.0f);
+      ASSERT_TRUE(bright ? levels[t][tube] <= levels[t - 1][tube] && levels[t][tube] >= 1.0f
+                         : levels[t][tube] >= levels[t - 1][tube] && levels[t][tube] <= 1.0f);
+    }
+    ASSERT_NEAR(levels.back()[tube], 1.0f, 0.001f);
+  }
+  EXPECT_NEAR(brighter, 200, 50);
+  EXPECT_NEAR(shortest, 200, 5);
+  EXPECT_NEAR(longest, 400, 5);
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+    EXPECT_NEAR(tubes[tube], LIT[tube] ? 100 : 0, 40);
+}
+
+TEST(Ambient, AGlintIsOnlyBrighterWithRoomForIt) {
+  Ambient ambient;
+  for (uint32_t i = 0; i < 50; i++) {
+    const auto levels = play(ambient, GLINTS, ALL_LIT, 1.49f, i * 1000);
+    for (const float level : levels[0])
+      ASSERT_LE(level, 1.0f);
+  }
+  // some room, but not for twice as much
+  float brightest = 0.0f;
+  for (uint32_t i = 0; i < 50; i++) {
+    const auto first = play(ambient, GLINTS, ALL_LIT, 1.6f, i * 1000)[0];
+    brightest = std::max(brightest, *std::max_element(first.begin(), first.end()));
+  }
+  EXPECT_FLOAT_EQ(brightest, 1.6f);
+}
+
+TEST(Ambient, AGlitchIsDarkOrLit) {
+  constexpr Lit LIT{false, false, true, true, true, false};
+  Ambient ambient;
+  for (uint32_t i = 0; i < 200; i++) {
+    const auto levels = play(ambient, GLITCH, LIT, 3.0f, START + i * 1000);
+    ASSERT_GE(levels.size(), 400);
+    ASSERT_LE(levels.size(), 700);
+    uint32_t changes = 0, tubes = 0;
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      uint32_t dark = 0;
+      for (size_t t = 0; t < levels.size(); t++) {
+        ASSERT_TRUE(levels[t][tube] == 0.0f || levels[t][tube] == 1.0f);
+        dark += levels[t][tube] == 0.0f;
+        changes += t > 0 && levels[t][tube] != levels[t - 1][tube];
+      }
+      tubes += dark > 0;
+      ASSERT_TRUE(dark == 0 || LIT[tube]);
+    }
+    ASSERT_EQ(tubes, 1);
+    ASSERT_GE(changes, 2);
+  }
+}
+
+struct Interval {
+  AmbientEffect effect;
+  uint32_t shortest, longest;
+};
+constexpr Interval INTERVALS[] = {{WAVE, 20000, 40000}, {GLINTS, 5000, 20000}, {GLITCH, 60000, 300000}};
+
+/// The time between two starts, over the wrap-around of the milliseconds
+static std::vector<uint32_t> get_waits(Ambient &ambient, uint32_t runs, const std::function<bool(uint32_t)> &is_blocked) {
+  std::vector<uint32_t> waits;
+  uint32_t last = 0;
+  bool was_running = true;
+  for (uint32_t t = 0; waits.size() < runs; t += 50) {
+    if (is_blocked(t)) {
+      ambient.pause(START - MINUTE + t);
+    } else {
+      ambient.play(ALL_LIT, 2.0f, START - MINUTE + t);
+    }
+    if (ambient.is_running() && !was_running) {
+      waits.push_back(t - last);
+      last = t;
+    }
+    was_running = ambient.is_running();
+    if (t > runs * 40 * MINUTE)
+      break;
+  }
+  return waits;
+}
+
+TEST(Ambient, ComesAfterRandomTimes) {
+  for (const Interval &interval : INTERVALS) {
+    Ambient ambient;
+    ambient.set(interval.effect, true, START - MINUTE);
+    const auto waits = get_waits(ambient, 300, [](uint32_t) { return false; });
+    ASSERT_EQ(waits.size(), 300);
+    const uint32_t range = interval.longest - interval.shortest;
+    EXPECT_GE(*std::min_element(waits.begin(), waits.end()), interval.shortest);
+    EXPECT_LE(*std::max_element(waits.begin(), waits.end()), interval.longest + 50);
+    // anywhere in the range
+    EXPECT_LE(*std::min_element(waits.begin(), waits.end()), interval.shortest + range / 20);
+    EXPECT_GE(*std::max_element(waits.begin(), waits.end()), interval.longest - range / 20);
+  }
+}
+
+TEST(Ambient, WhatIsDueDuringAPauseIsLeftOut) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    Ambient ambient;
+    ambient.set(effect, true, START - MINUTE);
+    // eight hours, e.g. at night
+    for (uint32_t t = 0; t < 8 * 60 * MINUTE; t += 1000)
+      ambient.pause(START - MINUTE + t);
+    uint32_t t = 8 * 60 * MINUTE;
+    uint32_t soon = 0;
+    // how often it comes in the first second after a pause: only by chance
+    for (int i = 0; i < 100; i++) {
+      for (const uint32_t end = t + 1000; t < end; t += 50) {
+        ambient.play(ALL_LIT, 2.0f, START - MINUTE + t);
+        soon += ambient.is_running();
+      }
+      for (const uint32_t end = t + 10 * MINUTE; t < end; t += 1000)
+        ambient.pause(START - MINUTE + t);
+    }
+    EXPECT_LE(soon, 20 * 20) << int(effect);
+  }
+}
+
+TEST(Ambient, ShortPausesDontStopItForGood) {
+  // the nixie effect every 30 seconds
+  for (const Interval &interval : INTERVALS) {
+    Ambient ambient;
+    ambient.set(interval.effect, true, START - MINUTE);
+    const auto waits = get_waits(ambient, 200, [](uint32_t t) { return t % 30000 < 1200; });
+    uint64_t total = 0;
+    for (const uint32_t wait : waits)
+      total += wait;
+    EXPECT_LT(total / waits.size(), (interval.shortest + interval.longest) / 2 * 1.2) << int(interval.effect);
+  }
+}
+
+TEST(Ambient, OneWaitsForTheEndOfTheOther) {
+  Ambient ambient;
+  for (const AmbientEffect effect : ALL_AMBIENT)
+    ambient.set(effect, true, START);
+  // The first is the wave, a second long. Then the glint, and then the glitch.
+  uint32_t runs = 0;
+  uint32_t end = 0;
+  for (uint32_t t = 0; t < 2300; t++) {
+    ambient.play(ALL_LIT, 2.0f, START + t);
+    if (t < 1000) {
+      ASSERT_FLOAT_EQ(ambient.get_level(0, START + 100), 0.4f);
+    }
+    if (t == 1000 || t == 1400) {
+      ASSERT_TRUE(ambient.is_running());
+      runs++;
+    }
+    if (ambient.is_running())
+      end = t;
+  }
+  EXPECT_EQ(runs, 2);
+  EXPECT_GE(end, 1000 + 200 + 400 - 1);
+  EXPECT_LE(end, 1000 + 400 + 700);
+}
+
+TEST(Ambient, ASwitchStartsAndEndsItAtOnce) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    Ambient ambient;
+    ambient.play(ALL_LIT, 2.0f, START);
+    ambient.set(effect, true, START + 10);
+    ambient.play(ALL_LIT, 2.0f, START + 20);
+    EXPECT_TRUE(ambient.is_running());
+    // the same again changes nothing
+    ambient.set(effect, true, START + 30);
+    // another one goes off
+    for (const AmbientEffect other : ALL_AMBIENT) {
+      if (other != effect) {
+        ambient.set(other, true, START + 30);
+        ambient.set(other, false, START + 40);
+      }
+    }
+    EXPECT_TRUE(ambient.is_running());
+    ambient.set(effect, false, START + 50);
+    EXPECT_FALSE(ambient.is_running());
+    EXPECT_EQ(ambient.get_level(0, START + 50), 1.0f);
+    ambient.play(ALL_LIT, 2.0f, START + 10 * MINUTE);
+    EXPECT_FALSE(ambient.is_running());
+  }
+}
+
+// From here on in the display
+
+/// All tubes have the normal light
+static bool is_steady(const LoopClock &clock) {
+  return std::all_of(clock.picture.lit_us.begin(), clock.picture.lit_us.end(), [&](uint16_t lit_us) { return lit_us == clock.picture.lit_us[0]; });
+}
+
+TEST(AmbientDisplay, OnlyChangesTheLight) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    LoopClock clock(12 * 3600, 500);
+    clock.display.set_brightness(0.25f);  // 325 us
+    clock.run(100);
+    EXPECT_FALSE(clock.display.is_animating());
+    clock.display.set_ambient(effect, true, clock.now);
+    uint32_t changed = 0;
+    clock.run(1010, [&] {
+      EXPECT_EQ(clock.picture.digits, clock.get_time());
+      EXPECT_EQ(clock.dots[0], clock.get_time()[5] % 2 == 0 ? 0.325f : 0.0f);
+      EXPECT_FALSE(clock.display.is_busy());
+      changed += !is_steady(clock);
+      if (!clock.display.is_animating()) {
+        EXPECT_TRUE(is_steady(clock));
+      }
+    });
+    EXPECT_GE(changed, 10);
+    EXPECT_FALSE(clock.display.is_animating());
+  }
+}
+
+TEST(AmbientDisplay, TheLightOfTheWave) {
+  LoopClock clock(12 * 3600, 500);
+  clock.display.set_brightness(0.25f);
+  clock.display.set_tube_scale(1, 0.5f);
+  clock.display.set_ambient(WAVE, true, clock.now + 10);
+  clock.run(110);
+  EXPECT_EQ(clock.picture.lit_us, (LitTimes{130, 163, 325, 325, 325, 325}));
+  clock.run(200);
+  EXPECT_EQ(clock.picture.lit_us[0], 650);
+  // 180 ms of the second tube
+  EXPECT_LT(clock.picture.lit_us[1], 163);
+  EXPECT_EQ(clock.picture.lit_us[5], 325);
+  // the tube with half of the light gets twice of it, too
+  clock.run(120);
+  EXPECT_EQ(clock.picture.lit_us[1], 325);
+}
+
+struct Blocker {
+  const char *name;
+  std::function<void(LoopClock &)> start;
+};
+static const Blocker BLOCKERS[] = {
+    {"digit cleaning", [](LoopClock &c) { c.display.start_protection(TUBE_COUNT, BLANK, 60000, c.now); }},
+    {"calibration", [](LoopClock &c) { c.display.set_calibrating(true); }},
+    {"state", [](LoopClock &c) { c.display.set_status_display(true); }},
+    {"sleep animation", [](LoopClock &c) { c.display.set_awake(false, c.now); }},
+    {"tubes off",
+     [](LoopClock &c) {
+       c.display.set_sleep_animation(SwitchAnimation::NONE);
+       c.display.set_sleep_fade(false);
+       c.display.set_awake(false, c.now);
+     }},
+    {"wake animation",
+     [](LoopClock &c) {
+       c.display.set_awake(false, c.now - 10000);
+       c.display.set_awake(true, c.now);
+     }},
+    {"no brightness", [](LoopClock &c) { c.display.set_brightness(0.0f); }},
+    {"fade of the light", [](LoopClock &c) { c.display.set_brightness(0.25f, 0.5f); }},
+    {"effect of the whole display",
+     [](LoopClock &c) {
+       c.display.set_display_effect(Effect::SHIFT_LEFT);
+       c.display.set_effect_speed(50);
+       c.display.show_text("424242", 0, c.now);
+     }},
+    {"effect over the time",
+     [](LoopClock &c) {
+       c.display.set_display_effect(Effect::DECODE);
+       c.display.set_effect_speed(50);
+       c.display.set_time(12, 0, 30, c.now);
+     }},
+    {"no time", [](LoopClock &c) { c.display.clear(c.now); }},
+    {"dark text", [](LoopClock &c) { c.display.show_text("      ", 0, c.now); }},
+};
+
+/// Right after the start of `blocker`, before the next interval
+static void expect_no_ambient(LoopClock &clock) {
+  clock.picture = clock.display.get_picture(clock.now);
+  if (!clock.picture.cleaning && clock.display.is_lit(clock.now)) {
+    // the other effects have no levels here, but the animations hide tubes
+    for (const uint16_t lit_us : clock.picture.lit_us)
+      EXPECT_TRUE(lit_us == 0 || lit_us == *std::max_element(clock.picture.lit_us.begin(), clock.picture.lit_us.end()));
+  }
+}
+
+TEST(AmbientDisplay, OtherPicturesEndItAndLeaveItOut) {
+  for (const Blocker &blocker : BLOCKERS) {
+    for (const AmbientEffect effect : ALL_AMBIENT) {
+      SCOPED_TRACE(::testing::Message() << blocker.name << " " << int(effect));
+      const bool is_state = std::string_view(blocker.name) == "state";
+      for (const bool runs_before : {true, false}) {
+        LoopClock clock(12 * 3600, 100);
+        clock.display.set_brightness(0.25f);
+        clock.display.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
+        // without a fade of the other effects
+        clock.display.set_wake_fade(false);
+        clock.display.set_sleep_fade(false);
+        if (runs_before) {
+          clock.display.set_ambient(effect, true, clock.now);
+          clock.run(60);
+          ASSERT_TRUE(clock.display.is_animating());
+          ASSERT_FALSE(is_steady(clock));
+        }
+        blocker.start(clock);
+        if (is_state)
+          clock.display.update_status({.power_on = true}, clock.now);
+        if (!runs_before)
+          clock.display.set_ambient(effect, true, clock.now);
+        if (is_state) {
+          // the address of a clock without a time
+          clock.display.clear(clock.now);
+          for (uint32_t t = 0; t < 2000; t += 10)
+            clock.display.update_status({.wifi = true, .address = 42}, clock.now + t);
+          ASSERT_EQ(clock.display.get_shown_state(), State::PENDING);
+        }
+        expect_no_ambient(clock);
+        // only the main loop, so that no interval changes the picture
+        for (uint32_t t = 0; t < 1500; t += 10) {
+          clock.now += 10;
+          expect_no_ambient(clock);
+        }
+        if (HasFailure())
+          return;
+      }
+    }
+  }
+}
+
+TEST(AmbientDisplay, WhatIsDueDuringACleaningIsLeftOut) {
+  LoopClock clock(12 * 3600, 100);
+  clock.display.set_brightness(0.25f);
+  clock.display.set_ambient(WAVE, true, clock.now);
+  uint32_t soon = 0;
+  for (int i = 0; i < 30; i++) {
+    clock.display.start_protection(TUBE_COUNT, BLANK, 5 * MINUTE, clock.now);
+    for (uint32_t t = 0; t < 5 * MINUTE; t += 1000, clock.now += 1000)
+      ASSERT_TRUE(clock.display.get_picture(clock.now).cleaning);
+    bool played = false;
+    clock.run(1000, [&] {
+      ASSERT_FALSE(clock.picture.cleaning);
+      played |= clock.display.is_animating();
+    });
+    soon += played;
+  }
+  // only by chance: it comes every 20 to 40 s
+  EXPECT_LE(soon, 5);
+}
+
+TEST(AmbientDisplay, TheLargerOneOfGlowAndTheEffectCounts) {
+  LoopClock both(12 * 3600, 300), glow(12 * 3600, 300), wave(12 * 3600, 300);
+  for (LoopClock *each : {&both, &glow, &wave}) {
+    each->display.set_brightness(0.25f);
+    if (each != &wave)
+      each->display.set_digit_effect(Effect::GLOW);
+    if (each != &glow)
+      each->display.set_ambient(WAVE, true, each->now);
+  }
+  // the last tube is bright from 100 to 300 ms after the next change of the second
+  uint32_t overlaps = 0;
+  for (int i = 0; i < 110; i++) {
+    for (LoopClock *each : {&both, &glow, &wave})
+      each->run(10);
+    const uint16_t glow_us = glow.picture.lit_us[5], wave_us = wave.picture.lit_us[5];
+    if (wave_us < 325)
+      continue;
+    EXPECT_EQ(both.picture.lit_us[5], std::max(glow_us, wave_us));
+    overlaps += glow_us > 325 && wave_us > 325;
+  }
+  EXPECT_GE(overlaps, 5);
+}
+
+/// The blinking zeros of the timer and the countdown
+TEST(AmbientDisplay, BlinkingZerosStayAsTheyAre) {
+  for (const bool timer : {true, false}) {
+    LoopClock clock(12 * 3600);
+    clock.display.set_brightness(0.25f);
+    clock.display.set_timer_end(20000);
+    if (timer) {
+      clock.display.start_timer(1, clock.now);
+    } else {
+      clock.display.set_countdown_target(1798000000 + 12 * 3600 + 1);
+      clock.display.set_face(Face::COUNTDOWN, clock.now);
+    }
+    // before the end it plays
+    clock.display.set_ambient(WAVE, true, clock.now);
+    clock.run(500);
+    EXPECT_FALSE(is_steady(clock));
+    clock.run(600);
+    for (int i = 0; i < 100; i++) {
+      for (const AmbientEffect effect : ALL_AMBIENT) {
+        clock.display.set_ambient(effect, false, clock.now);
+        clock.display.set_ambient(effect, true, clock.now);
+      }
+      clock.run(100, [&] {
+        EXPECT_TRUE(is_steady(clock)) << timer;
+        EXPECT_FALSE(clock.display.is_animating());
+      });
+    }
+    if (timer) {
+      // without the blinking it is a steady picture
+      clock.display.set_timer_blink(false);
+      clock.display.set_ambient(WAVE, false, clock.now);
+      clock.display.set_ambient(WAVE, true, clock.now);
+      clock.run(100);
+      EXPECT_FALSE(is_steady(clock));
+    }
+  }
+}
+
+TEST(AmbientDisplay, PlaysOverEverythingElse) {
+  const std::pair<const char *, std::function<void(LoopClock &)>> pictures[] = {
+      {"face", [](LoopClock &c) { c.display.set_face(Face::PERCENT, c.now); }},
+      {"timer", [](LoopClock &c) { c.display.start_timer(600, c.now); }},
+      {"text", [](LoopClock &c) { c.display.show_text("424242", 0, c.now); }},
+      {"value", [](LoopClock &c) { c.display.show_values("unix_time", 60000, c.now); }},
+      {"hh:mm", [](LoopClock &c) { c.display.set_show_seconds(false); }},
+  };
+  for (const auto &[name, start] : pictures) {
+    for (const AmbientEffect effect : ALL_AMBIENT) {
+      SCOPED_TRACE(::testing::Message() << name << " " << int(effect));
+      LoopClock clock(12 * 3600), plain(12 * 3600);
+      for (LoopClock *each : {&clock, &plain}) {
+        start(*each);
+        each->run(100);
+      }
+      clock.display.set_ambient(effect, true, clock.now);
+      uint32_t changed = 0;
+      for (int i = 0; i < 110; i++) {
+        clock.run(10);
+        plain.run(10);
+        EXPECT_EQ(clock.picture.digits, plain.picture.digits);
+        EXPECT_EQ(clock.dots, plain.dots);
+        for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+          changed += clock.picture.digits[tube] <= 9 && clock.picture.lit_us[tube] != plain.picture.lit_us[tube];
+      }
+      EXPECT_GE(changed, 5);
+    }
+  }
+}
+
+TEST(AmbientDisplay, DoesNotPlayAtTheStart) {
+  for (const SwitchAnimation animation : {SwitchAnimation::NONE, SwitchAnimation::ONE_BY_ONE_FLIP}) {
+    for (const uint32_t start : {0U, START, 123456U}) {
+      // the restored switches come before the first picture
+      ClockDisplay display;
+      display.set_wake_animation(animation);
+      display.set_wake_fade(false);
+      for (const AmbientEffect effect : ALL_AMBIENT)
+        display.set_ambient(effect, true, start);
+      display.get_picture(start + 5);
+      display.set_awake(true, start + 10);
+      display.set_brightness(0.25f);
+      for (uint32_t t = 10; t < 5000; t += 10) {
+        display.set_time(12, 0, t / 1000, start + t);
+        const LitTimes lit_us = display.get_picture(start + t).lit_us;
+        for (const uint16_t tube_us : lit_us)
+          ASSERT_TRUE(tube_us == 325 || (tube_us == 0 && t < 900)) << t;
+      }
+    }
+  }
+}
+
+/// Everything together with Glow, Fade and Crossfade. The parameters: the switches as bits, and the digit effect.
+class AmbientCombination : public ::testing::TestWithParam<std::tuple<int, Effect>> {};
+INSTANTIATE_TEST_SUITE_P(All, AmbientCombination,
+                         ::testing::Combine(::testing::Range(1, 8), ::testing::Values(Effect::GLOW, Effect::FADE, Effect::CROSSFADE)),
+                         [](const auto &info) {
+                           return std::to_string(std::get<0>(info.param)) + "_" + std::to_string(static_cast<int>(std::get<1>(info.param)));
+                         });
+
+TEST_P(AmbientCombination, DisturbsNoDigitEffectAtAnyBrightness) {
+  const auto &[switches, digit_effect] = GetParam();
+  for (const int percent : {1, 10, 25, 50, 65, 75, 85, 99, 100}) {
+    for (const uint16_t fade_min : {20, 30, 100}) {
+      SCOPED_TRACE(::testing::Message() << percent << " % " << fade_min);
+      LoopClock clock(12 * 3600 + 59 * 60 + 56, 0), plain(12 * 3600 + 59 * 60 + 56, 0);
+      for (LoopClock *each : {&clock, &plain}) {
+        each->display.set_digit_effect(digit_effect);
+        // the gamma of the light
+        each->display.set_brightness(std::pow(percent / 100.0f, 2.2f));
+        each->display.set_fade_minimum(fade_min);
+        each->display.set_tube_scale(5, 0.7f);
+      }
+      for (int i = 0; i < 700; i++) {
+        // each one that is on plays all the time
+        if (i % 130 == 0) {
+          for (const AmbientEffect effect : ALL_AMBIENT) {
+            clock.display.set_ambient(effect, false, clock.now);
+            clock.display.set_ambient(effect, switches & 1 << static_cast<int>(effect), clock.now);
+          }
+        }
+        clock.run(10);
+        plain.run(10);
+        ASSERT_EQ(clock.picture.digits, plain.picture.digits);
+        ASSERT_EQ(clock.picture.old_digits, plain.picture.old_digits);
+        for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+          const uint32_t light = clock.picture.lit_us[tube] + clock.picture.old_lit_us[tube];
+          const uint32_t normal = plain.picture.lit_us[tube] + plain.picture.old_lit_us[tube];
+          // a tube that fades to the dark stays dark
+          ASSERT_TRUE(normal > 0 || light == 0);
+          ASSERT_LE(light, 2 * normal + 1);
+          // only the glitch goes below the shortest pulse of a fade
+          ASSERT_TRUE(light >= std::min<uint32_t>(normal, fade_min) || (light == 0 && switches & 4));
+        }
+      }
+    }
+  }
+}
+
+TEST(AmbientDisplay, TheWearFollowsTheLight) {
+  // a lot of glitches, and a lot of waves with room for more light
+  for (const AmbientEffect effect : {GLITCH, WAVE}) {
+    LoopClock clock(12 * 3600), plain(12 * 3600);
+    double light = 0;
+    for (LoopClock *each : {&clock, &plain}) {
+      each->wear = {};
+      // counts from now on
+      each->wear.update({all_tubes(BLANK), {}, TUBE_COUNT}, each->now);
+      each->display.set_brightness(0.25f);
+    }
+    for (int i = 0; i < 13000; i++) {
+      if (i % 100 == 0) {
+        clock.display.set_ambient(effect, false, clock.now);
+        clock.display.set_ambient(effect, true, clock.now);
+      }
+      clock.run(10);
+      plain.run(10);
+      if (i < 12000) {
+        for (const uint16_t lit_us : clock.picture.lit_us)
+          light += lit_us * 10;
+      }
+    }
+    double wear = 0, plain_wear = 0;
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      wear += clock.wear.get_lit_hours(tube);
+      plain_wear += plain.wear.get_lit_hours(tube);
+    }
+    EXPECT_NEAR(wear, light / 3600000 / SLOT_US, wear * 0.001);
+    EXPECT_EQ(wear < plain_wear, effect == GLITCH);
+  }
+}
+
+TEST(AmbientDisplay, AllOfThemComeWithEverythingElseOn) {
+  // an hour with the nixie effect and a value every 30 s, over the wrap-around of the milliseconds
+  ClockDisplay display;
+  uint32_t now = START - 30 * MINUTE;
+  display.set_awake(true, now - 5000);
+  display.set_brightness(0.25f);
+  display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  display.set_display_effect(Effect::RUBBER_BAND);
+  display.set_show_humidity(true);
+  display.set_humidity(34);
+  for (const AmbientEffect effect : ALL_AMBIENT)
+    display.set_ambient(effect, true, now);
+  uint32_t dark = 0, bright = 0, animated = 0;
+  for (uint32_t t = 0; t < 60 * MINUTE; t += 25, now += 25) {
+    const uint32_t s = t / 1000;
+    display.set_time(12 + s / 3600, s / 60 % 60, s % 60, now);
+    const Picture picture = display.get_picture(now);
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      if (picture.digits[tube] > 9)
+        continue;
+      dark += picture.lit_us[tube] == 0;
+      bright += picture.lit_us[tube] > 325;
+    }
+    animated += display.is_animating();
+  }
+  // 12 to 60 glitches, and about 100 waves
+  EXPECT_GT(dark, 12 * 5);
+  EXPECT_GT(bright, 500);
+  // most of the time nothing moves, so the main loop can rest
+  EXPECT_LT(animated, 60 * MINUTE / 25 * 0.4);
+}

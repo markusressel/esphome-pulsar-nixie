@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "effects.h"
+#include "loop_clock.h"
 
 using namespace esphome::nixie_tubes;
 
@@ -143,7 +143,7 @@ TEST(EffectOverPicture, ReplacesOrDarkensDigits) {
 }
 
 TEST(EffectOverPicture, LeavesThePictureAtTheEnd) {
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < EFFECT_COUNT; i++) {
     const auto effect = static_cast<Effect>(i);
     Digits digits = TO;
     Fading fading;
@@ -153,8 +153,175 @@ TEST(EffectOverPicture, LeavesThePictureAtTheEnd) {
 }
 
 TEST(Effect, DurationMatchesThePictures) {
-  for (int i = 0; i < 8; i++)
-    EXPECT_EQ(effect_duration(static_cast<Effect>(i)), play(static_cast<Effect>(i), true).duration) << i;
+  for (int i = 0; i < EFFECT_COUNT; i++) {
+    const auto effect = static_cast<Effect>(i);
+    // these two depend on the digits
+    const bool only_changes = effect == Effect::CATHODE_ORDER || effect == Effect::ODOMETER;
+    EXPECT_EQ(only_changes ? changed_digits_duration(effect, FROM, TO) : effect_duration(effect), play(effect, true).duration) << i;
+  }
+}
+
+TEST(Effect, CathodeOrderGoesThroughTheDepthOfTheTube) {
+  auto frame = [](const Digits &from, const Digits &to, uint32_t elapsed) {
+    Digits out;
+    EXPECT_EQ(effect_frame(Effect::CATHODE_ORDER, false, from, to, elapsed, out),
+              elapsed >= changed_digits_duration(Effect::CATHODE_ORDER, from, to));
+    return out;
+  };
+  // from the front to the back: 6 5 2 4 8 0 3 7 9 1
+  constexpr Digits OLD{1, 9, 5, 9, _, 2}, NEW{2, 0, 6, 9, 7, _};
+  // from 2 to the back is the longest way, with seven digits in between
+  EXPECT_EQ(changed_digits_duration(Effect::CATHODE_ORDER, OLD, NEW), 350);
+  EXPECT_EQ(frame(OLD, NEW, 0), (Digits{1, 9, 5, 9, _, 4}));
+  EXPECT_EQ(frame(OLD, NEW, 49), (Digits{1, 9, 5, 9, _, 4}));
+  EXPECT_EQ(frame(OLD, NEW, 50), (Digits{9, 9, 5, 9, _, 8}));
+  EXPECT_EQ(frame(OLD, NEW, 100), (Digits{7, 9, 5, 9, _, 0}));
+  EXPECT_EQ(frame(OLD, NEW, 250), (Digits{8, 7, 5, 9, 1, 9}));
+  // all of them get there together
+  EXPECT_EQ(frame(OLD, NEW, 349), (Digits{4, 3, 5, 9, 9, 1}));
+  EXPECT_EQ(frame(OLD, NEW, 350), NEW);
+  // nothing between neighbours
+  EXPECT_EQ(changed_digits_duration(Effect::CATHODE_ORDER, all_tubes(5), all_tubes(6)), 0);
+  // the longest way there is
+  EXPECT_EQ(changed_digits_duration(Effect::CATHODE_ORDER, all_tubes(_), all_tubes(6)), effect_duration(Effect::CATHODE_ORDER));
+}
+
+TEST(Effect, TheCathodeStackHasEveryDigit) {
+  for (uint8_t digit = 0; digit <= 9; digit++)
+    EXPECT_EQ(CATHODE_STACK[cathode_depth(digit)], digit);
+  EXPECT_EQ(cathode_depth(_), 10);
+}
+
+TEST(Effect, OdometerSpinsWhereADigitCarries) {
+  auto frame = [](const Digits &from, const Digits &to, uint32_t elapsed) {
+    Digits out;
+    EXPECT_EQ(effect_frame(Effect::ODOMETER, false, from, to, elapsed, out), elapsed >= changed_digits_duration(Effect::ODOMETER, from, to));
+    return out;
+  };
+  constexpr Digits OLD{0, 9, 5, 9, 5, 9}, NEW{1, 0, 0, 0, 0, 0};
+  EXPECT_EQ(changed_digits_duration(Effect::ODOMETER, OLD, NEW), 560);
+  EXPECT_EQ(frame(OLD, NEW, 0), (Digits{1, 9, 5, 9, 5, 0}));
+  EXPECT_EQ(frame(OLD, NEW, 40), (Digits{1, 9, 5, 9, 0, 1}));
+  EXPECT_EQ(frame(OLD, NEW, 200), (Digits{1, 1, 2, 3, 4, 5}));
+  EXPECT_EQ(frame(OLD, NEW, 399), (Digits{1, 5, 6, 7, 8, 9}));
+  EXPECT_EQ(frame(OLD, NEW, 400), (Digits{1, 6, 7, 8, 9, 0}));
+  EXPECT_EQ(frame(OLD, NEW, 559), (Digits{1, 9, 0, 0, 0, 0}));
+  EXPECT_EQ(frame(OLD, NEW, 560), NEW);
+  // a countdown goes the other way
+  EXPECT_EQ(frame(NEW, OLD, 0), (Digits{0, 0, 0, 0, 0, 9}));
+  EXPECT_EQ(frame(NEW, OLD, 200), (Digits{0, 8, 3, 6, 1, 4}));
+  EXPECT_EQ(frame(NEW, OLD, 559), (Digits{0, 0, 5, 9, 5, 9}));
+}
+
+TEST(Effect, OdometerBlendsTheOtherDigits) {
+  const Digits from{0, 9, 5, 9, _, 9}, to{1, 0, 0, _, 3, 0};
+  // the last 400 of 480 ms
+  ASSERT_EQ(changed_digits_duration(Effect::ODOMETER, from, to), 480);
+  for (const auto &[elapsed, share] : {std::pair{0, 0.0f}, std::pair{80, 0.0f}, std::pair{180, 0.25f}, std::pair{280, 0.5f}}) {
+    const Fading fading = effect_fading(Effect::ODOMETER, false, from, to, elapsed);
+    EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{share, 1, 1, share, share, 1})) << elapsed;
+    EXPECT_EQ(fading.old_digits, (Digits{0, _, _, 9, _, _}));
+    EXPECT_EQ(fading.levels, Fading{}.levels);
+  }
+  EXPECT_EQ(effect_fading(Effect::ODOMETER, false, from, to, 480).shares, Fading{}.shares);
+  // without a digit that carries it is a crossfade
+  EXPECT_EQ(changed_digits_duration(Effect::ODOMETER, {0, 9, 5, 9, 5, 1}, {0, 9, 5, 9, 5, 2}), 400);
+  EXPECT_EQ(changed_digits_duration(Effect::ODOMETER, from, from), 0);
+}
+
+/// All seconds of a day. The parameter: whether they go up, like the clock, or down, like the timer.
+class OdometerDay : public ::testing::TestWithParam<bool> {};
+INSTANTIATE_TEST_SUITE_P(UpAndDown, OdometerDay, ::testing::Bool());
+
+TEST_P(OdometerDay, SpinsOnlyTheDigitsThatCarry) {
+  auto time = [](uint32_t s) { return digit_pairs(s / 3600, s / 60 % 60, s % 60); };
+  const bool up = GetParam();
+  std::array<uint32_t, TUBE_COUNT + 1> spins{};
+  for (uint32_t s = 0; s < 86400; s++) {
+    const uint32_t next = (s + 1) % 86400;
+    const Digits from = time(up ? s : next), to = time(up ? next : s);
+    uint32_t count = 0;
+    for (uint8_t i = 0; i < TUBE_COUNT; i++)
+      count += odometer_spins(from[i], to[i]);
+    spins[count]++;
+    const uint32_t duration = changed_digits_duration(Effect::ODOMETER, from, to);
+    ASSERT_EQ(duration, 400 + (count > 1 ? (count - 1) * 40 : 0)) << s;
+    ASSERT_LE(duration, effect_duration(Effect::ODOMETER));
+    // the last digit only spins every ten seconds
+    ASSERT_EQ(odometer_spins(from[5], to[5]), next % 10 == 0) << s;
+    // the last pictures lead to the new digits
+    Digits out;
+    ASSERT_FALSE(effect_frame(Effect::ODOMETER, false, from, to, duration - 1, out));
+    for (uint8_t i = 0, left = count; i < TUBE_COUNT; i++) {
+      const bool last = odometer_spins(from[i], to[i]) && left-- == count;
+      ASSERT_EQ(out[i], last ? (to[i] + (up ? 9 : 1)) % 10 : to[i]) << s;
+    }
+  }
+  // 1 to 5 digits at the end of 10 s, a minute, 10 minutes, an hour, 10 hours, and all of them at midnight
+  EXPECT_EQ(spins, (std::array<uint32_t, TUBE_COUNT + 1>{77760, 7200, 1296, 120, 21, 2, 1}));
+}
+
+TEST(Effect, DecodeLocksOneTubeAfterTheOther) {
+  std::vector<uint32_t> first_tubes(TUBE_COUNT);
+  for (uint32_t seed = 0; seed < 300; seed++) {
+    std::vector<uint32_t> locks;
+    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
+      locks.push_back(decode_lock(seed, tube));
+      first_tubes[tube] += locks.back() == 300;
+    }
+    std::sort(locks.begin(), locks.end());
+    ASSERT_EQ(locks, (std::vector<uint32_t>{300, 420, 540, 660, 780, 900}));
+  }
+  // in no order that repeats
+  for (const uint32_t count : first_tubes)
+    EXPECT_GT(count, 25);
+}
+
+TEST(Effect, DecodeShowsRandomDigitsUntilThen) {
+  std::array<uint32_t, 10> shown{};
+  for (uint32_t seed = 0; seed < 200; seed++) {
+    Digits last = all_tubes(_), out;
+    for (uint32_t t = 0; t < 900; t += 10) {
+      ASSERT_FALSE(effect_frame(Effect::DECODE, true, {1, 2, 3, 4, _, _}, {5, 6, 7, _, 8, _}, t, out, seed));
+      ASSERT_EQ(out[5], _);
+      for (uint8_t i = 0; i < 5; i++) {
+        if (t >= decode_lock(seed, i)) {
+          ASSERT_EQ(out[i], (Digits{5, 6, 7, _, 8, _})[i]);
+          continue;
+        }
+        ASSERT_LE(out[i], 9);
+        // another one every 50 ms
+        ASSERT_EQ(out[i] != last[i], t % 50 == 0);
+        shown[out[i]]++;
+      }
+      last = out;
+    }
+    ASSERT_TRUE(effect_frame(Effect::DECODE, true, FROM, TO, 900, out, seed));
+    ASSERT_EQ(out, TO);
+  }
+  for (const uint32_t count : shown)
+    EXPECT_NEAR(count, 200 * 5 * 60 / 10, 600);
+}
+
+TEST(EffectOverPicture, DecodeLeavesDarkTubesAlone) {
+  for (uint32_t t = 0; t < 900; t += 10) {
+    Digits digits{1, 2, 3, 4, _, _};
+    Fading fading;
+    EXPECT_FALSE(effect_over_picture(Effect::DECODE, t, digits, fading, 7));
+    for (uint8_t i = 0; i < TUBE_COUNT; i++)
+      EXPECT_EQ(digits[i], i > 3 ? _ : t < decode_lock(7, i) ? decode_digit(7, i, t) : i + 1);
+  }
+}
+
+TEST(Effect, RubberBand) {
+  const Pictures band = play(Effect::RUBBER_BAND, true);
+  EXPECT_EQ(band.duration, 840);
+  EXPECT_EQ(band.pictures,
+            (std::vector<Digits>{{1, 2, 3, 4, 5, _}, {1, 2, 3, 4, _, 5}, {1, 2, 3, _, 4, _}, {1, 2, _, 3, _, 4}, {1, _, 2, _, 3, _},
+                                 {_, 1, _, 2, _, 3}, {_, _, 1, _, 2, _}, {_, _, _, 1, _, 2}, {_, _, _, _, 1, _}, {_, _, _, _, _, 1},
+                                 all_tubes(_), {7, _, _, _, _, _}, {_, 7, _, _, _, _}, {6, _, 7, _, _, _}, {_, 6, _, 7, _, _},
+                                 {4, _, 6, _, 7, _}, {_, 4, _, 6, _, 7}, {3, _, 4, _, 6, 7}, {_, 3, _, 4, 6, 7}, {2, _, 3, 4, 6, 7},
+                                 {_, 2, 3, 4, 6, 7}}));
 }
 
 TEST(NumberDigits, AreOnTheRight) {
@@ -283,6 +450,27 @@ TEST(SwitchAnimation, SlotMachine) {
   EXPECT_EQ(frame(1450), (Digits{1, 2, _, 4, 5, 0}));
 }
 
+TEST(SwitchAnimation, Decode) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::DECODE, {1, 2, _, 4, 5, 0}, elapsed, 3); };
+  for (uint32_t t = 0; t < 900; t++) {
+    const Digits digits = frame(t);
+    for (uint8_t i = 0; i < TUBE_COUNT; i++)
+      ASSERT_EQ(digits[i], i == 2 ? _ : t < decode_lock(3, i) ? decode_digit(3, i, t) : (Digits{1, 2, _, 4, 5, 0})[i]);
+  }
+  EXPECT_EQ(frame(900), (Digits{1, 2, _, 4, 5, 0}));
+}
+
+TEST(SwitchAnimation, CathodeOrder) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::CATHODE_ORDER, {1, 2, _, 4, 6, 0}, elapsed); };
+  // from the back to the front: 1 9 7 3 0 8 4 2 5 6
+  EXPECT_EQ(frame(0), (Digits{1, 1, _, 1, 1, 1}));
+  EXPECT_EQ(frame(199), (Digits{1, 9, _, 9, 9, 9}));
+  EXPECT_EQ(frame(400), (Digits{1, 0, _, 0, 0, 0}));
+  EXPECT_EQ(frame(650), (Digits{1, 4, _, 4, 4, 0}));
+  EXPECT_EQ(frame(899), (Digits{1, 2, _, 4, 5, 0}));
+  EXPECT_EQ(frame(900), (Digits{1, 2, _, 4, 6, 0}));
+}
+
 TEST(SwitchAnimation, SlotMachineSlowsDownWithoutLeavingOutADigit) {
   for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
     const uint32_t stop = 650 + tube * 160;
@@ -310,7 +498,7 @@ TEST(SwitchAnimation, SlotMachineSlowsDownWithoutLeavingOutADigit) {
 }
 
 TEST(SwitchAnimation, EverythingHasAppearedAtTheEnd) {
-  for (int i = 0; i < 11; i++) {
+  for (int i = 0; i < SWITCH_ANIMATION_COUNT; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_LE(tube_start(animation, tube) + appear_duration(animation), switch_duration(animation)) << i;
@@ -328,7 +516,8 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
   EXPECT_EQ(level(750, true), 0.5f);
   EXPECT_EQ(level(900, true), 1.0f);
   // all together
-  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE, SwitchAnimation::SLOT_MACHINE}) {
+  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE, SwitchAnimation::SLOT_MACHINE, SwitchAnimation::DECODE,
+                         SwitchAnimation::CATHODE_ORDER}) {
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_EQ(appear_level(animation, tube_start(animation, tube), 150, true), 0.5f);
     EXPECT_EQ(appear_level(animation, dot_start(animation, 1), 150, true), 0.5f);
@@ -366,7 +555,7 @@ TEST(SwitchAnimation, FlickersUntilItIsStable) {
 }
 
 TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
-  for (int i = 0; i < 11; i++) {
+  for (int i = 0; i < SWITCH_ANIMATION_COUNT; i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
     const uint32_t duration = switch_duration(animation);
     EXPECT_EQ(switch_frame(animation, FROM, duration), FROM) << i;

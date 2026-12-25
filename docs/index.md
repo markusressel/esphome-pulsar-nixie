@@ -23,16 +23,23 @@ locally, but it reports changes by itself (push), while the original has to be p
 ## What it does
 
 - **Brightness**: from 1 to 100 %, also for each tube and the dots, to even out differences.
-- **Animations** when the tubes switch on and off, and effects when the digits change. See [Animations and effects](guides/animations.md).
-- **A display for Home Assistant**: an action shows any number, e.g. a temperature. See [Show a text](guides/show-text.md) and [Show values on cue](guides/show-values.md).
-- **Clock faces**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more. See [Clock faces](guides/clock-faces.md).
+- **Animations** when the tubes switch on and off, and effects when the digits change: those of the original firmware, and new ones
+  like a slot machine, an odometer, or digits that move through the depth of the tube. See [Animations and
+  effects](guides/animations.md).
+- **Ambient effects**: now and then a wave of light, a glint or a flicker, each with its own switch. See [Ambient
+  effects](guides/ambient-effects.md).
+- **A display for Home Assistant**: an action shows any number, e.g. a temperature. See [Show a text](guides/show-text.md) and [Show
+  values on cue](guides/show-values.md).
+- **Clock faces**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more. See [Clock
+  faces](guides/clock-faces.md).
 - **Timer** with an alarm, the **date**, and 12 or 24 hours. See [Timer](guides/timer.md).
 - **Tube care**: estimates the wear of each tube, warns about neglected digits, and cleans them, also by itself. See
   [Digit cleaning](guides/digit-cleaning.md).
 - **Climate**: temperature, humidity and pressure of the sensor in the clock.
 - **Backlight**: the 12 LEDs as a light with colors and a rainbow effect.
 - **Keeps time without a network**: from its battery-backed clock chip.
-- **Shows its state** on the tubes: the start, a missing Wi-Fi, and the end of its IP address until Home Assistant connects. See [States](guides/status.md).
+- **Shows its state** on the tubes: the start, a missing Wi-Fi, and the end of its IP address until Home Assistant connects. See
+  [States](guides/status.md).
 
 ## Which project do I need?
 

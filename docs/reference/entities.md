@@ -28,16 +28,22 @@ the entities.
 
 - **Wake Animation**, **Sleep Animation**: what the digits and dots do when "Tubes" is switched on or off. Each sleep animation is the
   wake animation backwards. With "flipping", each tube runs through 0-9 when it appears or before it goes dark. With "Slot machine",
-  all tubes roll fast, slow down and stop at their digit one after the other.
+  all tubes roll fast, slow down and stop at their digit one after the other. With "Decode", random digits lock in one after the other. With "Cathode
+  order", the light moves from the back of the tubes to their digit.
 - **Wake Fade**, **Sleep Fade**: whether the brightness fades meanwhile. Without a fade and an animation the tubes switch at once.
 - **Wake Digit Fade**, **Sleep Digit Fade**: whether each digit and dot fades when it appears or disappears in the animation.
   Which fades suit which animation: [Suggested fades](../guides/animations.md#suggested-fades).
-- **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long.
+- **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long. "Pendulum" swings the light
+  from one to the other.
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
-- **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default.
-- **Nixie Effect**: an effect on the whole display, as often as **Show Every** says and when the clock face changes.
+- **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default. All of them with
+  pictures: [Digit effects](../guides/animations.md#digit-effects).
+- **Nixie Effect**: an effect on the whole display, as often as **Show Every** says and when the clock face changes. All of them
+  with pictures: [Nixie effects](../guides/animations.md#nixie-effects).
   What goes well with the effects: [Suggested settings](../guides/animations.md#suggested-settings).
+- **Ambient Wave**, **Ambient Glints**, **Ambient Glitch**: now and then a wave runs over the tubes, one tube gets brighter or darker, or one
+  flickers. Only the brightness changes, never the digits. All off by default, see [Ambient effects](../guides/ambient-effects.md).
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 

@@ -38,3 +38,27 @@ def test_all_faces_are_documented():
     options = re.findall(r'options: \[(?:Time|"Off"), (Countdown, .+)\]', CONFIG)
     assert len(options) == 2 and options[0] == options[1]
     assert [face for face in options[0].split(", ") if f"| {face} |" not in guide] == []
+
+
+def get_options(name: str) -> list[str]:
+    options = re.search(rf"^    name: {name}\n(?:    .*\n)*?    options: \[(.+)\]$", CONFIG, re.MULTILINE)[1]
+    return [option.strip('"') for option in re.findall(r'"[^"]+"|[^,\s][^,]*', options)]
+
+
+def test_all_effects_are_documented():
+    guide = (ROOT / "docs" / "guides" / "animations.md").read_text()
+    for option in get_options("Wake Animation"):
+        assert option == "None" or f"### {option}\n" in guide
+    digit_effects, nixie_effects = guide.split("### Digit effects\n")[1].split("### Nixie effects\n")
+    for name, text in [("Digit Effect", digit_effects), ("Nixie Effect", nixie_effects)]:
+        assert [option for option in get_options(name) if option != "None" and f"**{option}**" not in text] == []
+    assert '"Pendulum"' in guide
+
+
+def test_every_effect_option_has_its_effect():
+    # the position of the option is the index of the table
+    tables = re.findall(r"static const Effect EFFECTS\[\] = \{(.+?)\};", CONFIG, re.DOTALL)
+    assert len(tables) == 2
+    for name, table in zip(["Digit Effect", "Nixie Effect"], tables, strict=True):
+        effects = [effect.lower() for effect in re.findall(r"Effect::(\w+)", table)]
+        assert effects == [option.lower().replace(" ", "_").replace("flip_in_sequence", "flip_sequence") for option in get_options(name)]
