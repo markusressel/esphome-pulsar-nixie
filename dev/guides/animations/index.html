@@ -676,6 +676,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#suggested-fades" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested fades
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -689,6 +700,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="While the clock runs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#suggested-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1535,6 +1563,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#suggested-fades" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested fades
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1548,6 +1587,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="While the clock runs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#suggested-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1699,6 +1755,7 @@ animation backwards.</p>
 <li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. In "Count up" and "Flip in sequence"
   all of them do that together. "None" doesn't change with them.</li>
 </ul>
+<p>Which of them suit which animation: <a href="#suggested-fades">Suggested fades</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
 the sleep animation.</p>
 <h3 id="roll">Roll<a class="headerlink" href="#roll" title="Permanent link">&para;</a></h3>
@@ -1729,6 +1786,59 @@ the sleep animation.</p>
 <p>The tubes ignite in no particular order, and flicker until they are stable, like old neon tubes. It is different every
 time: the order, how long each tube takes, and the flickering itself.</p>
 <p><img alt="Animation &quot;Flicker&quot;" src="../../images/animation-flicker.svg" /></p>
+<h3 id="suggested-fades">Suggested fades<a class="headerlink" href="#suggested-fades" title="Permanent link">&para;</a></h3>
+<p>All four fades are on by default, which is the softest look. <strong>Wake Fade</strong> then hides the start of most animations: it takes a second, and
+in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %. These settings show more of the animation. The ones for
+"Flicker" as the wake animation are in use on the author's clock, the others are suggestions from the code of the firmware.</p>
+<table>
+<thead>
+<tr>
+<th>Animation</th>
+<th>Wake Fade</th>
+<th>Wake Digit Fade</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None</td>
+<td>On</td>
+<td>No effect</td>
+<td>It is the only fade there is</td>
+</tr>
+<tr>
+<td>Roll</td>
+<td>On or off</td>
+<td>On</td>
+<td>The digits roll longer than most of the fade takes. Off shows the start, too.</td>
+</tr>
+<tr>
+<td>One by one, From the center, Slide in</td>
+<td>Off</td>
+<td>On</td>
+<td>The first tubes would appear almost in the dark. Each digit still comes softly.</td>
+</tr>
+<tr>
+<td>Count up, Flip in sequence</td>
+<td>Off</td>
+<td>On</td>
+<td>All tubes light up together within 0.3 seconds, instead of being dark for the first digits</td>
+</tr>
+<tr>
+<td>One by one, flipping; From the center, flipping</td>
+<td>Off</td>
+<td>On, or off for clearer flips</td>
+<td>The digit fade takes as long as the flip of the tube, so the flip starts dark</td>
+</tr>
+<tr>
+<td>Flicker</td>
+<td>Off</td>
+<td>Off</td>
+<td>The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer.</td>
+</tr>
+</tbody>
+</table>
+<p>The same goes for <strong>Sleep Fade</strong> and <strong>Sleep Digit Fade</strong>, only backwards: with Sleep Fade, the end of the animation is almost in the dark.</p>
 <h2 id="while-the-clock-runs">While the clock runs<a class="headerlink" href="#while-the-clock-runs" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Digit Effect</strong> plays every time the time changes, or its format, on the digits that change. "Flip all" runs through 0-9 on all
@@ -1749,11 +1859,54 @@ time: the order, how long each tube takes, and the flickering itself.</p>
 <p>A tube can't get darker than with the shortest pulse that lights it. In a fade that is <strong>Fade Minimum Pulse</strong> (on the device "NixiePixel
 Brightness"). With a very dark display the fades are therefore less visible.</p>
 <p>At 100 % speed, the flips and shifts have the timings of the original firmware.</p>
+<h3 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h3>
+<p>The default, "Flip in sequence" without a nixie effect, needs no other settings. For the other effects, these are suggestions from
+the code of the firmware:</p>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Goes well with</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Digit Effect "Flip all"</td>
+<td><strong>Time Format</strong> "hh:mm", or a higher <a href="#speed">Effect Speed</a></td>
+<td>With the seconds, the last digit flips every second</td>
+</tr>
+<tr>
+<td>Digit Effect "Glow"</td>
+<td>"Tubes" at 70 % or less</td>
+<td>The new digit can then get about twice as much light</td>
+</tr>
+<tr>
+<td>"Fade", "Crossfade"</td>
+<td><strong>Fade Minimum Pulse</strong> at 30 µs, the default</td>
+<td>With a longer pulse, the fades are less visible in the dark. At 100 µs and a low brightness, "Crossfade" only switches.</td>
+</tr>
+<tr>
+<td>Nixie Effect "Crossfade"</td>
+<td>At least one value, like <strong>Show Date</strong></td>
+<td>While only the time is shown, there is nothing to blend into</td>
+</tr>
+</tbody>
+</table>
 <h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Animation Speed</strong>, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. <strong>Wake Fade</strong> keeps its own length.</li>
+<li><strong>Animation Speed</strong>, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. <strong>Wake Fade</strong> keeps its own length:
+  1 second, or the <code>transition</code> of the action <code>light.turn_on</code>. <strong>Sleep Fade</strong> is always as long as the animation.</li>
 <li><strong>Effect Speed</strong>, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
   and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.</li>
+</ul>
+<p>100 % is a good start for both. Suggestions for other values:</p>
+<ul>
+<li>To keep <strong>Wake Fade</strong> and still see more of the animation, set <strong>Animation Speed</strong> to 50 %. Most animations then go on for at least
+  0.6 seconds after the fade. "From the center, flipping" is too short for that.</li>
+<li>With "Flip in sequence" as the digit effect, keep <strong>Effect Speed</strong> at 60 % or more: even six digits are then done within the second.</li>
+<li>With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
+  and without a pause at 50 %.</li>
 </ul>
 <h2 id="time-and-dots">Time and dots<a class="headerlink" href="#time-and-dots" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1761,7 +1914,8 @@ Brightness"). With a very dark display the fades are therefore less visible.</p>
   them are dark then. The timer always has its seconds.</li>
 <li><strong>Dots Blink</strong>: whether the dots light up every 2 seconds, every second, always or never.</li>
 <li><strong>Dots Blink Duration</strong>: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
-  with "Every second" they are always on.</li>
+  with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
+  with 1000 ms.</li>
 </ul>
 <p>The timer, the date, the <a href="../clock-faces/">clock faces</a> and a text have their own dots.</p>
 <h2 id="date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity<a class="headerlink" href="#date-temperature-pressure-and-humidity" title="Permanent link">&para;</a></h2>
@@ -1769,6 +1923,8 @@ Brightness"). With a very dark display the fades are therefore less visible.</p>
 each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect. The dots are lit with the date, and dark with
 the other values.</p>
 <p><strong>Show Extra Face</strong> adds one of the <a href="../clock-faces/">clock faces</a> at the end, for 6 seconds.</p>
+<p>The more you show, the longer <strong>Show Every</strong> should be. All four values and a face hide the time for about 17 seconds with a flip or shift
+as the nixie effect. The default of 1 minute is fine for one or two values, 5 minutes are a better choice for all of them.</p>
 <p>An automation can also show them <a href="../show-values/">on cue</a>.</p>
 <p>The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. A temperature below 0 is left out,
 because the tubes have no minus sign.</p>

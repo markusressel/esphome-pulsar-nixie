@@ -722,6 +722,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#smooth-fades" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Smooth fades
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1308,6 +1319,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#smooth-fades" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Smooth fades
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1415,6 +1437,28 @@
 <h2 id="all-tubes">All tubes<a class="headerlink" href="#all-tubes" title="Permanent link">&para;</a></h2>
 <p>The light "Tubes" goes from 1 to 100 %. Dimming shortens the time a tube is lit, and the steps are spread so that they look even. The
 dots follow the tubes.</p>
+<p>Suggestions to start with:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>"Tubes"</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>By day</td>
+<td>70 %</td>
+<td>The tubes are lit for about half the time of 100 %, which <a href="../tube-lifetime/#brightness">spares them</a>. "Glow" still has room for its extra light.</td>
+</tr>
+<tr>
+<td>At night</td>
+<td>30 %</td>
+<td>About a sixth of the light of 100 %. Fades are still visible, and the corrections below mostly still work.</td>
+</tr>
+</tbody>
+</table>
 <p>For the night, dim or switch off the tubes with an automation:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">triggers</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time</span>
@@ -1430,12 +1474,20 @@ dots follow the tubes.</p>
 <h2 id="even-out-the-tubes">Even out the tubes<a class="headerlink" href="#even-out-the-tubes" title="Permanent link">&para;</a></h2>
 <p>Old tubes are rarely equally bright. On the device "NixiePixel Brightness":</p>
 <ol>
-<li>Switch "Tubes" and <strong>Calibration</strong> on. All tubes show an 8, and the dots stay lit.</li>
-<li>Make the brighter ones darker with <strong>Tube 1-6 Brightness</strong>, until all look the same.</li>
+<li>Switch "Tubes" on with 50 % or more, and <strong>Calibration</strong> on. All tubes show an 8, and the dots stay lit.</li>
+<li>Make the brighter ones darker with <strong>Tube 1-6 Brightness</strong>, until all look the same. Leave the darkest one at
+   100 %, or you lose brightness on all of them.</li>
 <li>Set <strong>Dots Brightness</strong> to your taste.</li>
 <li>Switch <strong>Calibration</strong> off.</li>
 </ol>
-<p>Below about 25 % of "Tubes", the shortest possible pulse limits these corrections.</p>
+<p>Below about 25 % of "Tubes", the shortest possible pulse limits these corrections: at 25 %, a tube can't get darker than about
+70 % of the others, at 50 % about a third.</p>
+<h2 id="smooth-fades">Smooth fades<a class="headerlink" href="#smooth-fades" title="Permanent link">&para;</a></h2>
+<p><strong>Fade Minimum Pulse</strong> is how dark a tube gets in a fade before it goes out. Leave it at 30 µs, unless you see one of these:</p>
+<ul>
+<li>A digit lights up unevenly or flickers in a fade: raise it in steps of 5 µs.</li>
+<li>The fades end or start with a visible jump when the tubes are dimmed: try 20 or 25 µs, as long as all digits still light up evenly.</li>
+</ul>
 
 
 

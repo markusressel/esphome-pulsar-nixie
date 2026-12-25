@@ -761,6 +761,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#suggested-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1359,6 +1370,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#suggested-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Suggested settings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1547,10 +1569,48 @@ ran still counts. This automation follows a presence sensor:</p>
 <p>The switch goes off by itself 24 hours after it was last switched on, so that a broken automation can't block the cleaning for good.
 Switching it on again starts the 24 hours anew, also while it is on. To switch the automatic cleaning off for good, use <strong>Automatic
 Cleaning</strong>.</p>
+<h3 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h3>
+<p>The defaults fit together: <strong>Automatic Cleaning Threshold</strong> 24 hours, <strong>Cleaning Effect</strong> 6 hours per minute and <strong>Neglect Warning
+Threshold</strong> 100 hours. If you change one, look at the others:</p>
+<table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Change</th>
+<th>Mind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>More cleaning, because of dark spots</td>
+<td><strong>Cleaning Effect</strong> to 3</td>
+<td>About twice as much cleaning, and wear from it</td>
+</tr>
+<tr>
+<td>Less cleaning</td>
+<td><strong>Cleaning Effect</strong> to 12</td>
+<td>About half as much, and dark spots become more likely</td>
+</tr>
+<tr>
+<td>Less neglect in between</td>
+<td><strong>Automatic Cleaning Threshold</strong>, not below 20 hours</td>
+<td>Doesn't change how much is cleaned in the long run, only how early</td>
+</tr>
+<tr>
+<td>An earlier or later warning</td>
+<td><strong>Neglect Warning Threshold</strong>, at least 24 hours above the higher one of the other two</td>
+<td><strong>Prevent Automatic Cleaning</strong> can hold the cleaning back for 24 hours</td>
+</tr>
+</tbody>
+</table>
+<p>In a bedroom, prevent the automatic cleaning at night too: it lights a digit with full brightness, also while "Tubes" is off.</p>
 <h2 id="clean-the-digits-by-hand">Clean the digits by hand<a class="headerlink" href="#clean-the-digits-by-hand" title="Permanent link">&para;</a></h2>
 <p>Choose <strong>Cleaning Tube</strong>, <strong>Cleaning Digit</strong> and <strong>Cleaning Duration</strong>, and switch <strong>Clean Digits Now</strong> on. The clock then lights
 these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
 turns, one second each.</p>
+<p>Choose a single tube and digit, the ones of <strong>Most Neglected Digit</strong>. The minutes it needs are its neglect divided by the <strong>Cleaning
+Effect</strong>: 10 minutes for 60 hours. The defaults, "All" tubes and digits for 1 minute, light each digit for only 6 seconds. Even a whole hour of
+that takes away only about 5 hours of neglect.</p>
 <p>Automations can do it in one step. <code>tube</code> is 1 to 6 or <code>all</code>, <code>digit</code> is 0 to 9 or <code>all</code>, and <code>minutes</code> goes up to 720 (12 hours):</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">esphome.nixiepixel_start_digit_cleaning</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">data</span><span class="p">:</span>
