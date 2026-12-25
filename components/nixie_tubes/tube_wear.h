@@ -20,6 +20,10 @@ struct WearState {
 /// `WearState`, because a struct of another size can't be loaded: the wear counted so far would be lost.
 using CleaningHours = std::array<double, TUBE_COUNT>;
 
+/// Hours at full brightness, per digit of each tube. They add up to `WearState::lit_hours`, but only since the firmware counts
+/// them. Separate for the same reason.
+using DigitHours = std::array<std::array<double, 10>, TUBE_COUNT>;
+
 struct TubeDigit {
   uint8_t tube;
   uint8_t digit;
@@ -52,8 +56,11 @@ class TubeWear {
   void set_state(const WearState &state) { this->state_ = state; }
   const CleaningHours &get_cleaning_state() const { return this->cleaning_hours_; }
   void set_cleaning_state(const CleaningHours &hours) { this->cleaning_hours_ = hours; }
+  const DigitHours &get_digit_state() const { return this->digit_hours_; }
+  void set_digit_state(const DigitHours &hours) { this->digit_hours_ = hours; }
 
   double get_lit_hours(uint8_t tube) const { return this->state_.lit_hours[tube]; }
+  double get_lit_hours(uint8_t tube, uint8_t digit) const { return this->digit_hours_[tube][digit]; }
   /// The part of the lit hours that came from the digit cleaning
   double get_cleaning_hours(uint8_t tube) const { return this->cleaning_hours_[tube]; }
   double get_neglect_hours(uint8_t tube, uint8_t digit) const { return this->state_.neglect_hours[tube][digit]; }
@@ -95,6 +102,7 @@ class TubeWear {
       this->cleaning_hours_[tube] += this->pending_cleaning_[tube] / PER_HOUR;
       for (uint8_t digit = 0; digit < 10; digit++) {
         const double own = this->pending_[tube][digit] / PER_HOUR;
+        this->digit_hours_[tube][digit] += own;
         double &neglect = this->state_.neglect_hours[tube][digit];
         neglect += total - own - own * CLEANING_FACTOR;
         if (neglect < 0)
@@ -108,6 +116,7 @@ class TubeWear {
 
   WearState state_;
   CleaningHours cleaning_hours_{};
+  DigitHours digit_hours_{};
   /// Since the last change of the state, in ms * us per slot
   std::array<std::array<uint64_t, 10>, TUBE_COUNT> pending_{};
   std::array<uint64_t, TUBE_COUNT> pending_cleaning_{};

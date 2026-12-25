@@ -80,6 +80,7 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 - **Tubes Lit Time**: how long the tubes were on, whatever the brightness.
 - **Tube 1-6 Wear**: how long each tube was lit, converted to full brightness.
 - **Tube 1-6 Cleaning Wear**: how much of that came from the digit cleaning. Counted since the firmware has this sensor.
+- **Tube 1-6 Digit 0-9 Wear**: how much of the wear each digit has. Counted since the firmware has this sensor.
 - **Dot 1-2 Wear**: the same for the dots. They have no digits, so there is nothing to neglect.
 - **Tube 1-6 Digit 0-9 Neglect**: how many hours the tube was lit without showing this digit. Each minute in which the digit is lit
   takes away one hour.

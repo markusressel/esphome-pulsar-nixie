@@ -84,6 +84,29 @@ TEST(TubeWear, ASingleTubeWithoutMultiplexingWearsSixTimesAsFast) {
   EXPECT_EQ(wear.get_lit_hours(1), 0.0);
 }
 
+TEST(TubeWear, CountsTheWearOfEachDigit) {
+  TubeWear wear;
+  uint32_t now = 0;
+  show(wear, picture({1, 2, 3, 4, 5, BLANK}, SLOT_US), 60, now);
+  show(wear, picture(all_tubes(1), SLOT_US / 2), 60, now);
+  EXPECT_NEAR(wear.get_lit_hours(0, 1), 1.5, 1e-3);
+  EXPECT_NEAR(wear.get_lit_hours(1, 2), 1, 1e-9);
+  EXPECT_NEAR(wear.get_lit_hours(1, 1), 0.5, 1e-3);
+  EXPECT_DOUBLE_EQ(wear.get_lit_hours(1, 0), 0);
+  EXPECT_NEAR(wear.get_lit_hours(5, 1), 0.5, 1e-3);
+  // the digits add up to the tube
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+    double sum = 0;
+    for (uint8_t digit = 0; digit < 10; digit++)
+      sum += wear.get_lit_hours(tube, digit);
+    EXPECT_NEAR(sum, wear.get_lit_hours(tube), 1e-9);
+  }
+
+  TubeWear restarted;
+  restarted.set_digit_state(wear.get_digit_state());
+  EXPECT_NEAR(restarted.get_lit_hours(1, 2), 1, 1e-9);
+}
+
 TEST(TubeWear, CountsTheWearByTheCleaningSeparately) {
   TubeWear wear;
   uint32_t now = 0;
