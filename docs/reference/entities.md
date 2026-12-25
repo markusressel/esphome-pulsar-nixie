@@ -47,6 +47,7 @@ the entities.
   What goes well with the effects: [Suggested settings](../guides/animations.md#suggested-settings).
 - **Ambient Wave**, **Ambient Glints**, **Ambient Glitch**: now and then a wave runs over the tubes, some of them sparkle, or two or
   three flicker. Only the brightness changes, never the digits. All on by default, see [Ambient effects](../guides/ambient-effects.md).
+- **Ambient Wave Direction**: "Left to right" (the default), "Right to left", "From the center" or "To the center".
 - **Ambient Wave Speed**, **Ambient Glints Speed**, **Ambient Glitch Speed**: how fast each of them plays. A new speed plays it once, even if
   its switch is off. 60, 50 and 80 % by default.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go

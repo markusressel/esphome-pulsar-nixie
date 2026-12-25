@@ -841,6 +841,18 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
   - platform: template
+    name: Ambient Wave Direction
+    device_id: effects_device
+    icon: mdi:arrow-left-right
+    entity_category: config
+    options: [Left to right, Right to left, From the center, To the center]
+    initial_option: Left to right
+    restore_value: true
+    optimistic: true
+    on_value:
+      # in the order of the enum
+      - lambda: id(tubes).set_wave_direction(static_cast<nixie_tubes::WaveDirection>(i), millis());
+  - platform: template
     name: Show Date
     device_id: effects_device
     icon: mdi:calendar

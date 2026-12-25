@@ -270,6 +270,7 @@ class ClockDisplay {
 
   /// Changes the brightness of the steady picture now and then, see ambient.h
   void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
+  void set_wave_direction(WaveDirection direction, uint32_t now) { this->ambient_.set_wave_direction(direction, now); }
   void set_ambient_speed(AmbientEffect effect, uint16_t percent, uint32_t now) { this->ambient_.set_speed(effect, percent, now); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.

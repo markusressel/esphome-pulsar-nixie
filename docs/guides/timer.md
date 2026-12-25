@@ -18,8 +18,9 @@ At the end the tubes show blinking zeros, and then the time comes back:
   **Timer Alarm** is on. The hour beep has its own settings.
 
 The defaults suit most uses. 100 % is the volume of the original firmware, the loudest one. The buzzer may be quieter at other pitches than
-3000 Hz, so try the alarm before you rely on it. Without the alarm, keep **Timer Blink** on and set a longer **Timer End Duration**, e.g. 120 seconds, so that
-you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.
+3000 Hz, so try the alarm before you rely on it.
+
+Without the alarm, keep **Timer Blink** on and set a longer **Timer End Duration**, e.g. 120 seconds, so that you notice the end. While "Tubes" is off nobody sees the zeros: leave the alarm on, or use the event below.
 
 ## In automations
 

@@ -18,7 +18,7 @@ SCENES = {
     "digit-effect-glow": 3000, "digit-effect-cathode-order": 2870, "digit-effect-odometer": 2700,
     "nixie-effect-shift-left": 1250, "nixie-effect-shift-right": 1250, "nixie-effect-flip-all": 1250, "nixie-effect-flip-in-sequence": 1250,
     "nixie-effect-fade": 1100, "nixie-effect-crossfade": 1200, "nixie-effect-decode": 1600, "nixie-effect-rubber-band": 1220,
-    "ambient-wave": 1000, "ambient-glints": 820, "ambient-glitch": 540, "dots-pendulum": 1100,
+    "ambient-wave": 1000, "ambient-wave-from-center": 1000, "ambient-glints": 820, "ambient-glitch": 540, "dots-pendulum": 1100,
 }
 DARK = 15
 DOT = '<use href="#dot"/>'

@@ -63,6 +63,46 @@ TEST(Ambient, TheWaveRunsFromTheLeftToTheRight) {
   }
 }
 
+TEST(Ambient, TheWaveRunsInAllDirections) {
+  const std::pair<WaveDirection, std::array<uint32_t, TUBE_COUNT>> directions[] = {
+      {WaveDirection::LEFT_TO_RIGHT, {0, 120, 240, 360, 480, 600}},
+      {WaveDirection::RIGHT_TO_LEFT, {600, 480, 360, 240, 120, 0}},
+      {WaveDirection::FROM_CENTER, {400, 200, 0, 0, 200, 400}},
+      {WaveDirection::TO_CENTER, {0, 200, 400, 400, 200, 0}},
+  };
+  for (const auto &[direction, starts] : directions) {
+    Ambient ambient;
+    ambient.set_wave_direction(direction, START);
+    const auto levels = play(ambient, WAVE, ALL_LIT, 2.0f, START);
+    ASSERT_EQ(levels.size(), *std::max_element(starts.begin(), starts.end()) + 400);
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      for (uint32_t t = 0; t < levels.size(); t++) {
+        if (t <= starts[tube] || t >= starts[tube] + 400) {
+          ASSERT_EQ(levels[t][tube], 1.0f);
+        }
+      }
+      EXPECT_FLOAT_EQ(levels[starts[tube] + 100][tube], 0.4f);
+      EXPECT_FLOAT_EQ(levels[starts[tube] + 300][tube], 2.0f);
+    }
+  }
+}
+
+TEST(Ambient, ANewDirectionPlaysTheWaveOnce) {
+  Ambient ambient;
+  ambient.set_wave_direction(WaveDirection::LEFT_TO_RIGHT, START);
+  EXPECT_FALSE(ambient.is_active());
+  ambient.set_wave_direction(WaveDirection::TO_CENTER, START);
+  ambient.play(ALL_LIT, 2.0f, START);
+  EXPECT_TRUE(ambient.is_running());
+  // the next one while it runs
+  ambient.set_wave_direction(WaveDirection::RIGHT_TO_LEFT, START + 100);
+  EXPECT_FALSE(ambient.is_running());
+  ambient.play(ALL_LIT, 2.0f, START + 100);
+  EXPECT_FLOAT_EQ(ambient.get_level(5, START + 200), 0.4f);
+  ambient.play(ALL_LIT, 2.0f, START + 1100);
+  EXPECT_FALSE(ambient.is_active());
+}
+
 TEST(Ambient, GlintsAreASparkleOverSomeTubes) {
   constexpr Lit LIT{true, true, true, true, false, true};
   Digits firsts{};
@@ -662,6 +702,7 @@ TEST(AmbientDisplay, DoesNotPlayAtTheStart) {
         display.set_ambient(effect, true, start);
         display.set_ambient_speed(effect, 50, start);
       }
+      display.set_wave_direction(WaveDirection::TO_CENTER, start);
       display.get_picture(start + 5);
       display.set_awake(true, start + 10);
       display.set_brightness(0.25f);

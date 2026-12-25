@@ -12,9 +12,17 @@
 namespace esphome::nixie_tubes {
 
 enum class AmbientEffect : uint8_t {
-  WAVE,    // a pulse runs over the tubes from the left: darker, brighter, normal
+  WAVE,    // a pulse runs over the tubes: darker, brighter, normal
   GLINTS,  // some tubes in no order get brighter one after the other, and settle
   GLITCH,  // some tubes flicker like from a bad contact, each with its own start and length
+};
+
+/// In the order of the options in clock.yaml
+enum class WaveDirection : uint8_t {
+  LEFT_TO_RIGHT,
+  RIGHT_TO_LEFT,
+  FROM_CENTER,  // two pulses, one to each side
+  TO_CENTER,
 };
 
 class Ambient {
@@ -34,9 +42,14 @@ class Ambient {
     if (percent == this->percents_[index])
       return;
     this->percents_[index] = percent;
-    this->timers_[index] = {this->timers_[index].on, true, now, 0};
-    if (this->effect_ == effect)
-      this->running_ = false;
+    this->play_once_(effect, now);
+  }
+  /// A new direction plays the wave once, too
+  void set_wave_direction(WaveDirection direction, uint32_t now) {
+    if (direction == this->wave_direction_)
+      return;
+    this->wave_direction_ = direction;
+    this->play_once_(AmbientEffect::WAVE, now);
   }
   /// Call it instead of play() while nothing can play. Ends what is running. What is due meanwhile is left out: otherwise all of
   /// them would come right after every pause.
@@ -70,7 +83,7 @@ class Ambient {
       return 1.0f;
     const uint32_t elapsed = this->get_elapsed_(now);
     if (this->effect_ == AmbientEffect::WAVE) {
-      const uint32_t start = tube * WAVE_STEP_MS;
+      const uint32_t start = this->get_wave_start_(tube);
       if (elapsed < start || elapsed - start >= WAVE_TUBE_MS)
         return 1.0f;
       const float half = 2.0f * (elapsed - start) / WAVE_TUBE_MS;
@@ -110,6 +123,26 @@ class Ambient {
     uint32_t seed;
   };
 
+  void play_once_(AmbientEffect effect, uint32_t now) {
+    Timer &timer = this->timers_[static_cast<size_t>(effect)];
+    timer = {timer.on, true, now, 0};
+    if (this->effect_ == effect)
+      this->running_ = false;
+  }
+  /// When the wave gets to a tube
+  uint32_t get_wave_start_(uint32_t tube) const {
+    const uint32_t mirrored = TUBE_COUNT - 1 - tube;
+    switch (this->wave_direction_) {
+      case WaveDirection::RIGHT_TO_LEFT:
+        return mirrored * WAVE_STEP_MS;
+      case WaveDirection::FROM_CENTER:
+        return (std::max(tube, mirrored) - TUBE_COUNT / 2) * WAVE_CENTER_STEP_MS;
+      case WaveDirection::TO_CENTER:
+        return std::min(tube, mirrored) * WAVE_CENTER_STEP_MS;
+      default:
+        return tube * WAVE_STEP_MS;
+    }
+  }
   bool is_due_(size_t index, uint32_t now) const {
     const Timer &timer = this->timers_[index];
     return (timer.on || timer.once) && now - timer.start >= timer.wait;
@@ -127,7 +160,8 @@ class Ambient {
     this->start_ = now;
     this->peak_ = std::min(room, BRIGHT);
     if (effect == AmbientEffect::WAVE) {
-      this->duration_ = (TUBE_COUNT - 1) * WAVE_STEP_MS + WAVE_TUBE_MS;
+      // the last tube is at one of the ends or in the center
+      this->duration_ = std::max({this->get_wave_start_(0), this->get_wave_start_(TUBE_COUNT / 2), this->get_wave_start_(TUBE_COUNT - 1)}) + WAVE_TUBE_MS;
       return;
     }
     if (effect == AmbientEffect::GLITCH) {
@@ -167,6 +201,8 @@ class Ambient {
   static constexpr std::array<Range, 3> WAITS_MS{{{20000, 40000}, {15000, 40000}, {60000, 300000}}};
   /// Between the starts of two tubes, and how long each one takes
   static constexpr uint32_t WAVE_STEP_MS = 120;
+  /// Longer, as there are only three steps: otherwise all tubes would seem to change together
+  static constexpr uint32_t WAVE_CENTER_STEP_MS = 200;
   static constexpr uint32_t WAVE_TUBE_MS = 400;
   static constexpr float WAVE_DARK = 0.4f;
   /// How many tubes, if enough are lit
@@ -187,6 +223,7 @@ class Ambient {
 
   std::array<Timer, WAITS_MS.size()> timers_{};
   std::array<uint16_t, WAITS_MS.size()> percents_{100, 100, 100};
+  WaveDirection wave_direction_{WaveDirection::LEFT_TO_RIGHT};
   uint32_t counter_{0};
   bool running_{false};
   // the rest is about the running effect
