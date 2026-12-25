@@ -1,6 +1,6 @@
 # Entities
 
-Home Assistant can't show descriptions next to entities, so they are here. The clock appears as six devices, which group
+Home Assistant can't show descriptions next to entities, so they are here. The clock appears as seven devices, which group
 the entities.
 
 ## NixiePixel
@@ -54,8 +54,16 @@ the entities.
   its switch is off. 60, 35 and 80 % by default.
 - **Ambient Wave Interval**, **Ambient Glints Interval**, **Ambient Glitch Interval**: how often each of them comes, on average. 30, 30 and
   180 seconds by default. There are always at least 5 seconds of rest between two of them.
-- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
-  with the nixie effect.
+
+## NixiePixel Values
+
+What the clock shows now and then instead of the time, see
+[Date, temperature, pressure and humidity](../guides/animations.md#date-temperature-pressure-and-humidity).
+
+- **Show Every**: how often the values below come, and the **Nixie Effect**, also without a value.
+- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: each for 2 seconds. They
+  come and go with the nixie effect.
+- **Show Extra Face**: a [clock face](../guides/clock-faces.md) after them, for 6 seconds.
 
 ## NixiePixel Timer
 
