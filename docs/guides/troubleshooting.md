@@ -2,7 +2,7 @@
 
 ## The tubes stay dark
 
-- Is the light "Tubes" on? It stays off after the first installation. "Tubes" also has to be on for a [text](show-text.md) and for "Calibration".
+- Is the light "Tubes" on? It has to be on for a [text](show-text.md) and for "Calibration".
 - The clock is dark while an update is written.
 - The clock needs to know the time once: from Home Assistant, or from its clock chip. An empty battery (CR1220) loses it when unplugged.
 

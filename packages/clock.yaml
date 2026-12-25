@@ -863,8 +863,10 @@ light:
     output: tubes_brightness
     # makes the steps look even. 50 % is about the night mode of the original firmware.
     gamma_correct: 2.2
-    # dark until somebody switches them on: the first start on new hardware must be safe
-    restore_mode: RESTORE_DEFAULT_OFF
+    # only for the first start, then the last state comes back
+    restore_mode: RESTORE_DEFAULT_ON
+    initial_state:
+      brightness: 50%
   - platform: esp32_rmt_led_strip
     id: backlight
     name: Backlight
@@ -872,7 +874,10 @@ light:
     channel_colors: GRB
     pin: GPIO3
     num_leds: 12
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
+    initial_state:
+      brightness: 50%
+      effect: Rainbow
     effects:
       - addressable_rainbow:
 

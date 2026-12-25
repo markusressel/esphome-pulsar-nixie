@@ -26,7 +26,6 @@ Remember the place of each one. Then connect only USB, not the normal supply.
 4. Home Assistant finds the clock by itself, under Settings > Devices & services. It asks for the encryption key: that is
    `api_encryption_key` in `secrets.yaml`.
 5. **`just flash <IP address>`** updates it over Wi-Fi. Try this now: USB is not reachable once the tubes are back in.
-6. Leave the light "Tubes" off.
 
 !!! warning "The backup contains your Wi-Fi password"
     Don't share it.
@@ -35,10 +34,10 @@ Remember the place of each one. Then connect only USB, not the normal supply.
 
 Unplug USB, wait for the capacitors, insert the tubes, and connect the normal supply.
 
-1. Tubes and dots have to stay dark after the start.
-2. Switch the backlight on: red has to be red.
-3. Switch "Tubes" on with 50 %. There has to be exactly one digit per tube, and the right time. **If not, unplug the clock at once.**
-4. Try 100 % and 1 %: every digit lights up evenly and without flicker.
+1. The tubes light up by themselves, with 50 % unless you changed "Tubes" before. There has to be exactly one digit per tube, and the right
+   time. **If not, unplug the clock at once.**
+2. The backlight shows a rainbow. Set it to red: red has to be red.
+3. Try 100 % and 1 %: every digit lights up evenly and without flicker.
 
 ## Update
 
