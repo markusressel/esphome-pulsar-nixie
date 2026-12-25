@@ -31,7 +31,8 @@ The entity ID may differ on your system.
 Switch **Automatic Cleaning** on, and the clock cleans neglected digits by itself. It is off by default, because the time disappears
 meanwhile. The clock keeps this setting over restarts and updates.
 
-- It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect.
+- It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect,
+  see [Cleaning Effect](#the-numbers-behind-it).
 - It starts when a digit reaches the **Automatic Cleaning Threshold**, 24 hours by default. Digits that the time shows wait up to about
   20 hours for their turn, so a lower value cleans them for nothing. Keep the Neglect Warning Threshold above it: the warning then tells
   you that the cleaning doesn't keep up.
@@ -95,6 +96,11 @@ The flipping [effects and animations](animations.md) light each digit only for a
 
 ## The numbers behind it
 
-There is little data about these tubes, and the factor of an hour per minute is a guess. Lower the threshold if a digit has dark spots
+**Cleaning Effect** says how many hours of neglect a minute of cleaning on a single tube takes away: 6 by default, 1 to 70 are possible.
+With a higher value the clock cleans less, which spares the tubes, but dark spots become more likely. A digit that lights up unevenly
+although it is cleaned needs a lower value. The automatic cleaning waits until a digit has at least as much neglect as a cleaning takes
+away, also if its threshold is lower. When the time shows a digit, its neglect falls by a sixth of the value per minute (at full brightness).
+
+There is little data about these tubes, and how much a cleaning helps is a guess. Lower the threshold if a digit has dark spots
 without a warning. Sources and the model: [Tube wear](../development/tube-wear.md). What this means for the lifetime:
 [How long the tubes last](tube-lifetime.md).

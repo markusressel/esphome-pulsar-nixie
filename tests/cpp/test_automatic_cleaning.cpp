@@ -64,6 +64,19 @@ TEST(AutomaticCleaning, StartsAtTheThreshold) {
   EXPECT_TRUE(starts(display, READY, 6.0));
 }
 
+TEST(AutomaticCleaning, WaitsForAsMuchNeglectAsARunTakesAway) {
+  ClockDisplay display = automatic_display();
+  display.set_neglect_per_run(40.0f);
+  EXPECT_FALSE(starts(display, READY, 39.9));
+  EXPECT_TRUE(starts(display, READY, 40.0));
+
+  // the threshold still counts if it is higher
+  display = automatic_display();
+  display.set_neglect_per_run(1.0f);
+  EXPECT_FALSE(starts(display, READY, 23.9));
+  EXPECT_TRUE(starts(display, READY, 24.0));
+}
+
 TEST(AutomaticCleaning, WorksWhileTheTubesAreOff) {
   ClockDisplay display;
   display.set_automatic_cleaning(true);

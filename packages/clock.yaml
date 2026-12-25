@@ -501,7 +501,7 @@ number:
     initial_value: 100
     restore_value: true
     optimistic: true
-  # Not below 6: a minute on a single tube takes away 6 h
+  # The clock also waits until a digit has as much neglect as a cleaning takes away, see "Cleaning Effect"
   - platform: template
     name: Automatic Cleaning Threshold
     device_id: protection_device
@@ -517,6 +517,22 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_cleaning_threshold(x);
+  # How much neglect a minute of cleaning on a single tube takes away. Nobody knows, see docs/development/tube-wear.md
+  - platform: template
+    name: Cleaning Effect
+    device_id: protection_device
+    icon: mdi:shield-star
+    entity_category: config
+    unit_of_measurement: h/min
+    min_value: 1
+    max_value: 70
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_cleaning_effect(x);
 
 # The effects and the digit cleaning work like in the original firmware, see docs/hardware/in-16x6-v1.0/original-firmware.md
 select:

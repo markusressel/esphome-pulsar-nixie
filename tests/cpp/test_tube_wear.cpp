@@ -84,6 +84,24 @@ TEST(TubeWear, ASingleTubeWithoutMultiplexingWearsSixTimesAsFast) {
   EXPECT_EQ(wear.get_lit_hours(1), 0.0);
 }
 
+TEST(TubeWear, TheCleaningEffectCanBeChanged) {
+  for (const float effect : {1.0f, 6.0f, 12.0f, 70.0f}) {
+    SCOPED_TRACE(effect);
+    TubeWear wear;
+    WearState state;
+    state.neglect_hours[2][7] = 100;
+    wear.set_state(state);
+    // the default is 6
+    if (effect != DEFAULT_CLEANING_EFFECT)
+      wear.set_cleaning_effect(effect);
+    uint32_t now = 0;
+    show(wear, picture(all_tubes(7), SLOT_US, 2), 1, now);
+    EXPECT_NEAR(wear.get_neglect_hours(2, 7), 100 - effect, 1e-6);
+    // the wear is the same
+    EXPECT_NEAR(wear.get_lit_hours(2), 0.1, 1e-9);
+  }
+}
+
 TEST(TubeWear, CountsTheWearOfEachDigit) {
   TubeWear wear;
   uint32_t now = 0;

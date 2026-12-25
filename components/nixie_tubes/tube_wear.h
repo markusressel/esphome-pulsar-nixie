@@ -5,8 +5,8 @@
 // Estimates the wear of the tubes from what they showed. Nothing is measured. The reasons and sources: docs/development/tube-wear.md.
 namespace esphome::nixie_tubes {
 
-/// One minute of a lit digit makes up for this many minutes in which the other digits of the tube were lit.
-constexpr double CLEANING_FACTOR = 60.0;
+/// How many hours of neglect a minute of cleaning on a single tube takes away. A guess, so it can be changed.
+constexpr float DEFAULT_CLEANING_EFFECT = 6.0f;
 
 /// Kept over restarts
 struct WearState {
@@ -50,6 +50,12 @@ class TubeWear {
       return false;
     this->add_pending_();
     return true;
+  }
+
+  /// See DEFAULT_CLEANING_EFFECT. Counts from now on, and also when the time shows a digit.
+  void set_cleaning_effect(float hours_per_minute) {
+    // a single tube without multiplexing wears as fast as TUBE_COUNT tubes
+    this->cleaning_factor_ = hours_per_minute * 60.0 / TUBE_COUNT;
   }
 
   const WearState &get_state() const { return this->state_; }
@@ -104,7 +110,7 @@ class TubeWear {
         const double own = this->pending_[tube][digit] / PER_HOUR;
         this->digit_hours_[tube][digit] += own;
         double &neglect = this->state_.neglect_hours[tube][digit];
-        neglect += total - own - own * CLEANING_FACTOR;
+        neglect += total - own - own * this->cleaning_factor_;
         if (neglect < 0)
           neglect = 0;
       }
@@ -114,6 +120,8 @@ class TubeWear {
     this->pending_ms_ = 0;
   }
 
+  /// One minute of a lit digit makes up for this many minutes in which the other digits of the tube were lit.
+  double cleaning_factor_{DEFAULT_CLEANING_EFFECT * 60.0 / TUBE_COUNT};
   WearState state_;
   CleaningHours cleaning_hours_{};
   DigitHours digit_hours_{};

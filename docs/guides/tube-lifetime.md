@@ -63,7 +63,7 @@ Not included: the hours before this firmware was installed, and the wear from sw
 The time never shows 3 to 9 on tube 1, and 6 to 9 on tubes 3 and 5. Deposits build up on these digits, see
 [Digit cleaning](digit-cleaning.md). The flipping effects light them too briefly to prevent it.
 
-By the estimate of the clock, one minute of cleaning a digit on a single tube makes up for 6 hours in which the tube was lit
+By the estimate of the clock (its default **Cleaning Effect**), one minute of cleaning a digit on a single tube makes up for 6 hours in which the tube was lit
 without it. In the example above that is, per day:
 
 | Brightness by day | Tube 1 | Tubes 3 and 5 |
