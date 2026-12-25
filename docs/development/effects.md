@@ -63,7 +63,7 @@ The wear is counted from the finished picture, so it is right without knowing ab
 | What is due while another one plays waits for its end | It is only a second or two, or some at a low speed |
 | Glints only get brighter with room for 1.5 times the light, and all of them darker without it | Less isn't visible as a sparkle, and both kinds at once would look like a mistake |
 | Glints are on 3 to 5 tubes, and soft | A jump on a single tube looks like a loose contact |
-| Only one tube at a time flickers in the glitch | The time stays readable, also at 25 % speed |
+| The glitch is on 2 or 3 tubes, with random starts and lengths | Even turns look like a machine. The other tubes stay lit, so the time stays readable. |
 | A new speed plays an effect that is off, too | So you can choose the speed before you switch it on. It is left out like everything else while nothing can play, so a restored speed doesn't play at the start. |
 | Nothing plays at the start | It needs no code: the restored switches count as turned on while the tubes are still dark, which leaves the first one out |
 | The random times come from the time and a counter | No start time gets older than 5 minutes, so the wrap-around of the milliseconds after 49.7 days doesn't matter |

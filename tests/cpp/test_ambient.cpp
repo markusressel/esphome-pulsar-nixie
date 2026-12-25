@@ -123,41 +123,57 @@ TEST(Ambient, GlintsAreDarkerWithoutRoomForMoreLight) {
   }
 }
 
-TEST(Ambient, AGlitchJumpsFromTubeToTube) {
+TEST(Ambient, AGlitchFlickersOnSomeTubesStaggered) {
   constexpr Lit LIT{false, true, true, true, true, false};
   Ambient ambient;
-  uint32_t longer = 0;
+  std::array<uint32_t, TUBE_COUNT + 1> counts{};
   Digits firsts{};
+  size_t shortest = SIZE_MAX, longest = 0;
+  uint32_t overlaps = 0, separate = 0;
   for (uint32_t i = 0; i < 400; i++) {
-    const auto levels = play(ambient, GLITCH, LIT, 3.0f, START + i * 2000);
-    const uint32_t bursts = levels.size() > 1020 ? 3 : 2;
-    ASSERT_EQ(levels.size(), (bursts - 1) * 570 + 450);
-    longer += bursts == 3;
-    std::vector<uint8_t> tubes;
-    for (uint32_t burst = 0; burst < bursts; burst++) {
-      uint8_t flickering = TUBE_COUNT;
-      uint32_t changes = 0;
-      for (uint32_t t = burst * 570; t < std::min<uint32_t>((burst + 1) * 570, levels.size()); t++) {
-        for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-          ASSERT_TRUE(levels[t][tube] == 0.0f || levels[t][tube] == 1.0f);
-          changes += t > 0 && levels[t][tube] != levels[t - 1][tube];
-          if (levels[t][tube] == 1.0f)
-            continue;
-          // only one in each burst, and none in the pause after it
-          ASSERT_TRUE(flickering == TUBE_COUNT || flickering == tube);
-          ASSERT_LT(t % 570, 450);
-          flickering = tube;
+    const auto levels = play(ambient, GLITCH, LIT, 3.0f, START + i * 3000);
+    shortest = std::min(shortest, levels.size());
+    longest = std::max(longest, levels.size());
+    // the first and the last dark moment of each tube
+    std::vector<std::pair<uint32_t, uint32_t>> dark;
+    uint8_t first = 0;
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      uint32_t begin = UINT32_MAX, end = 0;
+      for (uint32_t t = 0; t < levels.size(); t++) {
+        ASSERT_TRUE(levels[t][tube] == 0.0f || levels[t][tube] == 1.0f);
+        if (levels[t][tube] == 0.0f) {
+          begin = std::min(begin, t);
+          end = t;
         }
       }
-      ASSERT_NE(flickering, TUBE_COUNT);
-      ASSERT_TRUE(LIT[flickering]);
-      ASSERT_GE(changes, 2);
-      ASSERT_EQ(std::count(tubes.begin(), tubes.end(), flickering), 0);
-      tubes.push_back(flickering);
+      if (begin == UINT32_MAX)
+        continue;
+      ASSERT_TRUE(LIT[tube]);
+      ASSERT_LT(end - begin, 900);
+      // a tube starts with a flash of 35 ms
+      if (begin == 35)
+        first = tube;
+      dark.emplace_back(begin, end);
     }
-    firsts[tubes[0]]++;
+    counts[dark.size()]++;
+    firsts[first]++;
+    std::sort(dark.begin(), dark.end());
+    ASSERT_EQ(dark[0].first, 35);
+    for (size_t place = 1; place < dark.size(); place++) {
+      ASSERT_GE(dark[place].first - dark[place - 1].first, 200);
+      ASSERT_LE(dark[place].first - dark[place - 1].first, 600);
+      (dark[place].first < dark[place - 1].second ? overlaps : separate)++;
+    }
   }
-  EXPECT_NEAR(longer, 200, 50);
+  EXPECT_NEAR(counts[2], 200, 50);
+  EXPECT_EQ(counts[2] + counts[3], 400);
+  EXPECT_GE(shortest, 700);
+  EXPECT_LE(shortest, 850);
+  EXPECT_GE(longest, 1700);
+  EXPECT_LE(longest, 2100);
+  // both happens a lot
+  EXPECT_GE(overlaps, 100);
+  EXPECT_GE(separate, 50);
   for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
     EXPECT_NEAR(firsts[tube], LIT[tube] ? 100 : 0, 40);
 }
@@ -169,7 +185,7 @@ TEST(Ambient, OneOrTwoLitTubesAreEnough) {
     for (uint32_t i = 0; i < 50; i++) {
       ASSERT_EQ(play(ambient, GLINTS, lit, 3.0f, i * 4000).size(), (count - 1) * 120 + 680);
       const auto levels = play(ambient, GLITCH, lit, 3.0f, i * 4000 + 2000);
-      ASSERT_GE(levels.size(), 1020);
+      ASSERT_GE(levels.size(), count == 1 ? 500 : 700);
       Lit dark{};
       for (const auto &tubes : levels) {
         for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
@@ -265,7 +281,7 @@ TEST(Ambient, OneWaitsForTheEndOfTheOther) {
   // The first is the wave, a second long. Then the glint, and then the glitch.
   uint32_t runs = 0;
   uint32_t end = 0;
-  for (uint32_t t = 0; t < 4000; t++) {
+  for (uint32_t t = 0; t < 4400; t++) {
     ambient.play(ALL_LIT, 2.0f, START + t);
     if (t < 1000) {
       ASSERT_FLOAT_EQ(ambient.get_level(0, START + 100), 0.4f);
@@ -278,8 +294,8 @@ TEST(Ambient, OneWaitsForTheEndOfTheOther) {
       end = t;
   }
   EXPECT_EQ(runs, 2);
-  EXPECT_GE(end, 1000 + 920 + 1020 - 1);
-  EXPECT_LE(end, 1000 + 1160 + 1590);
+  EXPECT_GE(end, 1000 + 920 + 700 - 1);
+  EXPECT_LE(end, 1000 + 1160 + 2100);
 }
 
 TEST(Ambient, ASwitchStartsAndEndsItAtOnce) {
@@ -385,7 +401,7 @@ TEST(AmbientDisplay, OnlyChangesTheLight) {
     EXPECT_FALSE(clock.display.is_animating());
     clock.display.set_ambient(effect, true, clock.now);
     uint32_t changed = 0;
-    clock.run(1600, [&] {
+    clock.run(2100, [&] {
       EXPECT_EQ(clock.picture.digits, clock.get_time());
       EXPECT_EQ(clock.dots[0], clock.get_time()[5] % 2 == 0 ? 0.325f : 0.0f);
       EXPECT_FALSE(clock.display.is_busy());
@@ -406,7 +422,7 @@ TEST(AmbientDisplay, ANewSpeedShowsItWhileItIsOff) {
     clock.run(100);
     clock.display.set_ambient_speed(effect, 200, clock.now);
     uint32_t changed = 0;
-    clock.run(900, [&] { changed += !is_steady(clock); });
+    clock.run(1200, [&] { changed += !is_steady(clock); });
     EXPECT_GE(changed, 5);
     clock.run(10 * MINUTE, [&] {
       ASSERT_TRUE(is_steady(clock));
