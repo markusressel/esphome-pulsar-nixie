@@ -88,8 +88,8 @@ class RandomClock {
       case 11: display.set_switch_speed(10 + this->below_(400)); break;
       case 12: display.set_awake(this->below_(2), now); break;
       case 13: display.set_brightness(this->below_(101) / 100.0f); break;
-      case 14: display.set_wake_animation(static_cast<SwitchAnimation>(this->below_(10))); break;
-      case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(10))); break;
+      case 14: display.set_wake_animation(static_cast<SwitchAnimation>(this->below_(11))); break;
+      case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(11))); break;
       case 16: display.start_protection(this->below_(7), this->below_(11), this->below_(5000), now); break;
       case 17: display.set_calibrating(this->below_(2)); break;
       case 18: display.set_show_humidity(this->below_(2)); break;

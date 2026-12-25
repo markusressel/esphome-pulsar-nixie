@@ -269,6 +269,8 @@ class Animation {
     return this->every_tube_ && this->speed_.to_normal(now - this->start_) < effect_duration(this->effect_);
   }
   bool is_running() const { return this->effect_ != Effect::NONE; }
+  /// Jumps to the end of the running effect
+  void finish() { this->effect_ = Effect::NONE; }
 
  protected:
   Digits from_{all_tubes(BLANK)};
@@ -293,6 +295,7 @@ enum class SwitchAnimation : uint8_t {
   ONE_BY_ONE_FLIP,  // like ONE_BY_ONE, each tube flips when it appears
   CENTER_FLIP,      // like CENTER, each pair of tubes flips when it appears
   FLICKER,          // the tubes and dots ignite one after the other in no order, and flicker until they are stable
+  SLOT_MACHINE,     // all tubes roll fast, slow down and stop at their digit, one after the other from the left
 };
 
 /// One dot between tubes 2 and 3, and one between tubes 4 and 5
@@ -305,6 +308,27 @@ constexpr uint32_t FLICKER_DELAY_MS = 300;
 /// A flickering tube is stable after this time at the earliest, and after appear_duration() at the latest
 constexpr uint32_t FLICKER_MIN_MS = 400;
 
+/// How long a tube of SLOT_MACHINE shows each digit while it rolls fast
+constexpr uint32_t REEL_STEP_MS = 30;
+/// And how long the last ones before it stops, backwards from the last
+constexpr uint32_t REEL_SLOWDOWN_MS[] = {200, 150, 110, 80, 60, 50, 40};
+/// When the first tube stops
+constexpr uint32_t REEL_FIRST_STOP_MS = 1000;
+/// From one stop to the next. As long as the last step: when a tube stops, the next one moves to its last digit but one.
+constexpr uint32_t REEL_STOP_STEP_MS = REEL_SLOWDOWN_MS[0];
+
+/// How many digits a tube of SLOT_MACHINE is away from its own, `left` ms before it stops
+constexpr uint32_t reel_steps_left(uint32_t left) {
+  uint32_t steps = 0;
+  for (const uint32_t duration : REEL_SLOWDOWN_MS) {
+    if (left == 0)
+      return steps;
+    left -= std::min(left, duration);
+    steps++;
+  }
+  return steps + (left + REEL_STEP_MS - 1) / REEL_STEP_MS;
+}
+
 /// A number that looks random, but is always the same for the same value
 constexpr uint32_t scramble(uint32_t value) {
   value = (value + 1) * 2654435761U;
@@ -315,7 +339,7 @@ constexpr uint32_t scramble(uint32_t value) {
 /// tube, or TUBE_COUNT + a dot.
 constexpr uint32_t light_seed(uint32_t seed, uint32_t light) { return scramble(seed ^ (light + 1) * 0x9E3779B9U); }
 
-/// How long a digit or dot takes to appear. In COUNT and FLIP_SEQUENCE all of them appear together at the start.
+/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE and SLOT_MACHINE all of them appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
   switch (animation) {
     case SwitchAnimation::ROLL:
@@ -325,6 +349,7 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
     case SwitchAnimation::CENTER:
     case SwitchAnimation::COUNT:
     case SwitchAnimation::FLIP_SEQUENCE:
+    case SwitchAnimation::SLOT_MACHINE:
       return 300;
     case SwitchAnimation::ONE_BY_ONE_FLIP:
     case SwitchAnimation::CENTER_FLIP:
@@ -353,6 +378,8 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
       return appear_duration(animation) + TUBE_COUNT * FLIP_TUBE_MS;
     case SwitchAnimation::FLICKER:
       return FLICKER_DELAY_MS + appear_duration(animation);
+    case SwitchAnimation::SLOT_MACHINE:
+      return REEL_FIRST_STOP_MS + (TUBE_COUNT - 1) * REEL_STOP_STEP_MS;
     default:
       return 1000;
   }
@@ -462,6 +489,13 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
             animation == SwitchAnimation::FLIP_SEQUENCE ? appear_duration(animation) + i * FLIP_TUBE_MS : start;
         if (elapsed >= flip_start && elapsed - flip_start < FLIP_TUBE_MS)
           out[i] = (elapsed - flip_start) / FLIP_SEQUENCE_STEP_MS;
+        break;
+      }
+      case SwitchAnimation::SLOT_MACHINE: {
+        // counted back from the stop, so it always ends with the right digit, also if that changes meanwhile
+        const uint32_t stop = REEL_FIRST_STOP_MS + i * REEL_STOP_STEP_MS;
+        if (elapsed < stop)
+          out[i] = (digits[i] + 10 - reel_steps_left(stop - elapsed) % 10) % 10;
         break;
       }
       default:

@@ -9,7 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
-NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker"]
+NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
+         "slot-machine"]
 DARK = 15
 DOT = '<use href="#dot"/>'
 # the digits as thin wires, 30 x 56

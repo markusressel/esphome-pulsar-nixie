@@ -681,7 +681,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-up
     entity_category: config
-    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker]
+    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker, Slot machine]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
@@ -692,7 +692,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-down
     entity_category: config
-    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker]
+    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker, Slot machine]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
