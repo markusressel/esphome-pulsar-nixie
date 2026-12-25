@@ -10,9 +10,16 @@ HERE = Path(__file__).parent
 COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
 NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
-         "slot-machine"]
-# the states of the clock, and the time in ms that a viewer without animations shows
-STATES = {"boot": 850, "connecting": 700, "pending": 750}
+         "slot-machine", "decode", "cathode-order"]
+# what the whole clock shows, and the time in ms that a viewer without animations shows
+SCENES = {
+    "state-boot": 850, "state-connecting": 700, "state-pending": 750,
+    "digit-effect-flip-all": 2750, "digit-effect-flip-in-sequence": 2750, "digit-effect-fade": 2700, "digit-effect-crossfade": 2800,
+    "digit-effect-glow": 3000, "digit-effect-cathode-order": 2870, "digit-effect-odometer": 2700,
+    "nixie-effect-shift-left": 1250, "nixie-effect-shift-right": 1250, "nixie-effect-flip-all": 1250, "nixie-effect-flip-in-sequence": 1250,
+    "nixie-effect-fade": 1100, "nixie-effect-crossfade": 1200, "nixie-effect-decode": 1600, "nixie-effect-rubber-band": 1220,
+    "ambient-wave": 1000, "ambient-glints": 510, "ambient-glitch": 540, "dots-pendulum": 1100,
+}
 DARK = 15
 DOT = '<use href="#dot"/>'
 # the digits as thin wires, 30 x 56
@@ -91,8 +98,8 @@ def clock(title: str, frames: list[tuple[int, list[int], list[float]]]) -> str:
     return front(title, [fade(tube, digits) for tube, digits in enumerate(tubes)], [fade(6 + dot, DOT) for dot in range(2)])
 
 
-def state(title: str, rows: list[list[int]], still: int) -> str:
-    """Repeats what the clock shows in a state. The rows are from frames.cpp: ms, 4 numbers per tube, 2 dots."""
+def scene(title: str, rows: list[list[int]], still: int) -> str:
+    """Repeats what the whole clock shows. The rows are from frames.cpp: ms, 4 numbers per tube, 2 dots."""
     total = rows[-1][0]
 
     def lamp(levels: list[int], element: str) -> str:
@@ -142,9 +149,10 @@ def main() -> None:
         program = Path(directory) / "frames"
         subprocess.run(["c++", "-std=c++20", f"-I{COMPONENT}", HERE / "frames.cpp", "-o", program], check=True)
         lines = subprocess.run([program], check=True, capture_output=True, text=True).stdout.splitlines()
-    for name, still in STATES.items():
-        state_rows = [list(map(int, line.split()[1:])) for line in lines if line.startswith(name)]
-        (out / f"state-{name}.svg").write_text(state(f"State: {name}", state_rows, still))
+    for name, still in SCENES.items():
+        scene_rows = [list(map(int, line.split()[1:])) for line in lines if line.split()[0] == name]
+        title = name.replace("-effect-", " effect-").replace("-", ": ", 1).capitalize()
+        (out / f"{name}.svg").write_text(scene(title, scene_rows, still))
     rows = [list(map(int, line.split())) for line in lines if line[0].isdigit()]
     for animation, group in groupby(rows, key=lambda row: row[0]):
         name = NAMES[animation - 1]
