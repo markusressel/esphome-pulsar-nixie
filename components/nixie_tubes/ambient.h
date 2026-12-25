@@ -14,7 +14,7 @@ namespace esphome::nixie_tubes {
 enum class AmbientEffect : uint8_t {
   WAVE,    // a pulse runs over the tubes from the left: darker, brighter, normal
   GLINTS,  // some tubes in no order get brighter one after the other, and settle
-  GLITCH,  // a flicker like from a bad contact jumps from tube to tube
+  GLITCH,  // some tubes flicker like from a bad contact, each with its own start and length
 };
 
 class Ambient {
@@ -76,14 +76,15 @@ class Ambient {
       const float half = 2.0f * (elapsed - start) / WAVE_TUBE_MS;
       return half < 1.0f ? 1.0f + (WAVE_DARK - 1.0f) * bump_(half) : 1.0f + (this->peak_ - 1.0f) * bump_(half - 1.0f);
     }
-    if (this->effect_ == AmbientEffect::GLITCH) {
-      const uint32_t burst = elapsed / GLITCH_STEP_MS;
-      return tube == this->tubes_[burst % this->tube_count_] ? flicker_level(this->seed_ + burst, elapsed % GLITCH_STEP_MS, GLITCH_BURST_MS, false)
-                                                             : 1.0f;
-    }
     const uint32_t place = std::find(this->tubes_.begin(), this->tubes_.begin() + this->tube_count_, tube) - this->tubes_.begin();
+    if (place == this->tube_count_)
+      return 1.0f;
+    if (this->effect_ == AmbientEffect::GLITCH) {
+      const Flicker &flicker = this->flickers_[place];
+      return elapsed < flicker.start ? 1.0f : flicker_level(flicker.seed, elapsed - flicker.start, flicker.duration, false);
+    }
     const uint32_t start = place * GLINT_STEP_MS;
-    if (place == this->tube_count_ || elapsed < start || elapsed - start >= GLINT_TUBE_MS)
+    if (elapsed < start || elapsed - start >= GLINT_TUBE_MS)
       return 1.0f;
     const uint32_t lit = elapsed - start;
     const float left = lit < GLINT_RISE_MS ? static_cast<float>(lit) / GLINT_RISE_MS
@@ -102,6 +103,11 @@ class Ambient {
   };
   struct Range {
     uint32_t min, max;
+  };
+  struct Flicker {
+    uint32_t start;
+    uint32_t duration;
+    uint32_t seed;
   };
 
   bool is_due_(size_t index, uint32_t now) const {
@@ -125,10 +131,14 @@ class Ambient {
       return;
     }
     if (effect == AmbientEffect::GLITCH) {
-      const uint32_t bursts = this->random_(GLITCH_BURSTS, now);
-      this->choose_tubes_(lit, bursts, now);
-      this->seed_ = this->random_({0, UINT32_MAX - 1}, now);
-      this->duration_ = (bursts - 1) * GLITCH_STEP_MS + GLITCH_BURST_MS;
+      this->choose_tubes_(lit, this->random_(GLITCH_TUBES, now), now);
+      this->duration_ = 0;
+      uint32_t start_of_tube = 0;
+      for (uint32_t place = 0; place < this->tube_count_; place++) {
+        this->flickers_[place] = {start_of_tube, this->random_(GLITCH_TUBE_MS, now), this->random_({0, UINT32_MAX - 1}, now)};
+        this->duration_ = std::max(this->duration_, start_of_tube + this->flickers_[place].duration);
+        start_of_tube += this->random_(GLITCH_STEP_MS, now);
+      }
       return;
     }
     this->choose_tubes_(lit, this->random_(GLINT_TUBES, now), now);
@@ -166,10 +176,10 @@ class Ambient {
   static constexpr uint32_t GLINT_TUBE_MS = 680;
   static constexpr uint32_t GLINT_RISE_MS = 80;
   static constexpr float GLINT_DARK = 0.3f;
-  /// Each burst is on another tube, if more than one is lit. All are steady for a moment between two.
-  static constexpr Range GLITCH_BURSTS{2, 3};
-  static constexpr uint32_t GLITCH_BURST_MS = 450;
-  static constexpr uint32_t GLITCH_STEP_MS = GLITCH_BURST_MS + 120;
+  /// How many tubes, if enough are lit, between the starts of two, and how long each one takes: they can overlap
+  static constexpr Range GLITCH_TUBES{2, 3};
+  static constexpr Range GLITCH_STEP_MS{200, 600};
+  static constexpr Range GLITCH_TUBE_MS{500, 900};
   /// At most
   static constexpr float BRIGHT = 2.0f;
   /// With less room nobody would see that a tube gets brighter
@@ -189,7 +199,8 @@ class Ambient {
   /// The tubes of the glints or the glitch, in their order
   std::array<uint8_t, TUBE_COUNT> tubes_{};
   uint8_t tube_count_{0};
-  uint32_t seed_{0};
+  /// Of the glitch, in the order of the tubes
+  std::array<Flicker, GLITCH_TUBES.max> flickers_{};
 };
 
 }  // namespace esphome::nixie_tubes

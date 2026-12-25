@@ -8,11 +8,11 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 
 | Switch | What it does | How often |
 |---|---|---|
-| **Ambient Wave** | A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1 second. | Every 20 to 40 seconds |
-| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 1 second. | Every 15 to 40 seconds |
-| **Ambient Glitch** | A flicker like from a bad contact jumps over 2 or 3 tubes, one at a time. 1 to 1.6 seconds. | Every 1 to 5 minutes |
+| **Ambient Wave** | A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1.7 seconds. | Every 20 to 40 seconds |
+| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 2 seconds. | Every 15 to 40 seconds |
+| **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | Every 1 to 5 minutes |
 
-The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
+These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
 them plays, see [Speed](#speed).
 
 The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.
@@ -32,14 +32,15 @@ order. Without room for more light, the tubes go down to 30 % instead.
 
 ## Ambient Glitch
 
-A tube goes on and off for 0.45 seconds. After a short moment another one does the same, 2 or 3 in total and never two at once. A tube
-shows the right digit or nothing, never a wrong digit.
+A tube goes on and off for 0.5 to 0.9 seconds. Another one begins 0.2 to 0.6 seconds after it, and sometimes a third one. So they often
+overlap, and it is different every time. A tube shows the right digit or nothing, never a wrong digit.
 
-![A flicker jumps from tube to tube](../images/ambient-glitch.svg)
+![Some tubes flicker, one shortly after the other](../images/ambient-glitch.svg)
 
 ## Speed
 
-There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long. The speed doesn't change how often it comes.
+There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 50 % for
+the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how often it comes.
 
 A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
 [times when they wait](#when-they-play) you don't see it.

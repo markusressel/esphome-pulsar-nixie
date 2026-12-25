@@ -14,6 +14,8 @@ the entities.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
+- **Hour Beep Duration**, **Hour Beep Pitch**: 500 ms and 3000 Hz by default, like the original firmware. A new value plays the beep once, but
+  only if **Hour Beep** is on. The buzzer may be quieter at other pitches. The alarm of the timer doesn't change.
 - **Status Display**: whether the tubes show when the clock starts, waits for the Wi-Fi or waits for Home Assistant, see
   [States](../guides/status.md). On by default. Off, they show the time or stay dark.
 - **Restart**: restarts the clock.
@@ -42,10 +44,10 @@ the entities.
 - **Nixie Effect**: an effect on the whole display, as often as **Show Every** says and when the clock face changes. All of them
   with pictures: [Nixie effects](../guides/animations.md#nixie-effects).
   What goes well with the effects: [Suggested settings](../guides/animations.md#suggested-settings).
-- **Ambient Wave**, **Ambient Glints**, **Ambient Glitch**: now and then a wave runs over the tubes, some of them sparkle, or a flicker jumps
-  from tube to tube. Only the brightness changes, never the digits. All on by default, see [Ambient effects](../guides/ambient-effects.md).
+- **Ambient Wave**, **Ambient Glints**, **Ambient Glitch**: now and then a wave runs over the tubes, some of them sparkle, or two or
+  three flicker. Only the brightness changes, never the digits. All on by default, see [Ambient effects](../guides/ambient-effects.md).
 - **Ambient Wave Speed**, **Ambient Glints Speed**, **Ambient Glitch Speed**: how fast each of them plays. A new speed plays it once, even if
-  its switch is off.
+  its switch is off. 60, 50 and 80 % by default.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 

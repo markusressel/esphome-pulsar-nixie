@@ -22,7 +22,7 @@ If one digit stays dark or lights up unevenly while all tubes count, it may need
 
 ## A tube flickers now and then
 
-A flicker that jumps over two or three tubes, or a sparkle over some of them, is an [effect](ambient-effects.md): **Ambient Glitch** and
+Two or three tubes that flicker shortly after each other, or a sparkle over some of them, are an [effect](ambient-effects.md): **Ambient Glitch** and
 **Ambient Glints**, on the device "NixiePixel Effects". Both are on by default. With
 both off, a tube that flickers in a fade needs a longer [**Fade Minimum Pulse**](brightness.md#smooth-fades). If it also flickers with
 a steady brightness, look for a loose tube: unplug the clock first.
