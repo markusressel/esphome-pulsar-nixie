@@ -22,7 +22,7 @@
         <link rel="prev" href="../../getting-started/restore/">
       
       
-        <link rel="next" href="../clock-faces/">
+        <link rel="next" href="../ambient-effects/">
       
       
         
@@ -458,6 +458,8 @@
       
         
       
+        
+      
     
     
     
@@ -690,6 +692,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decode
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cathode-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cathode order
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -716,6 +740,39 @@
   
     <nav class="md-nav" aria-label="While the clock runs">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#digit-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Digit effects
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nixie-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Nixie effects
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fades-in-the-dark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fades in the dark
+      </span>
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
@@ -770,6 +827,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ambient-effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ambient effects
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1366,6 +1450,8 @@
       
         
       
+        
+      
     
     
     
@@ -1461,6 +1547,33 @@
     
   
   Display of the state
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Effects
 
     
   </span>
@@ -1644,6 +1757,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decode
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cathode-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cathode order
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1670,6 +1805,39 @@
   
     <nav class="md-nav" aria-label="While the clock runs">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#digit-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Digit effects
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nixie-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Nixie effects
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fades-in-the-dark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fades in the dark
+      </span>
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
@@ -1786,6 +1954,8 @@
       
         
       
+        
+      
     
     
     
@@ -1827,6 +1997,36 @@
 
 <h1 id="animations-and-effects">Animations and effects<a class="headerlink" href="#animations-and-effects" title="Permanent link">&para;</a></h1>
 <p>All settings are on the device "NixiePixel Effects" in Home Assistant.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>When it plays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#switching-on-and-off">Wake Animation, Sleep Animation</a></td>
+<td>When "Tubes" is switched on or off</td>
+</tr>
+<tr>
+<td><a href="#digit-effects">Digit Effect</a></td>
+<td>Every time the time changes, on the digits that change</td>
+</tr>
+<tr>
+<td><a href="#nixie-effects">Nixie Effect</a></td>
+<td>On the whole display, as often as <strong>Show Every</strong> says</td>
+</tr>
+<tr>
+<td><a href="#time-and-dots">Dots Blink</a></td>
+<td>All the time, with the seconds</td>
+</tr>
+<tr>
+<td><a href="../ambient-effects/">Ambient Wave, Glints and Glitch</a></td>
+<td>Now and then, only on the brightness</td>
+</tr>
+</tbody>
+</table>
 <h2 id="switching-on-and-off">Switching on and off<a class="headerlink" href="#switching-on-and-off" title="Permanent link">&para;</a></h2>
 <p><strong>Wake Animation</strong> plays when "Tubes" is switched on, <strong>Sleep Animation</strong> when it is switched off. Each sleep animation is the wake
 animation backwards.</p>
@@ -1835,12 +2035,12 @@ animation backwards.</p>
 <ul>
 <li><strong>Wake Fade</strong> and <strong>Sleep Fade</strong> fade the brightness of the whole display meanwhile, with every animation. Without them and
   without an animation the tubes switch at once.</li>
-<li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence"
-  and "Slot machine" all of them do that together. "None" doesn't change with them.</li>
+<li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence",
+  "Slot machine", "Decode" and "Cathode order" all of them do that together. "None" doesn't change with them.</li>
 </ul>
 <p>Which of them suit which animation: <a href="#suggested-fades">Suggested fades</a>.</p>
-<p>The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
-the sleep animation.</p>
+<p>The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the
+time, and the sleep animation.</p>
 <h3 id="roll">Roll<a class="headerlink" href="#roll" title="Permanent link">&para;</a></h3>
 <p>The tubes start from the left, roll through the digits and settle in the same order.</p>
 <p><img alt="Animation &quot;Roll&quot;" src="../../images/animation-roll.svg" /></p>
@@ -1876,6 +2076,18 @@ sleep animation the last tube starts to roll first, and all of them go dark toge
 <p><img alt="Animation &quot;Slot machine&quot;" src="../../images/animation-slot-machine.svg" /></p>
 <p>While it plays, the time changes without the digit effect and the nixie effect, so that each tube stops at the right digit. If the second
 changes meanwhile, the last tube rolls one digit further.</p>
+<h3 id="decode">Decode<a class="headerlink" href="#decode" title="Permanent link">&para;</a></h3>
+<p>Every tube shows random digits, a new one every 0.05 seconds. Then the tubes lock in on their own digit, one after the other in a
+random order: the first one after 0.3 seconds, the last one after 0.9 seconds. The order and the digits are different every time.</p>
+<p><img alt="Animation &quot;Decode&quot;" src="../../images/animation-decode.svg" /></p>
+<h3 id="cathode-order">Cathode order<a class="headerlink" href="#cathode-order" title="Permanent link">&para;</a></h3>
+<p>The ten digits of a nixie tube are stacked behind each other. In this animation, the light moves through the depth of the tube: every
+tube starts at the back with the 1 and goes to the front, until it reaches its digit. Each step takes 0.1 seconds, the whole animation
+1 second. As a sleep animation the light goes to the back.</p>
+<p><img alt="Animation &quot;Cathode order&quot;" src="../../images/animation-cathode-order.svg" /></p>
+<p>We use the order 6 5 2 4 8 0 3 7 9 1 from the front to the back. It is likely, but <a href="../../development/effects/#the-order-of-the-digits-in-the-tube">not
+proven</a>.</p>
+<p>As with "Slot machine", the time changes without the digit effect and the nixie effect meanwhile.</p>
 <h3 id="suggested-fades">Suggested fades<a class="headerlink" href="#suggested-fades" title="Permanent link">&para;</a></h3>
 <p>All four fades are on by default, which is the softest look. <strong>Wake Fade</strong> then hides the start of most animations: it takes a second, and
 in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %. These settings show more of the animation. The ones for
@@ -1927,6 +2139,18 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 <td>Wake Fade would hide the fast start, and the first three tubes stop before it ends. With it off, you see the whole animation.</td>
 </tr>
 <tr>
+<td>Decode</td>
+<td>Off</td>
+<td>On</td>
+<td>Wake Fade would hide the random digits: the last tube locks in before it ends</td>
+</tr>
+<tr>
+<td>Cathode order</td>
+<td>Off</td>
+<td>On, or off to see the 1 at the back</td>
+<td>All tubes start with the same digits, and a fade over the whole second would hide them</td>
+</tr>
+<tr>
 <td>Flicker</td>
 <td>Off</td>
 <td>Off</td>
@@ -1936,22 +2160,51 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 </table>
 <p>The same goes for <strong>Sleep Fade</strong> and <strong>Sleep Digit Fade</strong>, only backwards: with Sleep Fade, the end of the animation is almost in the dark.</p>
 <h2 id="while-the-clock-runs">While the clock runs<a class="headerlink" href="#while-the-clock-runs" title="Permanent link">&para;</a></h2>
-<ul>
-<li><strong>Digit Effect</strong> plays every time the time changes, or its format, on the digits that change. "Flip all" runs through 0-9 on all
-  of them at once, "Flip in sequence" (the default) on one after the other. It starts early, so that the new digits are there when
-  the second changes and the dots light up. "Glow" is only available here: the new digit appears with the second, with twice as much
-  light as the others, and settles. Above about 70 % of "Tubes" there is less and less room for that, and at 100 % the glow is not
-  visible.</li>
-<li><strong>Nixie Effect</strong> plays on the whole display, as often as <strong>Show Every</strong> says, and when you choose another clock face. It can also
-  shift the digits out to the left or right. If the time or the clock face stays on the tubes, the digits go on changing with the
-  digit effect meanwhile. "Crossfade" is then only visible when something else appears, like the date.</li>
-</ul>
-<p>Digits are a bit darker while they flip.</p>
-<p>Both can also fade, for 0.4 seconds:</p>
-<ul>
-<li><strong>Fade</strong>: the old digit fades out, then the new one fades in.</li>
-<li><strong>Crossfade</strong>: the old digit blends into the new one, and the tube keeps its brightness.</li>
-</ul>
+<p>The pictures show effects at 100 % <a href="#speed">speed</a>, in real time.</p>
+<h3 id="digit-effects">Digit effects<a class="headerlink" href="#digit-effects" title="Permanent link">&para;</a></h3>
+<p><strong>Digit Effect</strong> plays every time the time changes, or its format, on the digits that change. It starts early, so that the new digits
+are there when the second changes and the dots light up. The pictures go from 9:59:57 to 10:00:01.</p>
+<p><strong>Flip all</strong> runs through 0-9 on all of them at once, for 0.5 seconds. The digits are a bit darker while they flip.</p>
+<p><img alt="Digit effect &quot;Flip all&quot;" src="../../images/digit-effect-flip-all.svg" /></p>
+<p><strong>Flip in sequence</strong>, the default, runs through 0-9 on one after the other, for 0.1 seconds each.</p>
+<p><img alt="Digit effect &quot;Flip in sequence&quot;" src="../../images/digit-effect-flip-in-sequence.svg" /></p>
+<p><strong>Fade</strong>: the old digit fades out, then the new one fades in. It takes 0.4 seconds.</p>
+<p><img alt="Digit effect &quot;Fade&quot;" src="../../images/digit-effect-fade.svg" /></p>
+<p><strong>Crossfade</strong>: the old digit blends into the new one within 0.4 seconds, and the tube keeps its brightness.</p>
+<p><img alt="Digit effect &quot;Crossfade&quot;" src="../../images/digit-effect-crossfade.svg" /></p>
+<p><strong>Glow</strong>: the new digit appears with the second, with twice as much light as the others, and settles within 0.4 seconds. Above about 70
+% of "Tubes" there is less and less room for that, and at 100 % the glow is not visible.</p>
+<p><img alt="Digit effect &quot;Glow&quot;" src="../../images/digit-effect-glow.svg" /></p>
+<p><strong>Cathode order</strong>: the light moves through the <a href="#cathode-order">depth of the tube</a>, from the old digit to the new one, and lights every
+digit that lies between them for 0.05 seconds. How long it takes depends on the digits, 0.45 seconds at most. 5 and 6 are neighbours:
+there is nothing between them, so the digit just switches. The same goes for 9 to 1. All tubes get to their new digit together. On a
+tube that was dark the light comes from the back, and on one that gets dark it goes there.</p>
+<p><img alt="Digit effect &quot;Cathode order&quot;" src="../../images/digit-effect-cathode-order.svg" /></p>
+<p><strong>Odometer</strong>: like the counter of an old car. When a digit carries, from 9 to 0 or from 5 to 0, it spins once through all digits within
+0.4 seconds. If several digits carry, the right one starts, and the others follow 0.04 seconds later each. All other digits blend like
+with "Crossfade". So you see the spin of one digit every ten seconds, of two at the full minute, and of all six at midnight. With a
+countdown or the timer, the digits spin the other way.</p>
+<p><img alt="Digit effect &quot;Odometer&quot;" src="../../images/digit-effect-odometer.svg" /></p>
+<h3 id="nixie-effects">Nixie effects<a class="headerlink" href="#nixie-effects" title="Permanent link">&para;</a></h3>
+<p><strong>Nixie Effect</strong> plays on the whole display, as often as <strong>Show Every</strong> says, when values come and go, and when you choose another
+clock face. If the time or the clock face stays on the tubes, the digits go on changing with the digit effect meanwhile.</p>
+<p><strong>Shift left</strong> and <strong>Shift right</strong> shift the digits out and in again, with one dark tube in between. They take 0.6 seconds.</p>
+<p><img alt="Nixie effect &quot;Shift left&quot;" src="../../images/nixie-effect-shift-left.svg" /></p>
+<p><img alt="Nixie effect &quot;Shift right&quot;" src="../../images/nixie-effect-shift-right.svg" /></p>
+<p><strong>Flip all</strong> and <strong>Flip in sequence</strong> do the same as the digit effects, on every tube. They take 0.5 and 0.6 seconds.</p>
+<p><img alt="Nixie effect &quot;Flip all&quot;" src="../../images/nixie-effect-flip-all.svg" /></p>
+<p><img alt="Nixie effect &quot;Flip in sequence&quot;" src="../../images/nixie-effect-flip-in-sequence.svg" /></p>
+<p><strong>Fade</strong>: all digits fade out and in again, for 0.4 seconds.</p>
+<p><img alt="Nixie effect &quot;Fade&quot;" src="../../images/nixie-effect-fade.svg" /></p>
+<p><strong>Crossfade</strong> is only visible when something else appears, like the date in this picture.</p>
+<p><img alt="Nixie effect &quot;Crossfade&quot;" src="../../images/nixie-effect-crossfade.svg" /></p>
+<p><strong>Decode</strong>: every tube shows random digits, and they lock in one after the other in a random order, like in the <a href="#decode">animation</a>.
+It takes 0.9 seconds. Tubes that are dark before and after it stay dark.</p>
+<p><img alt="Nixie effect &quot;Decode&quot;" src="../../images/nixie-effect-decode.svg" /></p>
+<p><strong>Rubber band</strong>: the digits leave to the right, the right one first, and the gaps between them get longer. After a moment in which all
+tubes are dark they come in from the left and close up again. It takes 0.84 seconds.</p>
+<p><img alt="Nixie effect &quot;Rubber band&quot;" src="../../images/nixie-effect-rubber-band.svg" /></p>
+<h3 id="fades-in-the-dark">Fades in the dark<a class="headerlink" href="#fades-in-the-dark" title="Permanent link">&para;</a></h3>
 <p>A tube can't get darker than with the shortest pulse that lights it. In a fade that is <strong>Fade Minimum Pulse</strong> (on the device "NixiePixel
 Brightness"). With a very dark display the fades are therefore less visible.</p>
 <p>At 100 % speed, the flips and shifts have the timings of the original firmware.</p>
@@ -1978,7 +2231,17 @@ the code of the firmware:</p>
 <td>The new digit can then get about twice as much light</td>
 </tr>
 <tr>
-<td>"Fade", "Crossfade"</td>
+<td>Digit Effect "Cathode order"</td>
+<td><strong>Dots Blink</strong> "Pendulum", or "hh:mm" for a rare effect</td>
+<td>The last digit moves almost every second. With "hh:mm" it is a surprise once a minute.</td>
+</tr>
+<tr>
+<td>Digit Effect "Odometer"</td>
+<td><strong>Effect Speed</strong> at 60 % or more</td>
+<td>At midnight all six digits spin, which is then done within the second</td>
+</tr>
+<tr>
+<td>"Fade", "Crossfade", "Odometer"</td>
 <td><strong>Fade Minimum Pulse</strong> at 30 µs, the default</td>
 <td>With a longer pulse, the fades are less visible in the dark. At 100 µs and a low brightness, "Crossfade" only switches.</td>
 </tr>
@@ -1987,6 +2250,16 @@ the code of the firmware:</p>
 <td>At least one value, like <strong>Show Date</strong></td>
 <td>While only the time is shown, there is nothing to blend into</td>
 </tr>
+<tr>
+<td>Nixie Effect "Decode"</td>
+<td>Wake Animation "Decode", or values like <strong>Show Date</strong></td>
+<td>The time disappears for a second. With a value it has a reason.</td>
+</tr>
+<tr>
+<td>Nixie Effect "Rubber band"</td>
+<td><strong>Show Every</strong> 1 minute or longer</td>
+<td>It moves the most of all effects</td>
+</tr>
 </tbody>
 </table>
 <h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
@@ -1994,7 +2267,8 @@ the code of the firmware:</p>
 <li><strong>Animation Speed</strong>, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. <strong>Wake Fade</strong> keeps its own length:
   1 second, or the <code>transition</code> of the action <code>light.turn_on</code>. <strong>Sleep Fade</strong> is always as long as the animation.</li>
 <li><strong>Effect Speed</strong>, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
-  and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.</li>
+  and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
+  The slowest speed for "Odometer" is an example: at 50 % it doesn't fit when four or more digits carry, like at a full hour.</li>
 </ul>
 <p>100 % is a good start for both. Suggestions for other values:</p>
 <ul>
@@ -2009,19 +2283,23 @@ the code of the firmware:</p>
 <ul>
 <li><strong>Time Format</strong> (on the device "NixiePixel"): "hh<img alt="🇲🇲" aria-hidden="true" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/1f1f2-1f1f2.svg" title=":mm:" />ss", or "hh:mm" on the first four tubes. The last two tubes and the dot before
   them are dark then. The timer always has its seconds.</li>
-<li><strong>Dots Blink</strong>: whether the dots light up every 2 seconds, every second, always or never.</li>
+<li><strong>Dots Blink</strong>: whether the dots light up every 2 seconds, every second, always or never. "Pendulum" swings the light between the two
+  dots: the left one is lit in the even seconds, the right one in the odd ones, with a soft change of 0.2 seconds. It goes on during
+  the wake and sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up softly every 2 seconds.</li>
 <li><strong>Dots Blink Duration</strong>: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
   with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
-  with 1000 ms.</li>
+  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less than 800 ms, both dots are dark for a moment between two swings.</li>
 </ul>
+<p><img alt="Dots &quot;Pendulum&quot;" src="../../images/dots-pendulum.svg" /></p>
 <p>The timer, the date, the <a href="../clock-faces/">clock faces</a> and a text have their own dots.</p>
 <h2 id="date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity<a class="headerlink" href="#date-temperature-pressure-and-humidity" title="Permanent link">&para;</a></h2>
-<p><strong>Show Date</strong> (as DD.MM.YY or MM.DD.YY), <strong>Show Temperature</strong> (in °C or °F), <strong>Show Pressure</strong> (in mbar, mmHg or inHg) and <strong>Show Humidity</strong> show the values for 2 seconds
-each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect. The dots are lit with the date, and dark with
-the other values.</p>
+<p><strong>Show Date</strong> (as DD.MM.YY or MM.DD.YY), <strong>Show Temperature</strong> (in °C or °F), <strong>Show Pressure</strong> (in mbar, mmHg or inHg) and <strong>Show
+Humidity</strong> show the values for 2 seconds each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect.
+The dots are lit with the date, and dark with the other values.</p>
 <p><strong>Show Extra Face</strong> adds one of the <a href="../clock-faces/">clock faces</a> at the end, for 6 seconds.</p>
-<p>The more you show, the longer <strong>Show Every</strong> should be. All four values and a face hide the time for about 17 seconds with a flip or shift
-as the nixie effect. The default of 1 minute is fine for one or two values, 5 minutes are a better choice for all of them.</p>
+<p>The more you show, the longer <strong>Show Every</strong> should be. All four values and a face hide the time for about 17 seconds with a flip or
+shift as the nixie effect, and for about 19 seconds with "Decode" or "Rubber band". The default of 1 minute is fine for one or two
+values, 5 minutes are a better choice for all of them.</p>
 <p>An automation can also show them <a href="../show-values/">on cue</a>.</p>
 <p>The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. A temperature below 0 is left out,
 because the tubes have no minus sign.</p>
@@ -2079,13 +2357,13 @@ because the tubes have no minus sign.</p>
         
         
           
-          <a href="../clock-faces/" class="md-footer__link md-footer__link--next" aria-label="Next: Clock faces">
+          <a href="../ambient-effects/" class="md-footer__link md-footer__link--next" aria-label="Next: Ambient effects">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Clock faces
+                Ambient effects
               </div>
             </div>
             <div class="md-footer__button md-icon">

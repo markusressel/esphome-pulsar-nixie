@@ -458,6 +458,8 @@
       
         
       
+        
+      
     
     
     
@@ -517,6 +519,33 @@
     
   
   Animations and effects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ambient-effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ambient effects
 
     
   </span>
@@ -853,6 +882,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         The tubes don't show the time
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-tube-flickers-now-and-then" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A tube flickers now and then
       </span>
     </span>
   </a>
@@ -1244,6 +1284,8 @@
       
         
       
+        
+      
     
     
     
@@ -1351,6 +1393,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Effects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -1415,6 +1484,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         The tubes don't show the time
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-tube-flickers-now-and-then" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A tube flickers now and then
       </span>
     </span>
   </a>
@@ -1542,6 +1622,8 @@
       
         
       
+        
+      
     
     
     
@@ -1623,13 +1705,17 @@
 </tbody>
 </table>
 <p>If one digit stays dark or lights up unevenly while all tubes count, it may need a <a href="../digit-cleaning/#clean-the-digits-by-hand">cleaning</a>.</p>
+<h2 id="a-tube-flickers-now-and-then">A tube flickers now and then<a class="headerlink" href="#a-tube-flickers-now-and-then" title="Permanent link">&para;</a></h2>
+<p>Is <strong>Ambient Glitch</strong> or <strong>Ambient Glints</strong> on, on the device "NixiePixel Effects"? Then it is an <a href="../ambient-effects/">effect</a>. With
+both off, a tube that flickers in a fade needs a longer <a href="../brightness/#smooth-fades"><strong>Fade Minimum Pulse</strong></a>. If it also flickers with
+a steady brightness, look for a loose tube: unplug the clock first.</p>
 <h2 id="the-time-is-wrong">The time is wrong<a class="headerlink" href="#the-time-is-wrong" title="Permanent link">&para;</a></h2>
 <p>Set <code>timezone</code> in <code>nixiepixel.yaml</code> to your time zone, and update the clock. Home Assistant sets the clock whenever it is
 connected. A new clock can be wrong by some hours until it connects for the first time.</p>
 <p>For 12 instead of 24 hours use the setting <strong>Hour Format</strong>.</p>
 <h2 id="the-clock-doesnt-join-the-wi-fi">The clock doesn't join the Wi-Fi<a class="headerlink" href="#the-clock-doesnt-join-the-wi-fi" title="Permanent link">&para;</a></h2>
-<p>A digit <a href="../status/#waiting-for-the-wi-fi">wanders over the tubes</a>: all the time without a known time, else only for 30 seconds after the clock got
-power, and once a minute after 5 minutes.</p>
+<p>A digit <a href="../status/#waiting-for-the-wi-fi">wanders over the tubes</a>: all the time without a known time, else only for 30 seconds after
+the clock got power, and once a minute after 5 minutes.</p>
 <ul>
 <li>The ESP32-C3 only knows 2.4 GHz.</li>
 <li>Check the name and password in <code>secrets.yaml</code>. Both are case-sensitive.</li>
@@ -1641,7 +1727,8 @@ power, and once a minute after 5 minutes.</p>
 digit cleaning by hand, and of a text or values with a duration. <strong>Reset Reason</strong> and <strong>Wi-Fi Disconnects</strong>
 show what happened.</p>
 <h2 id="entities-changed-after-an-update">Entities changed after an update<a class="headerlink" href="#entities-changed-after-an-update" title="Permanent link">&para;</a></h2>
-<p>ESPHome identifies entities by their name. After a rename Home Assistant shows a new entity, and the old one as unavailable: delete that one.</p>
+<p>ESPHome identifies entities by their name. After a rename Home Assistant shows a new entity, and the old one as unavailable: delete
+that one.</p>
 <h2 id="something-else">Something else<a class="headerlink" href="#something-else" title="Permanent link">&para;</a></h2>
 <p>Look at the log with <code>esphome logs nixiepixel.yaml --device &lt;IP address&gt;</code>, and
 <a href="https://github.com/markusressel/esphome-pulsar-nixie/issues">open an issue</a>. Remove your Wi-Fi name and addresses from the log first.</p>

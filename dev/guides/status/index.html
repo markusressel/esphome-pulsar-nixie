@@ -458,6 +458,8 @@
       
         
       
+        
+      
     
     
     
@@ -517,6 +519,33 @@
     
   
   Animations and effects
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ambient-effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ambient effects
 
     
   </span>
@@ -1261,6 +1290,8 @@
       
         
       
+        
+      
     
     
     
@@ -1356,6 +1387,33 @@
     
   
   Display of the state
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../development/effects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Effects
 
     
   </span>
@@ -1576,6 +1634,8 @@
       
         
       
+        
+      
     
     
     
@@ -1648,8 +1708,8 @@ the tubes. Then the time comes in with the <strong>Wake Animation</strong>.</p>
 </table>
 <p>It always ends at the end of a pass. If the Wi-Fi is there within the first second, it doesn't come at all.</p>
 <h3 id="the-wi-fi-is-gone">The Wi-Fi is gone<a class="headerlink" href="#the-wi-fi-is-gone" title="Permanent link">&para;</a></h3>
-<p>A digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the Wi-Fi has
-been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 minutes without Wi-Fi the clock
+<p>A digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the
+Wi-Fi has been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 minutes without Wi-Fi the clock
 <a href="../troubleshooting/#the-clock-restarts-now-and-then">restarts</a>, which starts these times anew.</p>
 <h3 id="waiting-for-home-assistant">Waiting for Home Assistant<a class="headerlink" href="#waiting-for-home-assistant" title="Permanent link">&para;</a></h3>
 <p><img alt="The number 42 slides in on the last two tubes, and the dots light up alternately" src="../../images/state-pending.svg" /></p>
@@ -1684,11 +1744,13 @@ been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 
 <li><strong>Calibration</strong></li>
 </ul>
 <p>A state hides the time, the <a href="../clock-faces/">clock faces</a> and the values on a schedule. They go on underneath. What only comes for a
-moment at second 53 is left out if anything but the time or a clock face is on the tubes.</p>
+moment at second 53 is left out if anything but the time or a clock face is on the tubes. That can happen every minute: with all four
+values and an extra face, the nixie effect "Decode" with an <strong>Effect Speed</strong> of 60 % or less (or "Rubber band" with 55 % or less), the time only comes back
+after second 53.</p>
 <p>While "Tubes" is off, no state is shown. Switched on during a state, the tubes show it at once, without the wake animation.</p>
 <h2 id="switch-it-off">Switch it off<a class="headerlink" href="#switch-it-off" title="Permanent link">&para;</a></h2>
-<p><strong>Status Display</strong>, on the device "NixiePixel", is on by default. Off, the clock never shows a state: it shows the time, or it is dark while it doesn't
-know the time. The clock keeps this setting over restarts and updates. The times above are fixed.</p>
+<p><strong>Status Display</strong>, on the device "NixiePixel", is on by default. Off, the clock never shows a state: it shows the time, or it is dark
+while it doesn't know the time. The clock keeps this setting over restarts and updates. The times above are fixed.</p>
 <h2 id="what-it-cant-tell">What it can't tell<a class="headerlink" href="#what-it-cant-tell" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A <strong>wrong Wi-Fi password</strong> looks like waiting for the Wi-Fi. If it doesn't end, see
