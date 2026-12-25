@@ -630,6 +630,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1480,6 +1491,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#suggested-settings" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1620,9 +1642,9 @@
 
 
 <h1 id="ambient-effects">Ambient effects<a class="headerlink" href="#ambient-effects" title="Permanent link">&para;</a></h1>
-<p>Now and then something happens to the light of the tubes: a wave, a glint, or a flicker. The digits stay the same, so you can always
+<p>Now and then something happens to the light of the tubes: a wave, a sparkle, or a flicker. The digits stay the same, so you can always
 read the time.</p>
-<p>There is a switch for each of them on the device "NixiePixel Effects". All are off at first, and you can combine them as you like. A
+<p>There is a switch for each of them on the device "NixiePixel Effects". All are on at first, and you can combine them as you like. A
 switch shows its effect as soon as you turn it on, so you see at once what it does.</p>
 <table>
 <thead>
@@ -1640,27 +1662,34 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 </tr>
 <tr>
 <td><strong>Ambient Glints</strong></td>
-<td>One tube jumps to more or less light, like in a power spike or drop, and settles. 0.2 to 0.4 seconds.</td>
-<td>Every 5 to 20 seconds</td>
+<td>A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 1 second.</td>
+<td>Every 15 to 40 seconds</td>
 </tr>
 <tr>
 <td><strong>Ambient Glitch</strong></td>
-<td>One tube flickers like a bad contact. 0.4 to 0.7 seconds.</td>
+<td>A flicker like from a bad contact jumps over 2 or 3 tubes, one at a time. 1 to 1.6 seconds.</td>
 <td>Every 1 to 5 minutes</td>
 </tr>
 </tbody>
 </table>
-<p>The times, the tubes and the kind of glint are random.</p>
+<p>The times and the tubes are random. <strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong> and <strong>Ambient Glitch Speed</strong> set how fast each of
+them plays, see <a href="#speed">Speed</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.</p>
 <h2 id="ambient-wave">Ambient Wave<a class="headerlink" href="#ambient-wave" title="Permanent link">&para;</a></h2>
 <p>Each tube goes down to 40 % of its light and then up to 200 %, for 0.4 seconds in total. The next tube begins 0.12 seconds later.</p>
 <p><img alt="A wave of darker and brighter light runs over the tubes" src="../../images/ambient-wave.svg" /></p>
 <h2 id="ambient-glints">Ambient Glints<a class="headerlink" href="#ambient-glints" title="Permanent link">&para;</a></h2>
-<p>One of the lit tubes jumps to twice as much light, or to 30 % of it.</p>
-<p><img alt="Single tubes get darker or brighter for a moment" src="../../images/ambient-glints.svg" /></p>
+<p>Each tube goes up to twice as much light within 0.08 seconds and settles in 0.6 seconds. The next one begins 0.12 seconds after it, in no
+order. Without room for more light, the tubes go down to 30 % instead.</p>
+<p><img alt="Some tubes get brighter one after the other, and settle" src="../../images/ambient-glints.svg" /></p>
 <h2 id="ambient-glitch">Ambient Glitch<a class="headerlink" href="#ambient-glitch" title="Permanent link">&para;</a></h2>
-<p>One of the lit tubes goes on and off a few times. It shows the right digit or nothing, never a wrong digit.</p>
-<p><img alt="A single tube flickers" src="../../images/ambient-glitch.svg" /></p>
+<p>A tube goes on and off for 0.45 seconds. After a short moment another one does the same, 2 or 3 in total and never two at once. A tube
+shows the right digit or nothing, never a wrong digit.</p>
+<p><img alt="A flicker jumps from tube to tube" src="../../images/ambient-glitch.svg" /></p>
+<h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
+<p>There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long. The speed doesn't change how often it comes.</p>
+<p>A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
+<a href="#when-they-play">times when they wait</a> you don't see it.</p>
 <h2 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1674,12 +1703,12 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 <tr>
 <td>"Tubes"</td>
 <td>70 % or less</td>
-<td>A tube can only get brighter if there is room for it. At 70 % there is room for twice as much light. Above about 80 % glints only get darker, and at 100 % the wave does, too.</td>
+<td>A tube can only get brighter if there is room for it. At 70 % there is room for twice as much light. Above about 80 % the glints get darker instead of brighter, and at 100 % the wave only gets darker.</td>
 </tr>
 <tr>
 <td><strong>Fade Minimum Pulse</strong></td>
 <td>30 µs, the default</td>
-<td>It is also the limit for the dark part of the wave and the glints. With 100 µs and a very dark display they can't get darker. The glitch always can.</td>
+<td>It is also the limit for the dark part of the wave, and for glints that get darker. With 100 µs and a very dark display they can't get darker. The glitch always can.</td>
 </tr>
 <tr>
 <td>A calm look</td>
@@ -1711,14 +1740,14 @@ effect goes on meanwhile, and the dots stay as they are.</p>
 <li>while the clock shows its <a href="../status/">state</a></li>
 </ul>
 <p>What would have come in such a time is left out, and the next one comes after a new random time. So nothing piles up: after a night
-with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on in such a time, it doesn't
-show its effect at once either.</p>
-<p>Only one plays at a time. <strong>Effect Speed</strong> and <strong>Animation Speed</strong> don't change them.</p>
+with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
+time, it doesn't show its effect at once either.</p>
+<p>Only one plays at a time. They have their own <a href="#speed">speeds</a>: <strong>Effect Speed</strong> and <strong>Animation Speed</strong> don't change them.</p>
 <h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
 <ul>
 <li>They hardly matter for the <a href="../tube-lifetime/">wear</a>: together they change it by less than 1 %. The wear sensors count the light as it
   really is.</li>
-<li>The switches keep their state over restarts and updates.</li>
+<li>The switches and speeds keep their state over restarts and updates.</li>
 <li>A tube flickers although <strong>Ambient Glitch</strong> and <strong>Ambient Glints</strong> are off? See
   <a href="../troubleshooting/#a-tube-flickers-now-and-then">Troubleshooting</a>.</li>
 </ul>
