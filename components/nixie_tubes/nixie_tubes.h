@@ -34,6 +34,11 @@ class NixieTubes : public Component, public ClockDisplay {
 
   const TubeWear &wear() const { return this->wear_; }
   const DotWear &dot_wear() const { return this->dot_wear_; }
+  /// An automatic run lasts a minute
+  void set_cleaning_effect(float hours_per_minute) {
+    this->wear_.set_cleaning_effect(hours_per_minute);
+    this->set_neglect_per_run(hours_per_minute);
+  }
 
   /// Switches the tubes off until the next restart, before an update: only the interrupt runs meanwhile.
   void stop();

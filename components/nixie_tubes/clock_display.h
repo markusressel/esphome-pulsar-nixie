@@ -300,6 +300,8 @@ class ClockDisplay {
   void set_automatic_cleaning(bool automatic) { this->automatic_cleaning_ = automatic; }
   /// From how much neglect on
   void set_cleaning_threshold(float hours) { this->cleaning_threshold_ = hours; }
+  /// How much neglect an automatic run takes away. None starts with less, or a part of it would only wear the tube.
+  void set_neglect_per_run(float hours) { this->neglect_per_run_ = hours; }
   /// For automations, while somebody is in the room: ends an automatic run and starts none. Ends by itself after 24 h, so that
   /// a dead automation can't block the cleaning for good. Another call with true starts the 24 h anew.
   void set_cleaning_prevented(bool prevented, uint32_t now) {
@@ -310,7 +312,7 @@ class ClockDisplay {
   /// Cleans the digit for a minute if it is neglected enough and nothing speaks against it. Call it with the most neglected
   /// digit right after the counters have changed: old ones would clean the same digit again.
   void clean_if_neglected(uint8_t tube, uint8_t digit, double neglect_hours, uint32_t now) {
-    if (neglect_hours >= this->cleaning_threshold_ && !this->is_resting_() && !this->is_protecting() &&
+    if (neglect_hours >= std::max(this->cleaning_threshold_, this->neglect_per_run_) && !this->is_resting_() && !this->is_protecting() &&
         this->is_automatic_cleaning_allowed_())
       this->protection_.start(tube, digit, AUTOMATIC_CLEANING_MS, now, true);
   }
@@ -771,6 +773,7 @@ class ClockDisplay {
   Protection protection_;
   bool automatic_cleaning_{false};
   float cleaning_threshold_{24.0f};
+  float neglect_per_run_{6.0f};
   /// An automation has switched the automatic cleaning off for a while
   bool prevented_{false};
   uint32_t prevented_start_{0};

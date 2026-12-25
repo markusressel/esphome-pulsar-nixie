@@ -70,6 +70,8 @@ Deposits build up on digits that are rarely lit (cathode poisoning), and they ge
 - **Automatic Cleaning**: the clock cleans neglected digits by itself, one at a time for a minute, see
   [Digit cleaning](../guides/digit-cleaning.md#automatic-cleaning). Off by default. **Clean Digits Now** is on meanwhile.
 - **Automatic Cleaning Threshold**: from how many hours of neglect on a digit is cleaned, 24 by default.
+- **Cleaning Effect**: how many hours of neglect a minute of cleaning on a single tube takes away, 6 by default. A guess, see
+  [Digit cleaning](../guides/digit-cleaning.md#the-numbers-behind-it).
 - **Prevent Automatic Cleaning**: for automations, e.g. while somebody is in the room. On stops a running automatic cleaning and
   starts none. It switches itself off after 24 hours, and when the clock restarts.
 
@@ -83,7 +85,7 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 - **Tube 1-6 Digit 0-9 Wear**: how much of the wear each digit has. Counted since the firmware has this sensor.
 - **Dot 1-2 Wear**: the same for the dots. They have no digits, so there is nothing to neglect.
 - **Tube 1-6 Digit 0-9 Neglect**: how many hours the tube was lit without showing this digit. Each minute in which the digit is lit
-  takes away one hour.
+  takes away one hour, with the default of **Cleaning Effect**.
 - **Tube 1-6 Highest Digit Neglect**: the neglect of the worst digit of the tube.
 
 ## Actions
