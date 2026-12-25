@@ -24,11 +24,11 @@ is different for agents.
 | `tests/cpp/`, `tests/tools/`, `tests/config/` | GoogleTest and pytest. `test_random.cpp` does random things to the clock, also with new features: add them there. |
 | `docs/hardware/` | A folder per board: parts, pins, and what its original firmware does |
 | `docs/`, `zensical.toml` | The documentation. A new page also goes into `nav`. |
-| `tools/docs_images/` | Draws the pictures of the documentation from `effects.h` |
+| `tools/docs_images/` | Draws the pictures of the documentation from the code of the firmware |
 
 ## How to work
 
-1. Find what else uses what you change: `ClockDisplay` combines time, messages, values, effects, animations, calibration and cathode
+1. Find what else uses what you change: `ClockDisplay` combines time, messages, values, effects, animations, states, calibration and cathode
    protection. Go through how they overlap, also with the tubes off, without a known time, and when an animation is interrupted.
 2. Times are `uint32_t` milliseconds that wrap around. Only compare differences.
 3. The timer interrupt reads what the main loop writes: keep these values atomic, and the interrupt short.
