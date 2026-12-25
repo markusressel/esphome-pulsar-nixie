@@ -1512,7 +1512,8 @@ which one it is.</p>
 <p>Switch <strong>Automatic Cleaning</strong> on, and the clock cleans neglected digits by itself. It is off by default, because the time disappears
 meanwhile. The clock keeps this setting over restarts and updates.</p>
 <ul>
-<li>It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect.</li>
+<li>It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect,
+  see <a href="#the-numbers-behind-it">Cleaning Effect</a>.</li>
 <li>It starts when a digit reaches the <strong>Automatic Cleaning Threshold</strong>, 24 hours by default. Digits that the time shows wait up to about
   20 hours for their turn, so a lower value cleans them for nothing. Keep the Neglect Warning Threshold above it: the warning then tells
   you that the cleaning doesn't keep up.</li>
@@ -1564,7 +1565,11 @@ turns, one second each.</p>
 <p>It is lit without a pause, which is harder on it than normal operation. Use this only for a digit that needs it.</p>
 </div>
 <h2 id="the-numbers-behind-it">The numbers behind it<a class="headerlink" href="#the-numbers-behind-it" title="Permanent link">&para;</a></h2>
-<p>There is little data about these tubes, and the factor of an hour per minute is a guess. Lower the threshold if a digit has dark spots
+<p><strong>Cleaning Effect</strong> says how many hours of neglect a minute of cleaning on a single tube takes away: 6 by default, 1 to 70 are possible.
+With a higher value the clock cleans less, which spares the tubes, but dark spots become more likely. A digit that lights up unevenly
+although it is cleaned needs a lower value. The automatic cleaning waits until a digit has at least as much neglect as a cleaning takes
+away, also if its threshold is lower. When the time shows a digit, its neglect falls by a sixth of the value per minute (at full brightness).</p>
+<p>There is little data about these tubes, and how much a cleaning helps is a guess. Lower the threshold if a digit has dark spots
 without a warning. Sources and the model: <a href="../../development/tube-wear/">Tube wear</a>. What this means for the lifetime:
 <a href="../tube-lifetime/">How long the tubes last</a>.</p>
 

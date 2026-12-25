@@ -1571,6 +1571,8 @@ the entities.</p>
 <li><strong>Automatic Cleaning</strong>: the clock cleans neglected digits by itself, one at a time for a minute, see
   <a href="../../guides/digit-cleaning/#automatic-cleaning">Digit cleaning</a>. Off by default. <strong>Clean Digits Now</strong> is on meanwhile.</li>
 <li><strong>Automatic Cleaning Threshold</strong>: from how many hours of neglect on a digit is cleaned, 24 by default.</li>
+<li><strong>Cleaning Effect</strong>: how many hours of neglect a minute of cleaning on a single tube takes away, 6 by default. A guess, see
+  <a href="../../guides/digit-cleaning/#the-numbers-behind-it">Digit cleaning</a>.</li>
 <li><strong>Prevent Automatic Cleaning</strong>: for automations, e.g. while somebody is in the room. On stops a running automatic cleaning and
   starts none. It switches itself off after 24 hours, and when the clock restarts.</li>
 </ul>
@@ -1583,7 +1585,7 @@ the entities.</p>
 <li><strong>Tube 1-6 Digit 0-9 Wear</strong>: how much of the wear each digit has. Counted since the firmware has this sensor.</li>
 <li><strong>Dot 1-2 Wear</strong>: the same for the dots. They have no digits, so there is nothing to neglect.</li>
 <li><strong>Tube 1-6 Digit 0-9 Neglect</strong>: how many hours the tube was lit without showing this digit. Each minute in which the digit is lit
-  takes away one hour.</li>
+  takes away one hour, with the default of <strong>Cleaning Effect</strong>.</li>
 <li><strong>Tube 1-6 Highest Digit Neglect</strong>: the neglect of the worst digit of the tube.</li>
 </ul>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
