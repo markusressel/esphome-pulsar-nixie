@@ -273,23 +273,23 @@ TEST(SwitchAnimation, CenterFlip) {
 TEST(SwitchAnimation, SlotMachine) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::SLOT_MACHINE, {1, 2, _, 4, 5, 0}, elapsed); };
   // all of them roll at once, a dark tube stays dark
-  EXPECT_EQ(frame(0), (Digits{3, 8, _, 6, 1, 9}));
+  EXPECT_EQ(frame(0), (Digits{2, 7, _, 9, 4, 4}));
   // the first one stops, the next one moves to its last digit but one
-  EXPECT_EQ(frame(999), (Digits{0, 0, _, 8, 4, 2}));
-  EXPECT_EQ(frame(1000), (Digits{1, 1, _, 9, 4, 2}));
-  EXPECT_EQ(frame(1200), (Digits{1, 2, _, 1, 0, 9}));
-  EXPECT_EQ(frame(1600), (Digits{1, 2, _, 4, 4, 7}));
-  EXPECT_EQ(frame(1999), (Digits{1, 2, _, 4, 5, 9}));
-  EXPECT_EQ(frame(2000), (Digits{1, 2, _, 4, 5, 0}));
+  EXPECT_EQ(frame(649), (Digits{0, 0, _, 9, 6, 5}));
+  EXPECT_EQ(frame(650), (Digits{1, 1, _, 9, 6, 5}));
+  EXPECT_EQ(frame(810), (Digits{1, 2, _, 1, 0, 1}));
+  EXPECT_EQ(frame(1130), (Digits{1, 2, _, 4, 4, 7}));
+  EXPECT_EQ(frame(1449), (Digits{1, 2, _, 4, 5, 9}));
+  EXPECT_EQ(frame(1450), (Digits{1, 2, _, 4, 5, 0}));
 }
 
 TEST(SwitchAnimation, SlotMachineSlowsDownWithoutLeavingOutADigit) {
   for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
-    const uint32_t stop = 1000 + tube * 200;
+    const uint32_t stop = 650 + tube * 160;
     std::vector<uint32_t> durations;
     uint8_t last = switch_frame(SwitchAnimation::SLOT_MACHINE, FROM, 0)[tube];
     uint32_t start = 0;
-    for (uint32_t t = 1; t <= 2000; t++) {
+    for (uint32_t t = 1; t <= 1450; t++) {
       const uint8_t digit = switch_frame(SwitchAnimation::SLOT_MACHINE, FROM, t)[tube];
       if (digit == last)
         continue;
@@ -300,11 +300,11 @@ TEST(SwitchAnimation, SlotMachineSlowsDownWithoutLeavingOutADigit) {
     }
     EXPECT_EQ(start, stop);
     EXPECT_EQ(last, FROM[tube]);
-    ASSERT_GT(durations.size(), 17);
-    EXPECT_EQ(std::vector<uint32_t>(durations.end() - 8, durations.end()),
-              (std::vector<uint32_t>{30, 40, 50, 60, 80, 110, 150, 200}));
+    ASSERT_GT(durations.size(), 8);
+    EXPECT_EQ(std::vector<uint32_t>(durations.end() - 7, durations.end()),
+              (std::vector<uint32_t>{30, 40, 55, 75, 100, 130, 160}));
     // the first one is cut off by the start
-    for (size_t i = 1; i < durations.size() - 7; i++)
+    for (size_t i = 1; i < durations.size() - 6; i++)
       EXPECT_EQ(durations[i], 30);
   }
 }

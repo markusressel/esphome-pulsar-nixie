@@ -79,7 +79,7 @@ time: the order, how long each tube takes, and the flickering itself.
 ### Slot machine
 
 All tubes roll through the digits at once, fast at first. Each one slows down until you can read the single digits, and stops at its own.
-The first tube stops after 1 second, the others follow from the left every 0.2 seconds. With 2 seconds it is the longest animation. As a
+The first tube stops after 0.65 seconds, the others follow from the left every 0.16 seconds. It takes 1.45 seconds. As a
 sleep animation the last tube starts to roll first, and all of them go dark together at full speed.
 
 ![Animation "Slot machine"](../images/animation-slot-machine.svg)
@@ -151,7 +151,7 @@ the code of the firmware:
 
 - To keep **Wake Fade** and still see more of the animation, set **Animation Speed** to 50 %. Most animations then go on for at least
   0.6 seconds after the fade. "From the center, flipping" is too short for that.
-- "Slot machine" takes 2 seconds at 100 %. If that is too long for you, try 130 to 150 %. The faster it is, the less you see of the slowdown.
+- For more suspense with "Slot machine", try 75 %: it then takes 2 seconds, and you see more of the slowdown.
 - With "Flip in sequence" as the digit effect, keep **Effect Speed** at 60 % or more: even six digits are then done within the second.
 - With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
   and without a pause at 50 %.

@@ -311,9 +311,9 @@ constexpr uint32_t FLICKER_MIN_MS = 400;
 /// How long a tube of SLOT_MACHINE shows each digit while it rolls fast
 constexpr uint32_t REEL_STEP_MS = 30;
 /// And how long the last ones before it stops, backwards from the last
-constexpr uint32_t REEL_SLOWDOWN_MS[] = {200, 150, 110, 80, 60, 50, 40};
+constexpr uint32_t REEL_SLOWDOWN_MS[] = {160, 130, 100, 75, 55, 40};
 /// When the first tube stops
-constexpr uint32_t REEL_FIRST_STOP_MS = 1000;
+constexpr uint32_t REEL_FIRST_STOP_MS = 650;
 /// From one stop to the next. As long as the last step: when a tube stops, the next one moves to its last digit but one.
 constexpr uint32_t REEL_STOP_STEP_MS = REEL_SLOWDOWN_MS[0];
 
