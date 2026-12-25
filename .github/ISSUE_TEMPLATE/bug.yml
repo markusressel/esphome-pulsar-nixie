@@ -21,7 +21,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The commit you installed (`git log -1 --oneline`), and the version of ESPHome (`esphome version`)
+      description: The release or commit you installed (`git describe --tags --always`), and the version of ESPHome (`esphome version`)
     validations:
       required: true
   - type: textarea

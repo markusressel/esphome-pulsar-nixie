@@ -5,7 +5,7 @@ Read [Before you start](before-you-start.md) first: your board has to be [suppor
 ## Prepare
 
 ```shell
-git clone https://github.com/markusressel/esphome-pulsar-nixie
+git clone --branch 1.0.0 https://github.com/markusressel/esphome-pulsar-nixie
 cd esphome-pulsar-nixie
 just secrets      # creates secrets.yaml with a new API key
 ```
@@ -13,6 +13,8 @@ just secrets      # creates secrets.yaml with a new API key
 1. Enter the name and password of your Wi-Fi in `secrets.yaml`.
 2. Not in the time zone of Berlin? Change `timezone` in `nixiepixel.yaml`.
 3. `just compile` builds the firmware without touching the clock.
+
+`1.0.0` is the [release][releases] that you install. Git says that you are in "detached HEAD" state, which is fine.
 
 ## Flash over USB
 
@@ -57,11 +59,19 @@ What the tubes show in each state, and how to switch it off: [States](../guides/
 
 ## Update
 
+Look at the [releases][releases] for the newest version and what changed in it. Then, with its number:
+
 ```shell
-git pull
+git fetch --tags
+git checkout <version>
 just flash <IP address>
 ```
+
+Your changes to `nixiepixel.yaml` stay. If Git refuses because the new version changed that file as well, note yours, run
+`git checkout nixiepixel.yaml`, and enter them again after the update.
 
 The settings and the wear of the tubes survive an update.
 
 To keep the clock with the configurations of your other ESPHome devices, see [Use as a package](../guides/use-as-package.md).
+
+[releases]: https://github.com/markusressel/esphome-pulsar-nixie/releases

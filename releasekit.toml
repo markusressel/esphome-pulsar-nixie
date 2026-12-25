@@ -1,0 +1,18 @@
+# Releases with releasekit, the maintainer's release tool: `releasekit release prepare X.Y.Z` sets the version in the
+# instructions, `releasekit release publish X.Y.Z --notes FILE` creates the GitHub release, which creates the tag.
+
+[project]
+default_branch = "main"
+
+[release]
+commit_message = "Release {version}"
+# the version that the instructions install
+version_files = [
+    { path = "README.md", pattern = '^git clone --branch (\S+) ' },
+    { path = "docs/getting-started/install.md", pattern = '^git clone --branch (\S+) ' },
+    { path = "docs/guides/use-as-package.md", pattern = '^  nixie_version: (\S+)$' },
+]
+# the tag starts it: it publishes the documentation of the version
+workflow = "docs.yml"
+docs_url = "https://markusressel.github.io/esphome-pulsar-nixie/{version}/"
+install = "**Install:** [step by step](docs/getting-started/install.md). **Update:** `git fetch --tags`, `git checkout {version}`, then `just flash <IP address>` ([how](docs/getting-started/install.md#update))."
