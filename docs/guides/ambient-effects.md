@@ -9,7 +9,7 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 | Switch | What it does | How often |
 |---|---|---|
 | **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | Every 20 to 40 seconds |
-| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 2 seconds. | Every 15 to 40 seconds |
+| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | Every 15 to 40 seconds |
 | **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | Every 1 to 5 minutes |
 
 These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
@@ -44,7 +44,7 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 
 ## Speed
 
-There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 50 % for
+There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 35 % for
 the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how
 often it comes.
 

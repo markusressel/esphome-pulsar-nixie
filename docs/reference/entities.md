@@ -14,9 +14,9 @@ the entities.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
 - **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
-- **Hour Beep Duration**, **Hour Beep Pitch**, **Hour Beep Volume**: 500 ms, 3000 Hz and 100 % by default, like the original firmware. A new value plays the beep once, but
-  only if **Hour Beep** is on. The buzzer may be quieter at other pitches. The alarm of the timer has its own
-  settings.
+- **Hour Beep Duration**, **Hour Beep Pitch**, **Hour Beep Volume**: 50 ms, 1200 Hz and 25 % by default, a short and quiet tick.
+  The original firmware beeps with 500 ms, 3000 Hz and 100 %. A new value plays the beep once, but only if **Hour Beep** is on. The alarm of
+  the timer has its own settings.
 - **Status Display**: whether the tubes show when the clock starts, waits for the Wi-Fi or waits for Home Assistant, see
   [States](../guides/status.md). On by default. Off, they show the time or stay dark.
 - **Restart**: restarts the clock.
@@ -49,7 +49,7 @@ the entities.
   three flicker. Only the brightness changes, never the digits. All on by default, see [Ambient effects](../guides/ambient-effects.md).
 - **Ambient Wave Direction**: "Left to right" (the default), "Right to left", "From the center" or "To the center".
 - **Ambient Wave Speed**, **Ambient Glints Speed**, **Ambient Glitch Speed**: how fast each of them plays. A new speed plays it once, even if
-  its switch is off. 60, 50 and 80 % by default.
+  its switch is off. 60, 35 and 80 % by default.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**, **Show Extra Face** (a clock face, for 6 s): shows the values for 2 s each, as often as **Show Every** says. They come and go
   with the nixie effect.
 
