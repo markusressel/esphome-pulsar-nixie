@@ -18,6 +18,7 @@ just secrets      # creates secrets.yaml with a new API key
 
 The USB port is only reachable with the tubes removed. Unplug everything, let the capacitors discharge, and take the tubes out.
 Remember the place of each one. Then connect only USB, not the normal supply.
+**USB powers the high voltage too:** don't touch the board or the empty sockets while it is connected.
 
 1. **`just backup`** saves the original firmware with its settings to `backups/`. It only reads. Keep a second copy somewhere else.
 2. **`just flash`** builds, tests and writes the new firmware. It refuses to run without a backup. If the clock isn't
