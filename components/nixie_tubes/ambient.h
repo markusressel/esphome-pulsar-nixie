@@ -13,8 +13,8 @@ namespace esphome::nixie_tubes {
 
 enum class AmbientEffect : uint8_t {
   WAVE,    // a pulse runs over the tubes from the left: darker, brighter, normal
-  GLINTS,  // one tube jumps to more or less light, and settles
-  GLITCH,  // one tube flickers like a bad contact
+  GLINTS,  // some tubes in no order get brighter one after the other, and settle
+  GLITCH,  // a flicker like from a bad contact jumps from tube to tube
 };
 
 class Ambient {
@@ -24,7 +24,17 @@ class Ambient {
     const auto index = static_cast<size_t>(effect);
     if (on == this->timers_[index].on)
       return;
-    this->timers_[index] = {on, now, 0};
+    this->timers_[index] = {on, false, now, 0};
+    if (this->effect_ == effect)
+      this->running_ = false;
+  }
+  /// How fast it plays, not how often. A new speed plays it once at once, even while it is off: so you can try it out.
+  void set_speed(AmbientEffect effect, uint16_t percent, uint32_t now) {
+    const auto index = static_cast<size_t>(effect);
+    if (percent == this->percents_[index])
+      return;
+    this->percents_[index] = percent;
+    this->timers_[index] = {this->timers_[index].on, true, now, 0};
     if (this->effect_ == effect)
       this->running_ = false;
   }
@@ -39,7 +49,7 @@ class Ambient {
   }
   /// Call it all the time. At least one tube has to be `lit`. `room` is how many times brighter a tube can get.
   void play(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now) {
-    if (this->running_ && now - this->start_ < this->duration_)
+    if (this->running_ && this->get_elapsed_(now) < this->duration_)
       return;
     this->running_ = false;
     for (size_t index = 0; index < this->timers_.size() && !this->running_; index++) {
@@ -49,15 +59,16 @@ class Ambient {
       this->start_effect_(static_cast<AmbientEffect>(index), lit, room, now);
     }
   }
-  bool is_any_on() const {
-    return std::any_of(this->timers_.begin(), this->timers_.end(), [](const Timer &timer) { return timer.on; });
+  /// Whether play() or pause() has something to do
+  bool is_active() const {
+    return this->running_ || std::any_of(this->timers_.begin(), this->timers_.end(), [](const Timer &timer) { return timer.on || timer.once; });
   }
   bool is_running() const { return this->running_; }
   /// The light of a tube compared to its normal one: below 1 is darker, above 1 is brighter
   float get_level(uint8_t tube, uint32_t now) const {
     if (!this->running_)
       return 1.0f;
-    const uint32_t elapsed = now - this->start_;
+    const uint32_t elapsed = this->get_elapsed_(now);
     if (this->effect_ == AmbientEffect::WAVE) {
       const uint32_t start = tube * WAVE_STEP_MS;
       if (elapsed < start || elapsed - start >= WAVE_TUBE_MS)
@@ -65,17 +76,26 @@ class Ambient {
       const float half = 2.0f * (elapsed - start) / WAVE_TUBE_MS;
       return half < 1.0f ? 1.0f + (WAVE_DARK - 1.0f) * bump_(half) : 1.0f + (this->peak_ - 1.0f) * bump_(half - 1.0f);
     }
-    if (tube != this->tube_)
+    if (this->effect_ == AmbientEffect::GLITCH) {
+      const uint32_t burst = elapsed / GLITCH_STEP_MS;
+      return tube == this->tubes_[burst % this->tube_count_] ? flicker_level(this->seed_ + burst, elapsed % GLITCH_STEP_MS, GLITCH_BURST_MS, false)
+                                                             : 1.0f;
+    }
+    const uint32_t place = std::find(this->tubes_.begin(), this->tubes_.begin() + this->tube_count_, tube) - this->tubes_.begin();
+    const uint32_t start = place * GLINT_STEP_MS;
+    if (place == this->tube_count_ || elapsed < start || elapsed - start >= GLINT_TUBE_MS)
       return 1.0f;
-    if (this->effect_ == AmbientEffect::GLITCH)
-      return flicker_level(this->seed_, elapsed, false);
-    const float left = 1.0f - static_cast<float>(elapsed) / this->duration_;
+    const uint32_t lit = elapsed - start;
+    const float left = lit < GLINT_RISE_MS ? static_cast<float>(lit) / GLINT_RISE_MS
+                                           : 1.0f - static_cast<float>(lit - GLINT_RISE_MS) / (GLINT_TUBE_MS - GLINT_RISE_MS);
     return 1.0f + (this->peak_ - 1.0f) * left * left;
   }
 
  protected:
   struct Timer {
     bool on;
+    /// Plays one time, also when it is off
+    bool once;
     /// Since the last time it played or was left out. Never older than the longest wait, so the wrap-around doesn't matter.
     uint32_t start;
     uint32_t wait;
@@ -86,9 +106,15 @@ class Ambient {
 
   bool is_due_(size_t index, uint32_t now) const {
     const Timer &timer = this->timers_[index];
-    return timer.on && now - timer.start >= timer.wait;
+    return (timer.on || timer.once) && now - timer.start >= timer.wait;
   }
-  void schedule_(size_t index, uint32_t now) { this->timers_[index] = {true, now, this->random_(WAITS_MS[index], now)}; }
+  void schedule_(size_t index, uint32_t now) { this->timers_[index] = {this->timers_[index].on, false, now, this->random_(WAITS_MS[index], now)}; }
+  /// Of the running effect, at normal speed
+  uint32_t get_elapsed_(uint32_t now) const {
+    Speed speed;
+    speed.set_percent(this->percents_[static_cast<size_t>(this->effect_)]);
+    return speed.to_normal(now - this->start_);
+  }
   void start_effect_(AmbientEffect effect, const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now) {
     this->effect_ = effect;
     this->running_ = true;
@@ -98,16 +124,28 @@ class Ambient {
       this->duration_ = (TUBE_COUNT - 1) * WAVE_STEP_MS + WAVE_TUBE_MS;
       return;
     }
-    uint32_t skipped = this->random_({0, static_cast<uint32_t>(std::count(lit.begin(), lit.end(), true)) - 1}, now);
-    this->tube_ = std::find_if(lit.begin(), lit.end(), [&skipped](bool is_lit) { return is_lit && skipped-- == 0; }) - lit.begin();
     if (effect == AmbientEffect::GLITCH) {
+      const uint32_t bursts = this->random_(GLITCH_BURSTS, now);
+      this->choose_tubes_(lit, bursts, now);
       this->seed_ = this->random_({0, UINT32_MAX - 1}, now);
-      this->duration_ = flicker_duration(this->seed_);
+      this->duration_ = (bursts - 1) * GLITCH_STEP_MS + GLITCH_BURST_MS;
       return;
     }
-    this->duration_ = this->random_({200, 400}, now);
-    if (room < MIN_ROOM || this->random_({0, 1}, now) == 0)
+    this->choose_tubes_(lit, this->random_(GLINT_TUBES, now), now);
+    this->duration_ = (this->tube_count_ - 1) * GLINT_STEP_MS + GLINT_TUBE_MS;
+    if (room < MIN_ROOM)
       this->peak_ = GLINT_DARK;
+  }
+  /// Up to `count` of the lit tubes, in random order
+  void choose_tubes_(const std::array<bool, TUBE_COUNT> &lit, uint32_t count, uint32_t now) {
+    uint32_t lit_count = 0;
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      if (lit[tube])
+        this->tubes_[lit_count++] = tube;
+    }
+    this->tube_count_ = std::min(count, lit_count);
+    for (uint32_t place = 0; place < this->tube_count_; place++)
+      std::swap(this->tubes_[place], this->tubes_[this->random_({place, lit_count - 1}, now)]);
   }
   uint32_t random_(const Range &range, uint32_t now) {
     return range.min + scramble(now ^ ++this->counter_ * 0x9E3779B9U) % (range.max - range.min + 1);
@@ -116,27 +154,41 @@ class Ambient {
   static float bump_(float x) { return 4.0f * x * (1.0f - x); }
 
   /// From one start to the next, in the order of the enum
-  static constexpr std::array<Range, 3> WAITS_MS{{{20000, 40000}, {5000, 20000}, {60000, 300000}}};
+  static constexpr std::array<Range, 3> WAITS_MS{{{20000, 40000}, {15000, 40000}, {60000, 300000}}};
   /// Between the starts of two tubes, and how long each one takes
   static constexpr uint32_t WAVE_STEP_MS = 120;
   static constexpr uint32_t WAVE_TUBE_MS = 400;
   static constexpr float WAVE_DARK = 0.4f;
+  /// How many tubes, if enough are lit
+  static constexpr Range GLINT_TUBES{3, 5};
+  /// Between the starts of two tubes, how long each one takes, and how much of it to its peak
+  static constexpr uint32_t GLINT_STEP_MS = 120;
+  static constexpr uint32_t GLINT_TUBE_MS = 680;
+  static constexpr uint32_t GLINT_RISE_MS = 80;
   static constexpr float GLINT_DARK = 0.3f;
+  /// Each burst is on another tube, if more than one is lit. All are steady for a moment between two.
+  static constexpr Range GLITCH_BURSTS{2, 3};
+  static constexpr uint32_t GLITCH_BURST_MS = 450;
+  static constexpr uint32_t GLITCH_STEP_MS = GLITCH_BURST_MS + 120;
   /// At most
   static constexpr float BRIGHT = 2.0f;
   /// With less room nobody would see that a tube gets brighter
   static constexpr float MIN_ROOM = 1.5f;
 
   std::array<Timer, WAITS_MS.size()> timers_{};
+  std::array<uint16_t, WAITS_MS.size()> percents_{100, 100, 100};
   uint32_t counter_{0};
   bool running_{false};
   // the rest is about the running effect
   AmbientEffect effect_{AmbientEffect::WAVE};
   uint32_t start_{0};
+  /// At normal speed
   uint32_t duration_{0};
-  /// The most light, or the least one of a dark glint
+  /// The most light, or the least one of dark glints
   float peak_{1.0f};
-  uint8_t tube_{0};
+  /// The tubes of the glints or the glitch, in their order
+  std::array<uint8_t, TUBE_COUNT> tubes_{};
+  uint8_t tube_count_{0};
   uint32_t seed_{0};
 };
 

@@ -132,7 +132,7 @@ int main() {
   print_nixie_effect("nixie-effect-decode", Effect::DECODE);
   print_nixie_effect("nixie-effect-rubber-band", Effect::RUBBER_BAND);
   print_ambient("ambient-wave", AmbientEffect::WAVE, 4000, 4000);
-  print_ambient("ambient-glints", AmbientEffect::GLINTS, 1000, 4000);
+  print_ambient("ambient-glints", AmbientEffect::GLINTS, 2000, 4000);
   print_ambient("ambient-glitch", AmbientEffect::GLITCH, 4000, 4000);
   ClockDisplay display;
   display.set_dots_mode(DotsMode::PENDULUM);

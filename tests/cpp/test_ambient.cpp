@@ -63,74 +63,120 @@ TEST(Ambient, TheWaveRunsFromTheLeftToTheRight) {
   }
 }
 
-TEST(Ambient, AGlintJumpsAndSettles) {
-  constexpr Lit LIT{true, false, true, true, false, true};
-  uint32_t brighter = 0, shortest = UINT32_MAX, longest = 0;
-  Digits tubes{};
+TEST(Ambient, GlintsAreASparkleOverSomeTubes) {
+  constexpr Lit LIT{true, true, true, true, false, true};
+  Digits firsts{};
+  std::array<uint32_t, TUBE_COUNT + 1> counts{};
   Ambient ambient;
-  for (uint32_t i = 0; i < 400; i++) {
-    const auto levels = play(ambient, GLINTS, LIT, 3.0f, START + i * 1000);
-    const auto &first = levels[0];
-    const uint8_t tube = std::find_if(first.begin(), first.end(), [](float level) { return level != 1.0f; }) - first.begin();
-    ASSERT_LT(tube, TUBE_COUNT);
-    ASSERT_TRUE(LIT[tube]);
-    tubes[tube]++;
-    const bool bright = first[tube] > 1.0f;
-    brighter += bright;
-    ASSERT_FLOAT_EQ(first[tube], bright ? 2.0f : 0.3f);
-    shortest = std::min<uint32_t>(shortest, levels.size());
-    longest = std::max<uint32_t>(longest, levels.size());
-    for (size_t t = 1; t < levels.size(); t++) {
-      for (uint8_t other = 0; other < TUBE_COUNT; other++)
-        ASSERT_TRUE(other == tube || levels[t][other] == 1.0f);
-      ASSERT_TRUE(bright ? levels[t][tube] <= levels[t - 1][tube] && levels[t][tube] >= 1.0f
-                         : levels[t][tube] >= levels[t - 1][tube] && levels[t][tube] <= 1.0f);
-    }
-    ASSERT_NEAR(levels.back()[tube], 1.0f, 0.001f);
-  }
-  EXPECT_NEAR(brighter, 200, 50);
-  EXPECT_NEAR(shortest, 200, 5);
-  EXPECT_NEAR(longest, 400, 5);
-  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
-    EXPECT_NEAR(tubes[tube], LIT[tube] ? 100 : 0, 40);
-}
-
-TEST(Ambient, AGlintIsOnlyBrighterWithRoomForIt) {
-  Ambient ambient;
-  for (uint32_t i = 0; i < 50; i++) {
-    const auto levels = play(ambient, GLINTS, ALL_LIT, 1.49f, i * 1000);
-    for (const float level : levels[0])
-      ASSERT_LE(level, 1.0f);
-  }
-  // some room, but not for twice as much
-  float brightest = 0.0f;
-  for (uint32_t i = 0; i < 50; i++) {
-    const auto first = play(ambient, GLINTS, ALL_LIT, 1.6f, i * 1000)[0];
-    brightest = std::max(brightest, *std::max_element(first.begin(), first.end()));
-  }
-  EXPECT_FLOAT_EQ(brightest, 1.6f);
-}
-
-TEST(Ambient, AGlitchIsDarkOrLit) {
-  constexpr Lit LIT{false, false, true, true, true, false};
-  Ambient ambient;
-  for (uint32_t i = 0; i < 200; i++) {
-    const auto levels = play(ambient, GLITCH, LIT, 3.0f, START + i * 1000);
-    ASSERT_GE(levels.size(), 400);
-    ASSERT_LE(levels.size(), 700);
-    uint32_t changes = 0, tubes = 0;
+  for (uint32_t i = 0; i < 500; i++) {
+    const auto levels = play(ambient, GLINTS, LIT, 3.0f, START + i * 2000);
+    std::vector<uint32_t> peaks;
     for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-      uint32_t dark = 0;
-      for (size_t t = 0; t < levels.size(); t++) {
-        ASSERT_TRUE(levels[t][tube] == 0.0f || levels[t][tube] == 1.0f);
-        dark += levels[t][tube] == 0.0f;
-        changes += t > 0 && levels[t][tube] != levels[t - 1][tube];
+      uint32_t peak = 0;
+      for (uint32_t t = 0; t < levels.size(); t++) {
+        ASSERT_GE(levels[t][tube], 1.0f);
+        ASSERT_LE(levels[t][tube], 2.0f);
+        // soft
+        if (t > 0) {
+          ASSERT_NEAR(levels[t][tube], levels[t - 1][tube], 0.03f);
+        }
+        if (levels[t][tube] > levels[peak][tube])
+          peak = t;
       }
-      tubes += dark > 0;
-      ASSERT_TRUE(dark == 0 || LIT[tube]);
+      if (levels[peak][tube] == 1.0f)
+        continue;
+      ASSERT_TRUE(LIT[tube]);
+      ASSERT_FLOAT_EQ(levels[peak][tube], 2.0f);
+      ASSERT_EQ(levels[peak - 80][tube], 1.0f);
+      // half of the way back is dimmer than half of the light
+      ASSERT_NEAR(levels[peak + 300][tube], 1.25f, 0.001f);
+      peaks.push_back(peak);
+      firsts[tube] += peak == 80;
     }
-    ASSERT_EQ(tubes, 1);
-    ASSERT_GE(changes, 2);
+    counts[peaks.size()]++;
+    ASSERT_EQ(levels.size(), (peaks.size() - 1) * 120 + 680);
+    // one after the other
+    std::sort(peaks.begin(), peaks.end());
+    for (size_t place = 0; place < peaks.size(); place++)
+      ASSERT_EQ(peaks[place], 80 + place * 120);
+  }
+  for (size_t count = 0; count < counts.size(); count++)
+    EXPECT_NEAR(counts[count], count >= 3 && count <= 5 ? 167 : 0, 50) << count;
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+    EXPECT_NEAR(firsts[tube], LIT[tube] ? 100 : 0, 40);
+}
+
+TEST(Ambient, GlintsAreDarkerWithoutRoomForMoreLight) {
+  // some room, but not for twice as much
+  for (const auto &[room, peak] : {std::pair{1.6f, 1.6f}, std::pair{1.49f, 0.3f}, std::pair{1.0f, 0.3f}}) {
+    Ambient ambient;
+    for (uint32_t i = 0; i < 50; i++) {
+      const auto levels = play(ambient, GLINTS, ALL_LIT, room, i * 2000);
+      for (const float level : levels[80])
+        ASSERT_TRUE(level == 1.0f || std::abs(level - peak) < 0.001f) << level;
+      ASSERT_NE(levels[80], levels[0]);
+      for (const auto &tubes : levels) {
+        for (const float level : tubes)
+          ASSERT_TRUE(peak > 1.0f ? level >= 1.0f && level <= peak + 0.001f : level <= 1.0f && level >= peak - 0.001f);
+      }
+    }
+  }
+}
+
+TEST(Ambient, AGlitchJumpsFromTubeToTube) {
+  constexpr Lit LIT{false, true, true, true, true, false};
+  Ambient ambient;
+  uint32_t longer = 0;
+  Digits firsts{};
+  for (uint32_t i = 0; i < 400; i++) {
+    const auto levels = play(ambient, GLITCH, LIT, 3.0f, START + i * 2000);
+    const uint32_t bursts = levels.size() > 1020 ? 3 : 2;
+    ASSERT_EQ(levels.size(), (bursts - 1) * 570 + 450);
+    longer += bursts == 3;
+    std::vector<uint8_t> tubes;
+    for (uint32_t burst = 0; burst < bursts; burst++) {
+      uint8_t flickering = TUBE_COUNT;
+      uint32_t changes = 0;
+      for (uint32_t t = burst * 570; t < std::min<uint32_t>((burst + 1) * 570, levels.size()); t++) {
+        for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+          ASSERT_TRUE(levels[t][tube] == 0.0f || levels[t][tube] == 1.0f);
+          changes += t > 0 && levels[t][tube] != levels[t - 1][tube];
+          if (levels[t][tube] == 1.0f)
+            continue;
+          // only one in each burst, and none in the pause after it
+          ASSERT_TRUE(flickering == TUBE_COUNT || flickering == tube);
+          ASSERT_LT(t % 570, 450);
+          flickering = tube;
+        }
+      }
+      ASSERT_NE(flickering, TUBE_COUNT);
+      ASSERT_TRUE(LIT[flickering]);
+      ASSERT_GE(changes, 2);
+      ASSERT_EQ(std::count(tubes.begin(), tubes.end(), flickering), 0);
+      tubes.push_back(flickering);
+    }
+    firsts[tubes[0]]++;
+  }
+  EXPECT_NEAR(longer, 200, 50);
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+    EXPECT_NEAR(firsts[tube], LIT[tube] ? 100 : 0, 40);
+}
+
+TEST(Ambient, OneOrTwoLitTubesAreEnough) {
+  for (const Lit &lit : {Lit{false, false, false, false, true, false}, Lit{true, false, false, false, true, false}}) {
+    const uint32_t count = std::count(lit.begin(), lit.end(), true);
+    Ambient ambient;
+    for (uint32_t i = 0; i < 50; i++) {
+      ASSERT_EQ(play(ambient, GLINTS, lit, 3.0f, i * 4000).size(), (count - 1) * 120 + 680);
+      const auto levels = play(ambient, GLITCH, lit, 3.0f, i * 4000 + 2000);
+      ASSERT_GE(levels.size(), 1020);
+      Lit dark{};
+      for (const auto &tubes : levels) {
+        for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+          dark[tube] |= tubes[tube] < 1.0f;
+      }
+      ASSERT_EQ(dark, lit);
+    }
   }
 }
 
@@ -138,7 +184,7 @@ struct Interval {
   AmbientEffect effect;
   uint32_t shortest, longest;
 };
-constexpr Interval INTERVALS[] = {{WAVE, 20000, 40000}, {GLINTS, 5000, 20000}, {GLITCH, 60000, 300000}};
+constexpr Interval INTERVALS[] = {{WAVE, 20000, 40000}, {GLINTS, 15000, 40000}, {GLITCH, 60000, 300000}};
 
 /// The time between two starts, over the wrap-around of the milliseconds
 static std::vector<uint32_t> get_waits(Ambient &ambient, uint32_t runs, const std::function<bool(uint32_t)> &is_blocked) {
@@ -219,12 +265,12 @@ TEST(Ambient, OneWaitsForTheEndOfTheOther) {
   // The first is the wave, a second long. Then the glint, and then the glitch.
   uint32_t runs = 0;
   uint32_t end = 0;
-  for (uint32_t t = 0; t < 2300; t++) {
+  for (uint32_t t = 0; t < 4000; t++) {
     ambient.play(ALL_LIT, 2.0f, START + t);
     if (t < 1000) {
       ASSERT_FLOAT_EQ(ambient.get_level(0, START + 100), 0.4f);
     }
-    if (t == 1000 || t == 1400) {
+    if (t == 1000 || t == 2160) {
       ASSERT_TRUE(ambient.is_running());
       runs++;
     }
@@ -232,8 +278,8 @@ TEST(Ambient, OneWaitsForTheEndOfTheOther) {
       end = t;
   }
   EXPECT_EQ(runs, 2);
-  EXPECT_GE(end, 1000 + 200 + 400 - 1);
-  EXPECT_LE(end, 1000 + 400 + 700);
+  EXPECT_GE(end, 1000 + 920 + 1020 - 1);
+  EXPECT_LE(end, 1000 + 1160 + 1590);
 }
 
 TEST(Ambient, ASwitchStartsAndEndsItAtOnce) {
@@ -261,6 +307,69 @@ TEST(Ambient, ASwitchStartsAndEndsItAtOnce) {
   }
 }
 
+TEST(Ambient, TheSpeedChangesTheLength) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    for (const uint32_t percent : {25, 50, 200}) {
+      Ambient normal, other;
+      other.set_speed(effect, percent, START);
+      const auto levels = play(other, effect, ALL_LIT, 2.0f, START), normal_levels = play(normal, effect, ALL_LIT, 2.0f, START);
+      ASSERT_NEAR(levels.size(), normal_levels.size() * 100 / percent, 1);
+      for (size_t t = 0; t < levels.size(); t++)
+        ASSERT_EQ(levels[t], normal_levels[t * percent / 100]);
+    }
+  }
+}
+
+TEST(Ambient, ANewSpeedPlaysItOnce) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    for (const bool on : {true, false}) {
+      Ambient ambient;
+      ambient.set(effect, on, START);
+      // the same speed as before
+      ambient.set_speed(effect, 100, START);
+      ambient.play(ALL_LIT, 2.0f, START);
+      ASSERT_EQ(ambient.is_running(), on);
+      ASSERT_EQ(ambient.is_active(), on);
+      for (const uint32_t percent : {50, 200}) {
+        // the second one while the first still plays
+        const uint32_t now = START + 1000 - percent;
+        ambient.set_speed(effect, percent, now);
+        ASSERT_FALSE(ambient.is_running());
+        ASSERT_TRUE(ambient.is_active());
+        ambient.play(ALL_LIT, 2.0f, now);
+        ASSERT_TRUE(ambient.is_running());
+      }
+      // another one that is off doesn't end it
+      const AmbientEffect other = effect == WAVE ? GLITCH : WAVE;
+      ambient.set_speed(other, 150, START + 900);
+      ASSERT_TRUE(ambient.is_running());
+      uint32_t starts = 0;
+      bool was_running = true;
+      for (uint32_t t = 900; t < 10 * MINUTE; t += 10) {
+        ambient.play(ALL_LIT, 2.0f, START + t);
+        starts += ambient.is_running() && !was_running;
+        was_running = ambient.is_running();
+      }
+      if (!on) {
+        // at most the other one, if it didn't follow at once
+        ASSERT_LE(starts, 1);
+        ASSERT_FALSE(ambient.is_active());
+      } else {
+        ASSERT_GE(starts, 1);
+      }
+    }
+  }
+}
+
+TEST(Ambient, ANewSpeedDuringAPauseDoesNotPlayItLater) {
+  Ambient ambient;
+  ambient.set_speed(WAVE, 50, START);
+  ambient.pause(START + 10);
+  EXPECT_FALSE(ambient.is_active());
+  ambient.play(ALL_LIT, 2.0f, START + 20);
+  EXPECT_FALSE(ambient.is_running());
+}
+
 // From here on in the display
 
 /// All tubes have the normal light
@@ -276,7 +385,7 @@ TEST(AmbientDisplay, OnlyChangesTheLight) {
     EXPECT_FALSE(clock.display.is_animating());
     clock.display.set_ambient(effect, true, clock.now);
     uint32_t changed = 0;
-    clock.run(1010, [&] {
+    clock.run(1600, [&] {
       EXPECT_EQ(clock.picture.digits, clock.get_time());
       EXPECT_EQ(clock.dots[0], clock.get_time()[5] % 2 == 0 ? 0.325f : 0.0f);
       EXPECT_FALSE(clock.display.is_busy());
@@ -287,6 +396,22 @@ TEST(AmbientDisplay, OnlyChangesTheLight) {
     });
     EXPECT_GE(changed, 10);
     EXPECT_FALSE(clock.display.is_animating());
+  }
+}
+
+TEST(AmbientDisplay, ANewSpeedShowsItWhileItIsOff) {
+  for (const AmbientEffect effect : ALL_AMBIENT) {
+    LoopClock clock(12 * 3600, 500);
+    clock.display.set_brightness(0.25f);
+    clock.run(100);
+    clock.display.set_ambient_speed(effect, 200, clock.now);
+    uint32_t changed = 0;
+    clock.run(900, [&] { changed += !is_steady(clock); });
+    EXPECT_GE(changed, 5);
+    clock.run(10 * MINUTE, [&] {
+      ASSERT_TRUE(is_steady(clock));
+      ASSERT_FALSE(clock.display.is_animating());
+    });
   }
 }
 
@@ -517,8 +642,10 @@ TEST(AmbientDisplay, DoesNotPlayAtTheStart) {
       ClockDisplay display;
       display.set_wake_animation(animation);
       display.set_wake_fade(false);
-      for (const AmbientEffect effect : ALL_AMBIENT)
+      for (const AmbientEffect effect : ALL_AMBIENT) {
         display.set_ambient(effect, true, start);
+        display.set_ambient_speed(effect, 50, start);
+      }
       display.get_picture(start + 5);
       display.set_awake(true, start + 10);
       display.set_brightness(0.25f);

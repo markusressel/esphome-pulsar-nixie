@@ -26,7 +26,7 @@ locally, but it reports changes by itself (push), while the original has to be p
 - **Animations** when the tubes switch on and off, and effects when the digits change: those of the original firmware, and new ones
   like a slot machine, an odometer, or digits that move through the depth of the tube. See [Animations and
   effects](guides/animations.md).
-- **Ambient effects**: now and then a wave of light, a glint or a flicker, each with its own switch. See [Ambient
+- **Ambient effects**: now and then a wave of light, a sparkle or a flicker, each with its own switch. See [Ambient
   effects](guides/ambient-effects.md).
 - **A display for Home Assistant**: an action shows any number, e.g. a temperature. See [Show a text](guides/show-text.md) and [Show
   values on cue](guides/show-values.md).

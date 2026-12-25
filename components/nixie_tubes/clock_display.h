@@ -270,6 +270,7 @@ class ClockDisplay {
 
   /// Changes the brightness of the steady picture now and then, see ambient.h
   void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
+  void set_ambient_speed(AmbientEffect effect, uint16_t percent, uint32_t now) { this->ambient_.set_speed(effect, percent, now); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
   void set_date_format(DateFormat format) { this->date_format_ = format; }
@@ -463,7 +464,7 @@ class ClockDisplay {
   }
   /// `room` is how many times brighter a tube can get
   void update_ambient_(const Digits &digits, float room, uint32_t now) {
-    if (!this->ambient_.is_any_on())
+    if (!this->ambient_.is_active())
       return;
     std::array<bool, TUBE_COUNT> lit;
     std::transform(digits.begin(), digits.end(), lit.begin(), [](uint8_t digit) { return digit <= 9; });

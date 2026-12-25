@@ -61,7 +61,7 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **Brightness** from 1 to 100 %, also for [each tube and the dots](docs/guides/brightness.md), to even out differences.
 - **[Animations](docs/guides/animations.md)** when the tubes switch on and off, with or without a fade, and effects when the digits
   change: those of the original firmware, and new ones like a slot machine, an odometer, or digits that move through the depth of the tube.
-- **[Ambient effects](docs/guides/ambient-effects.md)**: now and then a wave of light, a glint or a flicker, each with its own switch.
+- **[Ambient effects](docs/guides/ambient-effects.md)**: now and then a wave of light, a sparkle or a flicker, each with its own switch.
 - **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, and
   [`show_value`](docs/guides/show-values.md) the date, a value of the sensor or a clock face on cue.
 - **[Clock faces](docs/guides/clock-faces.md)**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more.
