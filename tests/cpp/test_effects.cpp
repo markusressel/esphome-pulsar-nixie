@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <set>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -551,6 +553,50 @@ TEST(SwitchAnimation, FlickersUntilItIsStable) {
       EXPECT_LT(lit, 670) << animation_seed << " " << light;
       EXPECT_EQ(appear_level(FLICKER, start, start + 700, true, seed), 1.0f);
     }
+  }
+}
+
+TEST(SwitchAnimation, GlintsFlashInNoOrderAndGetBrightTogether) {
+  constexpr auto GLINTS = SwitchAnimation::GLINTS;
+  constexpr uint32_t LIGHTS = TUBE_COUNT + DOT_COUNT;
+  std::set<std::vector<uint32_t>> orders;
+  for (uint32_t seed = 0; seed < 200; seed++) {
+    std::vector<uint32_t> starts;
+    for (uint32_t light = 0; light < LIGHTS; light++)
+      starts.push_back(light < TUBE_COUNT ? tube_start(GLINTS, light, seed) : dot_start(GLINTS, light - TUBE_COUNT, seed));
+    orders.insert(starts);
+    // one after the other, never two at once
+    std::sort(starts.begin(), starts.end());
+    for (uint32_t place = 0; place < LIGHTS; place++)
+      ASSERT_EQ(starts[place], place * 120);
+  }
+  EXPECT_GT(orders.size(), 190u);
+
+  for (uint32_t start = 0; start < LIGHTS * 120; start += 120) {
+    SCOPED_TRACE(start);
+    auto level = [start](uint32_t elapsed, bool fade = true) { return appear_level(GLINTS, start, elapsed, fade); };
+    if (start > 0) {
+      EXPECT_EQ(level(start - 1), 0.0f);
+    }
+    // the fade is only at the start
+    EXPECT_EQ(level(start), 0.0f);
+    EXPECT_EQ(level(start, false), 1.0f);
+    EXPECT_EQ(level(start + 40), 0.5f);
+    EXPECT_EQ(level(start + 80), 1.0f);
+    for (uint32_t t = start + 80; t < 2100; t++) {
+      ASSERT_EQ(level(t), level(t, false));
+      ASSERT_LE(level(t), 1.0f);
+      ASSERT_GE(level(t), 0.35f);
+      // no jumps, also not at the end
+      ASSERT_NEAR(level(t), level(t + 1), 0.003f) << t;
+    }
+    // the dim glow, and all of them together
+    if (start + 680 <= 1400) {
+      EXPECT_FLOAT_EQ(level(start + 680), 0.35f);
+      EXPECT_FLOAT_EQ(level(1400), 0.35f);
+    }
+    EXPECT_FLOAT_EQ(level(1700), 0.675f);
+    EXPECT_EQ(level(2000), 1.0f);
   }
 }
 

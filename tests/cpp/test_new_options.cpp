@@ -221,7 +221,7 @@ class SwitchOption : public ::testing::TestWithParam<int> {
   Speed speed_;
 };
 INSTANTIATE_TEST_SUITE_P(Speeds, SwitchOption, ::testing::Values(25, 50, 75, 100, 200), speed_name);
-constexpr SwitchAnimation NEW_ANIMATIONS[] = {SwitchAnimation::DECODE, SwitchAnimation::CATHODE_ORDER};
+constexpr SwitchAnimation NEW_ANIMATIONS[] = {SwitchAnimation::DECODE, SwitchAnimation::CATHODE_ORDER, SwitchAnimation::GLINTS};
 
 static LoopClock switching_clock(SwitchAnimation animation, uint32_t start, uint32_t speed) {
   LoopClock clock(at(12, 59, 58), start);
