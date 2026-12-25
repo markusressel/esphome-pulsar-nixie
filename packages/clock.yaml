@@ -330,7 +330,7 @@ switch:
     icon: mdi:wave
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::WAVE, true, millis());
     turn_off_action:
@@ -341,7 +341,7 @@ switch:
     icon: mdi:creation
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLINTS, true, millis());
     turn_off_action:
@@ -352,7 +352,7 @@ switch:
     icon: mdi:flash-alert
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLITCH, true, millis());
     turn_off_action:
@@ -501,6 +501,49 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_effect_speed(x);
+  # How fast they play, not how often. A new speed plays the effect once.
+  - platform: template
+    name: Ambient Wave Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_speed(nixie_tubes::AmbientEffect::WAVE, x, millis());
+  - platform: template
+    name: Ambient Glints Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_speed(nixie_tubes::AmbientEffect::GLINTS, x, millis());
+  - platform: template
+    name: Ambient Glitch Speed
+    device_id: effects_device
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_ambient_speed(nixie_tubes::AmbientEffect::GLITCH, x, millis());
   - platform: template
     name: Dots Blink Duration
     device_id: effects_device

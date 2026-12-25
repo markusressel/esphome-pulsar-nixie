@@ -581,9 +581,8 @@ constexpr uint32_t flicker_duration(uint32_t seed) {
   return FLICKER_MIN_MS + scramble(seed) % (appear_duration(SwitchAnimation::FLICKER) - FLICKER_MIN_MS + 1);
 }
 /// The brightness of a flickering digit or dot: dark or lit, and lit more often the longer it runs. With a fade it also gets
-/// brighter. `seed` is from light_seed(): it also decides how long the digit or dot takes until it is stable.
-constexpr float flicker_level(uint32_t seed, uint32_t elapsed, bool fade) {
-  const uint32_t duration = flicker_duration(seed);
+/// brighter. It is stable after `duration`.
+constexpr float flicker_level(uint32_t seed, uint32_t elapsed, uint32_t duration, bool fade) {
   if (elapsed >= duration)
     return 1.0f;
   const float progress = static_cast<float>(elapsed) / duration;
@@ -601,7 +600,7 @@ constexpr float appear_level(SwitchAnimation animation, uint32_t start, uint32_t
     return 0.0f;
   const uint32_t duration = appear_duration(animation);
   if (animation == SwitchAnimation::FLICKER && elapsed - start < duration)
-    return flicker_level(seed, elapsed - start, fade);
+    return flicker_level(seed, elapsed - start, flicker_duration(seed), fade);
   return fade && elapsed - start < duration ? static_cast<float>(elapsed - start) / duration : 1.0f;
 }
 

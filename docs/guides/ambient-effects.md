@@ -1,18 +1,19 @@
 # Ambient effects
 
-Now and then something happens to the light of the tubes: a wave, a glint, or a flicker. The digits stay the same, so you can always
+Now and then something happens to the light of the tubes: a wave, a sparkle, or a flicker. The digits stay the same, so you can always
 read the time.
 
-There is a switch for each of them on the device "NixiePixel Effects". All are off at first, and you can combine them as you like. A
+There is a switch for each of them on the device "NixiePixel Effects". All are on at first, and you can combine them as you like. A
 switch shows its effect as soon as you turn it on, so you see at once what it does.
 
 | Switch | What it does | How often |
 |---|---|---|
 | **Ambient Wave** | A pulse runs over the tubes from left to right. Each tube gets darker, then brighter, then normal. 1 second. | Every 20 to 40 seconds |
-| **Ambient Glints** | One tube jumps to more or less light, like in a power spike or drop, and settles. 0.2 to 0.4 seconds. | Every 5 to 20 seconds |
-| **Ambient Glitch** | One tube flickers like a bad contact. 0.4 to 0.7 seconds. | Every 1 to 5 minutes |
+| **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 1 second. | Every 15 to 40 seconds |
+| **Ambient Glitch** | A flicker like from a bad contact jumps over 2 or 3 tubes, one at a time. 1 to 1.6 seconds. | Every 1 to 5 minutes |
 
-The times, the tubes and the kind of glint are random.
+The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
+them plays, see [Speed](#speed).
 
 The pictures are drawn by the code of the firmware, in real time. They show the effects much more often than the clock does.
 
@@ -24,22 +25,31 @@ Each tube goes down to 40 % of its light and then up to 200 %, for 0.4 seconds i
 
 ## Ambient Glints
 
-One of the lit tubes jumps to twice as much light, or to 30 % of it.
+Each tube goes up to twice as much light within 0.08 seconds and settles in 0.6 seconds. The next one begins 0.12 seconds after it, in no
+order. Without room for more light, the tubes go down to 30 % instead.
 
-![Single tubes get darker or brighter for a moment](../images/ambient-glints.svg)
+![Some tubes get brighter one after the other, and settle](../images/ambient-glints.svg)
 
 ## Ambient Glitch
 
-One of the lit tubes goes on and off a few times. It shows the right digit or nothing, never a wrong digit.
+A tube goes on and off for 0.45 seconds. After a short moment another one does the same, 2 or 3 in total and never two at once. A tube
+shows the right digit or nothing, never a wrong digit.
 
-![A single tube flickers](../images/ambient-glitch.svg)
+![A flicker jumps from tube to tube](../images/ambient-glitch.svg)
+
+## Speed
+
+There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long. The speed doesn't change how often it comes.
+
+A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
+[times when they wait](#when-they-play) you don't see it.
 
 ## Suggested settings
 
 | | Setting | Why |
 |---|---|---|
-| "Tubes" | 70 % or less | A tube can only get brighter if there is room for it. At 70 % there is room for twice as much light. Above about 80 % glints only get darker, and at 100 % the wave does, too. |
-| **Fade Minimum Pulse** | 30 µs, the default | It is also the limit for the dark part of the wave and the glints. With 100 µs and a very dark display they can't get darker. The glitch always can. |
+| "Tubes" | 70 % or less | A tube can only get brighter if there is room for it. At 70 % there is room for twice as much light. Above about 80 % the glints get darker instead of brighter, and at 100 % the wave only gets darker. |
+| **Fade Minimum Pulse** | 30 µs, the default | It is also the limit for the dark part of the wave, and for glints that get darker. With 100 µs and a very dark display they can't get darker. The glitch always can. |
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
 | In a bedroom | All off | A tube that gets brighter in the dark is hard to ignore |
@@ -60,16 +70,16 @@ They wait while there is something else to see, and one that is running ends the
 - while the clock shows its [state](status.md)
 
 What would have come in such a time is left out, and the next one comes after a new random time. So nothing piles up: after a night
-with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on in such a time, it doesn't
-show its effect at once either.
+with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
+time, it doesn't show its effect at once either.
 
-Only one plays at a time. **Effect Speed** and **Animation Speed** don't change them.
+Only one plays at a time. They have their own [speeds](#speed): **Effect Speed** and **Animation Speed** don't change them.
 
 ## Good to know
 
 - They hardly matter for the [wear](tube-lifetime.md): together they change it by less than 1 %. The wear sensors count the light as it
   really is.
-- The switches keep their state over restarts and updates.
+- The switches and speeds keep their state over restarts and updates.
 - A tube flickers although **Ambient Glitch** and **Ambient Glints** are off? See
   [Troubleshooting](troubleshooting.md#a-tube-flickers-now-and-then).
 
