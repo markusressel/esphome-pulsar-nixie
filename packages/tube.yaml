@@ -41,6 +41,18 @@ sensor:
     update_interval: 5min
     lambda: return id(tubes).wear().get_lit_hours(${tube} - 1);
   - platform: template
+    # the part of the wear above that came from the digit cleaning
+    name: Tube ${tube} Cleaning Wear
+    device_id: wear_device
+    icon: mdi:shield-refresh
+    entity_category: diagnostic
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 2
+    update_interval: 5min
+    lambda: return id(tubes).wear().get_cleaning_hours(${tube} - 1);
+  - platform: template
     name: Tube ${tube} Highest Digit Neglect
     device_id: wear_device
     icon: mdi:shield-alert

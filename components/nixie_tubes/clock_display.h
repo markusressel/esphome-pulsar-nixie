@@ -24,6 +24,8 @@ struct Picture {
   /// While one digit blends into the next: the old digits, and their lit time in addition to that of the new ones
   Digits old_digits{all_tubes(BLANK)};
   LitTimes old_lit_us{};
+  /// Lit by the digit cleaning
+  bool cleaning{false};
 };
 
 class ClockDisplay {
@@ -320,6 +322,7 @@ class ClockDisplay {
       picture.digits = all_tubes(this->protection_.digit(now));
       picture.lit_us.fill(SLOT_US);
       picture.only_tube = this->protection_.tube();
+      picture.cleaning = true;
       return picture;
     }
     if (this->calibrating_)

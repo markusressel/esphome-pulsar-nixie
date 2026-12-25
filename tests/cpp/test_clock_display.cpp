@@ -662,9 +662,11 @@ TEST(ClockDisplay, ProtectionLightsTheTubesFullyEvenWhenOff) {
   picture = display.get_picture(3000);
   EXPECT_EQ(picture.digits[4], 6);
   EXPECT_EQ(picture.only_tube, 4);
+  EXPECT_TRUE(picture.cleaning);
   display.stop_protection();
   EXPECT_FALSE(display.is_protecting());
   EXPECT_EQ(display.get_picture(3000).only_tube, TUBE_COUNT);
+  EXPECT_FALSE(display.get_picture(3000).cleaning);
 }
 
 TEST(ClockDisplay, WakesUpAndFallsAsleep) {

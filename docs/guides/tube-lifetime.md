@@ -72,7 +72,8 @@ without it. In the example above that is, per day:
 | 73 % | 6 minutes | 3 minutes each |
 
 The author's clock is cleaned while the room is empty: one digit at a time, for a minute, as soon as its **Neglect** sensor reaches
-6 hours. The cleaning wears these tubes a bit more, which is included in the table of the lifetimes.
+6 hours. The cleaning wears these tubes a bit more, which is included in the table of the lifetimes. The sensors **Tube 1-6 Cleaning
+Wear** show how much it is on your clock.
 
 ## What helps
 

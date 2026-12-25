@@ -28,6 +28,10 @@ void NixieTubes::setup() {
   WearState wear;
   if (this->wear_storage_.load(&wear))
     this->wear_.set_state(wear);
+  this->cleaning_wear_storage_ = global_preferences->make_preference<CleaningHours>(fnv1_hash("nixie_cleaning_wear_1"), true);
+  CleaningHours cleaning_hours;
+  if (this->cleaning_wear_storage_.load(&cleaning_hours))
+    this->wear_.set_cleaning_state(cleaning_hours);
   this->dot_wear_storage_ = global_preferences->make_preference<DotHours>(fnv1_hash("nixie_dots_wear_1"), true);
   DotHours dot_hours;
   if (this->dot_wear_storage_.load(&dot_hours))
@@ -108,6 +112,8 @@ void NixieTubes::save_wear_() {
   this->minutes_since_save_ = 0;
   if (!this->wear_storage_.save(&this->wear_.get_state()))
     ESP_LOGW(TAG, "Could not save the wear of the tubes");
+  if (!this->cleaning_wear_storage_.save(&this->wear_.get_cleaning_state()))
+    ESP_LOGW(TAG, "Could not save the wear by the digit cleaning");
   if (!this->dot_wear_storage_.save(&this->dot_wear_.get_state()))
     ESP_LOGW(TAG, "Could not save the wear of the dots");
 }

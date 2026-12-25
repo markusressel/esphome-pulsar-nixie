@@ -19,6 +19,8 @@ No source has a figure for the poisoning of the IN-16, or says whether it contai
 
 - **Wear**: hours a tube was lit, converted to full brightness. Dimming shortens the pulses and leaves the current as it is, so the
   wear should follow the lit time. A single tube that is being cleaned isn't multiplexed and counts six times.
+- **Cleaning wear**: the part of the wear that came from the digit cleaning. It is only there to compare: the wear and the neglect
+  include the cleaning already.
 - **Wear of the dots**: the same, from their brightness. Nobody has checked what kind of lamp they are, so we have no lifetime to
   compare it with.
 - **Neglect** of a digit: grows by one hour per hour (at full brightness) in which other digits of the same tube are lit. One minute
@@ -27,7 +29,7 @@ No source has a figure for the poisoning of the IN-16, or says whether it contai
 - **Neglect Warning Threshold**: 100 h by default. Mullard's 100 h are about how long one digit may stay lit. If the digits take turns, each one waits
   up to 900 h, so 100 h is cautious.
 
-Both start at 0, the hours with the original firmware are missing. If a digit has dark spots although it is under the threshold,
+All start at 0, the hours with the original firmware are missing. If a digit has dark spots although it is under the threshold,
 lower the threshold. The counters are saved every 15 minutes and before a restart.
 
 [elekont]: https://www.elekont.ru/catalog/indikatory/in-16.html

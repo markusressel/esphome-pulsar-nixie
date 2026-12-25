@@ -84,6 +84,29 @@ TEST(TubeWear, ASingleTubeWithoutMultiplexingWearsSixTimesAsFast) {
   EXPECT_EQ(wear.get_lit_hours(1), 0.0);
 }
 
+TEST(TubeWear, CountsTheWearByTheCleaningSeparately) {
+  TubeWear wear;
+  uint32_t now = 0;
+  show(wear, picture(all_tubes(1), SLOT_US), 60, now);
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+    EXPECT_DOUBLE_EQ(wear.get_cleaning_hours(tube), 0);
+
+  Picture cleaning = picture(all_tubes(7), SLOT_US, 2);
+  cleaning.cleaning = true;
+  show(wear, cleaning, 10, now);
+  show(wear, picture(all_tubes(1), SLOT_US), 60, now);
+
+  EXPECT_NEAR(wear.get_cleaning_hours(2), 1, 1e-9);
+  EXPECT_DOUBLE_EQ(wear.get_cleaning_hours(1), 0);
+  // a part of the whole wear, which has not changed
+  EXPECT_NEAR(wear.get_lit_hours(2), 3, 1e-9);
+  EXPECT_NEAR(wear.get_lit_hours(1), 2, 1e-9);
+
+  TubeWear restarted;
+  restarted.set_cleaning_state(wear.get_cleaning_state());
+  EXPECT_NEAR(restarted.get_cleaning_hours(2), 1, 1e-9);
+}
+
 TEST(TubeWear, CountsBothDigitsOfACrossfade) {
   TubeWear wear;
   uint32_t now = 0;
