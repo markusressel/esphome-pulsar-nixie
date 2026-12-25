@@ -81,9 +81,13 @@ void NixieTubes::loop() {
   this->only_tube_ = picture.only_tube;
 
   this->dot_wear_.update({this->get_dot_level(0, now), this->get_dot_level(1, now)}, now);
-  // every 15 minutes, to spare the flash
-  if (this->wear_.update(picture, now) && ++this->minutes_since_save_ >= 15)
-    this->save_wear_();
+  if (this->wear_.update(picture, now)) {
+    // every 15 minutes, to spare the flash
+    if (++this->minutes_since_save_ >= 15)
+      this->save_wear_();
+    const TubeDigit worst = this->wear_.get_most_neglected();
+    this->clean_if_neglected(worst.tube, worst.digit, this->wear_.get_neglect_hours(worst.tube, worst.digit), now);
+  }
 
   // the steps of the effects are shorter than the normal interval of the main loop
   if (this->is_animating()) {

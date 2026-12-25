@@ -65,7 +65,8 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
   [`show_value`](docs/guides/show-values.md) the date, a value of the sensor or a clock face on cue.
 - **[Clock faces](docs/guides/clock-faces.md)**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary and more.
 - **[Timer](docs/guides/timer.md)** with an alarm, the **date**, and 12 or 24 hours.
-- **[Tube care](docs/guides/digit-cleaning.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them.
+- **[Tube care](docs/guides/digit-cleaning.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them, also by
+  itself.
 - **Climate**: temperature, humidity and pressure, in Home Assistant and on the tubes.
 - **Backlight** with colors and a rainbow effect, and an hour beep.
 - **Keeps time without a network**, from the battery-backed clock chip.

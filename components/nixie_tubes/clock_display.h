@@ -288,12 +288,37 @@ class ClockDisplay {
     this->start_protection(tube_number == ALL ? TUBE_COUNT : tube_number - 1, digit_number, minutes * 60000, now);
     return true;
   }
-  void stop_protection() { this->protection_.stop(); }
+  /// Also ends an automatic run. The next one waits longer then: somebody wants to see the time.
+  void stop_protection(uint32_t now) {
+    if (this->protection_.is_automatic())
+      this->start_rest_(REST_AFTER_STOP_MS, now);
+    this->protection_.stop();
+  }
   bool is_protecting() const { return this->protection_.is_active(); }
-  /// Something with an end is running that a restart would lose: the timer, the digit cleaning, or what is shown on cue
+
+  /// The clock cleans neglected digits by itself, see clean_if_neglected()
+  void set_automatic_cleaning(bool automatic) { this->automatic_cleaning_ = automatic; }
+  /// From how much neglect on
+  void set_cleaning_threshold(float hours) { this->cleaning_threshold_ = hours; }
+  /// For automations, while somebody is in the room: ends an automatic run and starts none. Ends by itself after 24 h, so that
+  /// a dead automation can't block the cleaning for good. Another call with true starts the 24 h anew.
+  void set_cleaning_prevented(bool prevented, uint32_t now) {
+    this->prevented_ = prevented;
+    this->prevented_start_ = now;
+  }
+  bool is_cleaning_prevented() const { return this->prevented_; }
+  /// Cleans the digit for a minute if it is neglected enough and nothing speaks against it. Call it with the most neglected
+  /// digit right after the counters have changed: old ones would clean the same digit again.
+  void clean_if_neglected(uint8_t tube, uint8_t digit, double neglect_hours, uint32_t now) {
+    if (neglect_hours >= this->cleaning_threshold_ && !this->resting_ && !this->is_protecting() &&
+        this->is_automatic_cleaning_allowed_())
+      this->protection_.start(tube, digit, AUTOMATIC_CLEANING_MS, now, true);
+  }
+
+  /// Something with an end is running that a restart would lose: the timer, a digit cleaning by hand, or what is shown on cue.
+  /// The clock repeats an automatic cleaning by itself.
   bool is_busy() const {
-    return this->timer_active_ || this->is_protecting() || this->requested_ ||
-           (this->value_ == Value::TEXT && this->text_duration_ > 0);
+    return this->is_showing_with_end_() || (this->is_protecting() && !this->protection_.is_automatic());
   }
 
   Picture get_picture(uint32_t now) {
@@ -318,6 +343,7 @@ class ClockDisplay {
     const bool blinked_off = this->is_blinked_off_(now);
     if (blinked_off)
       picture.digits = all_tubes(BLANK);
+    this->update_automatic_cleaning_(now);
     if (this->protection_.update(now)) {
       picture.digits = all_tubes(this->protection_.digit(now));
       picture.lit_us.fill(SLOT_US);
@@ -368,6 +394,33 @@ class ClockDisplay {
   }
 
  protected:
+  /// The timer, or what is shown on cue. A text without an end doesn't count.
+  bool is_showing_with_end_() const {
+    return this->timer_active_ || this->requested_ || (this->value_ == Value::TEXT && this->text_duration_ > 0);
+  }
+  /// For the start of an automatic run, and all the time while it is running
+  bool is_automatic_cleaning_allowed_() const {
+    return this->automatic_cleaning_ && !this->prevented_ && !this->calibrating_ && !this->is_showing_with_end_();
+  }
+  /// No automatic run for the duration. It can't cut a longer rest: none starts during a rest.
+  void start_rest_(uint32_t duration_ms, uint32_t now) {
+    this->resting_ = true;
+    this->rest_start_ = now;
+    this->rest_duration_ = duration_ms;
+  }
+  void update_automatic_cleaning_(uint32_t now) {
+    // cleared, not only compared: they would come back when the milliseconds wrap around
+    if (this->prevented_ && now - this->prevented_start_ >= MAX_PREVENTED_MS)
+      this->prevented_ = false;
+    if (this->resting_ && now - this->rest_start_ >= this->rest_duration_)
+      this->resting_ = false;
+    if (!this->protection_.is_automatic())
+      return;
+    // all the time, so that it counts from the end of the run, whatever ends it
+    this->start_rest_(REST_AFTER_CLEANING_MS, now);
+    if (!this->is_automatic_cleaning_allowed_())
+      this->protection_.stop();
+  }
   bool is_value_over_(uint32_t now) const {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
@@ -695,6 +748,14 @@ class ClockDisplay {
   static constexpr uint32_t FACE_MS = 6000;
   /// 12 hours, like in the original firmware
   static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
+  static constexpr uint32_t AUTOMATIC_CLEANING_MS = 60000;
+  static constexpr uint32_t MAX_PREVENTED_MS = 24 * 3600000;
+  /// Home Assistant prevents the cleaning again meanwhile, if it has to. Clearly shorter than the 10 minutes after which the
+  /// clock restarts without Wi-Fi, or it would never clean then.
+  static constexpr uint32_t REST_AFTER_BOOT_MS = 5 * 60000;
+  /// The time stays readable, also if many digits are neglected
+  static constexpr uint32_t REST_AFTER_CLEANING_MS = 4 * 60000;
+  static constexpr uint32_t REST_AFTER_STOP_MS = 3600000;
   /// Half of the period
   static constexpr uint32_t BLINK_MS = 500;
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
@@ -704,6 +765,15 @@ class ClockDisplay {
   Effect effect_over_time_{Effect::NONE};
   uint32_t effect_over_time_start_{0};
   Protection protection_;
+  bool automatic_cleaning_{false};
+  float cleaning_threshold_{24.0f};
+  /// An automation has switched the automatic cleaning off for a while
+  bool prevented_{false};
+  uint32_t prevented_start_{0};
+  /// The next automatic run has to wait, at first since the start of the clock
+  bool resting_{true};
+  uint32_t rest_start_{0};
+  uint32_t rest_duration_{REST_AFTER_BOOT_MS};
   Effect digit_effect_{Effect::NONE};
   Effect display_effect_{Effect::NONE};
   uint8_t display_interval_{0};

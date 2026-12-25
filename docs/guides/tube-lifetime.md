@@ -71,16 +71,17 @@ without it. In the example above that is, per day:
 | 100 % | 9 minutes | 5 minutes each |
 | 73 % | 6 minutes | 3 minutes each |
 
-The author's clock is cleaned while the room is empty: one digit at a time, for a minute, as soon as its **Neglect** sensor reaches
-6 hours. The cleaning wears these tubes a bit more, which is included in the table of the lifetimes. The sensors **Tube 1-6 Cleaning
-Wear** show how much it is on your clock.
+The author's clock does this with its [automatic cleaning](digit-cleaning.md#automatic-cleaning) while the room is empty: one digit at
+a time, for a minute, as soon as its neglect reaches 24 hours. The cleaning wears these tubes a bit more, which is included in the
+table of the lifetimes. The sensors **Tube 1-6 Cleaning Wear** show how much it is on your clock.
 
 ## What helps
 
 1. Switch the tubes off when nobody sees them, with a motion sensor for example.
 2. Stay below 100 %. That is a setting of the light "Tubes", in your automation or by hand.
 3. [Dim them for the night](brightness.md#all-tubes).
-4. [Clean the digits](digit-cleaning.md#clean-the-digits) that are never shown.
+4. Clean the digits that are never shown, [automatically](digit-cleaning.md#automatic-cleaning) or
+   [by hand](digit-cleaning.md#clean-the-digits-by-hand).
 
 The sensors **Tube 1-6 Wear** show how many hours your tubes have collected since this firmware was installed, converted to full
 brightness.

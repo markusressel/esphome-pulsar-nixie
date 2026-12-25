@@ -9,7 +9,7 @@ The clock can't measure this. It estimates it from what the tubes showed, as **n
 certain digit. Each minute in which the digit is lit takes away an hour.
 
 When a digit reaches the **Neglect Warning Threshold** (100 hours by default), **Neglect Warning** switches on. **Most Neglected Digit** says
-which one it is. Nothing starts by itself.
+which one it is.
 
 An automation can send you a message:
 
@@ -26,7 +26,49 @@ actions:
 
 The entity ID may differ on your system.
 
-## Clean the digits
+## Automatic cleaning
+
+Switch **Automatic Cleaning** on, and the clock cleans neglected digits by itself. It is off by default, because the time disappears
+meanwhile. The clock keeps this setting over restarts and updates.
+
+- It cleans one digit of a single tube at a time, for a minute, beginning with the most neglected one. That takes away 6 hours of neglect.
+- It starts when a digit reaches the **Automatic Cleaning Threshold**, 24 hours by default. Digits that the time shows wait up to about
+  20 hours for their turn, so a lower value cleans them for nothing. Keep the Neglect Warning Threshold above it: the warning then tells
+  you that the cleaning doesn't keep up.
+- It also works while "Tubes" is off.
+- The time is back for at least 4 minutes between two cleanings. After a start of the clock it waits for 5 minutes.
+- It never hides a timer, a text with a duration, or values on cue, and ends at once when one of them starts. The same goes for
+  **Calibration**.
+- Switching **Clean Digits Now** off while it runs stops it. The next one comes after an hour at the earliest.
+
+### Not while somebody is in the room
+
+As long as **Prevent Automatic Cleaning** is on, the clock starts no automatic cleaning, and it stops a running one at once. The time it
+ran still counts. This automation follows a presence sensor:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_room_presence
+  # the clock forgets it when it restarts
+  - trigger: state
+    entity_id: switch.nixiepixel_digit_cleaning_prevent_automatic_cleaning
+    from: "unavailable"
+  # and after 24 hours
+  - trigger: time_pattern
+    hours: "/1"
+actions:
+  # also on while the presence is unknown
+  - action: "switch.turn_{{ 'off' if is_state('binary_sensor.living_room_presence', 'off') else 'on' }}"
+    target:
+      entity_id: switch.nixiepixel_digit_cleaning_prevent_automatic_cleaning
+```
+
+The switch goes off by itself 24 hours after it was last switched on, so that a broken automation can't block the cleaning for good.
+Switching it on again starts the 24 hours anew, also while it is on. To switch the automatic cleaning off for good, use **Automatic
+Cleaning**.
+
+## Clean the digits by hand
 
 Choose **Cleaning Tube**, **Cleaning Digit** and **Cleaning Duration**, and switch **Clean Digits Now** on. The clock then lights
 these digits with full brightness instead of showing the time, also when "Tubes" is off, and goes back by itself. "All" digits take
@@ -42,7 +84,7 @@ data:
   minutes: 10
 ```
 
-Switching **Clean Digits Now** off stops it early.
+Switching **Clean Digits Now** off stops it early. A cleaning by hand always runs, whatever the switches for the automatic one say.
 
 The flipping [effects and animations](animations.md) light each digit only for a fraction of a second. That is too short to clean it.
 
