@@ -885,12 +885,14 @@ interval:
             App.safe_reboot();
           }
           id(address_end) = nixie_tubes::NO_ADDRESS;
+          #if USE_NETWORK_IPV4
           for (const auto &address : wifi::global_wifi_component->get_ip_addresses()) {
             if (address.is_ip4() && address.is_set()) {
               const esp_ip4_addr_t ip4 = address;
               id(address_end) = esp_ip4_addr4(&ip4);
             }
           }
+          #endif
 
 light:
   - platform: monochromatic

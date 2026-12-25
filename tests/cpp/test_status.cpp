@@ -412,6 +412,26 @@ TEST(Status, AFlappingWifi) {
   EXPECT_EQ(pending.timeline_, (Timeline{{0, State::BOOT}, {BOOT, State::NONE}, {30 * SECOND, State::PENDING}}));
 }
 
+TEST(Status, TheAddressNeverStartsWithoutTheWifi) {
+  // the address is kept for 10 s without Wi-Fi, and its 30 s are over in between
+  for (const uint32_t lost : {20100U, 21000U, 25000U, 29900U}) {
+    SCOPED_TRACE(lost);
+    StatusClock clock(power_on(WIFI));
+    clock.run_to(lost);
+    clock.inputs_ = power_on(NO_WIFI);
+    EXPECT_FALSE(clock.run_to_state(State::PENDING, MINUTE));
+    // with the Wi-Fi the 30 s start anew
+    clock.inputs_ = power_on(WIFI);
+    EXPECT_FALSE(clock.run_to_state(State::PENDING, 29 * SECOND));
+    EXPECT_TRUE(clock.run_to_state(State::PENDING, 2 * SECOND));
+  }
+  // the same for a hint
+  StatusClock clock(power_on(WIFI));
+  clock.run_to(12 * MINUTE + 50 * SECOND);
+  clock.inputs_ = power_on(NO_WIFI);
+  EXPECT_FALSE(clock.run_to_state(State::PENDING, 30 * SECOND));
+}
+
 TEST(Status, TheWifiComesBackDuringAHint) {
   StatusClock clock(NO_WIFI);
   clock.run_to(5 * MINUTE + 54 * SECOND);
@@ -583,7 +603,7 @@ TEST(Status, TheNextChangeOfTheBrightnessDoesNotJump) {
 }
 
 TEST(Status, TheTimeComesInWithTheWakeAnimation) {
-  for (int i = 0; i <= static_cast<int>(SwitchAnimation::FLICKER); i++) {
+  for (int i = 0; i <= static_cast<int>(SwitchAnimation::SLOT_MACHINE); i++) {
     SCOPED_TRACE(i);
     StatusClock clock(power_on(WITH_HOME_ASSISTANT));
     clock.display_.set_wake_animation(static_cast<SwitchAnimation>(i));

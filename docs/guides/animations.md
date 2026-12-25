@@ -100,7 +100,7 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 | One by one, From the center, Slide in | Off | On | The first tubes would appear almost in the dark. Each digit still comes softly. |
 | Count up, Flip in sequence | Off | On | All tubes light up together within 0.3 seconds, instead of being dark for the first digits |
 | One by one, flipping; From the center, flipping | Off | On, or off for clearer flips | The digit fade takes as long as the flip of the tube, so the flip starts dark |
-| Slot machine | Off | On | Wake Fade would hide the fast start, but every tube stops after its end. With it off, you see the whole animation. |
+| Slot machine | Off | On | Wake Fade would hide the fast start, and the first three tubes stop before it ends. With it off, you see the whole animation. |
 | Flicker | Off | Off | The first flashes have the full brightness. With the digit fade they start at 40 %, which is softer. |
 
 The same goes for **Sleep Fade** and **Sleep Digit Fade**, only backwards: with Sleep Fade, the end of the animation is almost in the dark.

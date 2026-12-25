@@ -47,5 +47,8 @@ wifi:
   new device, and with another key neither Home Assistant nor the update over Wi-Fi can connect.
 - **Pin a commit** instead of `main` for builds that only change when you want them to.
 - ESPHome says "Found and merged multiple configurations for ota". That is right: the package switches the tubes off during an update.
+- **Your own `on_client_connected` (`api:`) and `on_disconnect` (`wifi:`) have to be lists of actions**, without `then:`. ESPHome joins lists, but
+  with `then:` yours replace the ones of the package, without a warning. The clock then doesn't notice Home Assistant, and shows its
+  [address](status.md#waiting-for-home-assistant) after every start.
 - You can change what is in the package with
   [`!extend` and `!remove`](https://esphome.io/components/packages/#extend).

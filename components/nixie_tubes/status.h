@@ -143,7 +143,9 @@ class Status {
     if (this->first_connection_)
       return State::CONNECTING;
     const bool pending = in.power_on && !in.set_up && this->with_address_ms_ >= WAIT_FOR_HOME_ASSISTANT_MS;
-    if (pending && this->pending_ms_ < PENDING_MS)
+    // it goes on without the Wi-Fi for a moment, but doesn't start then
+    const bool has_address = this->without_address_ms_ == 0;
+    if (pending && this->pending_ms_ < PENDING_MS && (this->state_ == State::PENDING || has_address))
       return State::PENDING;
     if (this->hint_) {
       const uint32_t elapsed = this->last_update_ - this->start_;
@@ -155,7 +157,7 @@ class Status {
       hint = true;
       if (this->without_wifi_ms_ >= WIFI_LOST_MS)
         return State::WIFI_LOST;
-      if (pending && this->running_ms_ < PENDING_HINTS_MS)
+      if (pending && has_address && this->running_ms_ < PENDING_HINTS_MS)
         return State::PENDING;
       hint = false;
     }

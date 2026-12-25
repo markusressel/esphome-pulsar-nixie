@@ -31,7 +31,7 @@ It always ends at the end of a pass. If the Wi-Fi is there within the first seco
 
 ### The Wi-Fi is gone
 
-The same digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the Wi-Fi has
+A digit wanders there and back once, for 2.4 seconds, at second 53 of every minute. The time is there in between. It comes when the Wi-Fi has
 been gone for 5 minutes, or didn't come for 5 minutes after the start. After 10 minutes without Wi-Fi the clock
 [restarts](troubleshooting.md#the-clock-restarts-now-and-then), which starts these times anew.
 
