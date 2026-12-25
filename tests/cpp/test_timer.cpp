@@ -199,6 +199,7 @@ TEST(Timer, RunsWhileTheTubesAreOff) {
 TEST(HourFormat, TwelveHours) {
   ClockDisplay display = clock_with_time();
   display.set_twelve_hours(true);
+  display.set_leading_zero(LeadingZero::SHOW);
   struct Case {
     uint8_t hour, shown;
   };

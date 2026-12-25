@@ -258,6 +258,8 @@ the code of the firmware:
 
 - **Time Format** (on the device "NixiePixel"): "hh:mm:ss", or "hh:mm" on the first four tubes. The last two tubes and the dot before
   them are dark then. The timer always has its seconds.
+- **Leading Zero** (on the device "NixiePixel"): whether it is 09:05 or 9:05. Without the zero the first tube is dark until 10. By default that is
+  so with 12 hours, and not with 24.
 - **Dots Blink**: whether the dots light up every 2 seconds, every second, always or never. "Pendulum" swings the light between the two
   dots: the left one is lit in the even seconds, the right one in the odd ones, with a soft change of 0.2 seconds. It goes on during
   the wake and sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up softly every 2 seconds.

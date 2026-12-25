@@ -10,11 +10,15 @@ static std::string speed_name(const ::testing::TestParamInfo<int> &info) { retur
 
 struct Format {
   bool twelve_hours, show_seconds;
+  LeadingZero leading_zero;
 };
-constexpr Format FORMATS[] = {{false, true}, {true, true}, {false, false}, {true, false}};
+constexpr Format FORMATS[] = {{false, true, LeadingZero::AUTOMATIC}, {true, true, LeadingZero::AUTOMATIC}, {false, false, LeadingZero::HIDE},
+                              {true, false, LeadingZero::SHOW},      {false, true, LeadingZero::HIDE}};
 static void set_format(LoopClock &clock, const Format &format) {
   clock.twelve_hours = format.twelve_hours;
   clock.show_seconds = format.show_seconds;
+  clock.leading_zero = format.leading_zero;
+  clock.display.set_leading_zero(format.leading_zero);
   clock.display.set_twelve_hours(format.twelve_hours);
   clock.display.set_show_seconds(format.show_seconds);
 }
@@ -71,7 +75,7 @@ TEST_P(DigitEffect, CanStartAtAnyTime) {
       clock.display.set_effect_speed(GetParam());
       // another format, and a text that goes to other digits and dark tubes and then gives way to the time
       switch (start / 10 % 3) {
-        case 0: set_format(clock, FORMATS[start / 30 % 4]); break;
+        case 0: set_format(clock, FORMATS[start / 30 % 5]); break;
         case 1: clock.display.show_text("90 5", 300, clock.now); break;
         default:
           clock.display.show_text("90 5", 0, clock.now);
@@ -226,7 +230,7 @@ static LoopClock switching_clock(SwitchAnimation animation, uint32_t start, uint
   clock.display.set_wake_digit_fade(start % 20 == 0);
   clock.display.set_sleep_digit_fade(start % 30 == 0);
   clock.display.set_switch_speed(speed);
-  set_format(clock, FORMATS[start / 10 % 4]);
+  set_format(clock, FORMATS[start / 10 % 5]);
   return clock;
 }
 

@@ -58,7 +58,7 @@ Both effects block the clock loop (`0x42004e4a`) while they run. `components/nix
   switched on, for 2 s each. Ours has them too, rounded instead of cut off.
 - The date (`0x42004c52`) is DD MM YY or MM DD YY, with both dots lit.
 - The temperature (`0x42004d50`) is on tubes 2 and 3, counted from 0. Below 0 it shows 0, ours leaves it out.
-- With 12 hours, 0 is shown as 12, and the leading zero stays (`0x42004870`).
+- With 12 hours, 0 is shown as 12, and the leading zero stays (`0x42004870`). Ours leaves it out then, unless **Leading Zero** is "Show".
 
 ## Cathode protection ("repair mode")
 

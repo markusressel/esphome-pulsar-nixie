@@ -9,6 +9,8 @@ the entities.
 - **Backlight**: the LEDs behind the tubes.
 - **Temperature**, **Humidity**, **Pressure**: measured by the sensor in the clock.
 - **Hour Format**: 24 h or 12 h. With 12 h, midnight and noon are 12.
+- **Leading Zero**: whether the hours before 10 start with a 0. "Automatic" (the default) shows it with 24 h (09:05) and leaves it out with 12 h
+  (9:05). "Show" and "Hide" are for both. Only the time changes, not the clock faces, the values or the timer.
 - **Time Format**: with or without the seconds.
 - **Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md).
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".

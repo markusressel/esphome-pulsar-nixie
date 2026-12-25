@@ -368,12 +368,12 @@ TEST(ClockDisplay, AnotherFormatComesWithTheWholeDigitEffect) {
         // the tens of the hours
         faded += picture.lit_us[0] < SLOT_US;
         if (picture.lit_us[0] == SLOT_US) {
-          EXPECT_EQ(picture.digits[0], faded > 0 ? 0 : 1) << start << " " << t;
+          EXPECT_EQ(picture.digits[0], faded > 0 ? BLANK : 1) << start << " " << t;
         }
       }
     };
     run_to(1990);
-    EXPECT_EQ(display.get_picture(1990).digits, (Digits{0, 3, 0, 0, 0, 3})) << start;
+    EXPECT_EQ(display.get_picture(1990).digits, (Digits{BLANK, 3, 0, 0, 0, 3})) << start;
     // 400 ms
     EXPECT_GE(faded, 38) << start;
     EXPECT_LE(faded, 40) << start;
@@ -410,13 +410,42 @@ TEST(ClockDisplay, TheSecondsComeAndGoAtOnceWithoutADigitEffect) {
   EXPECT_EQ(display.get_picture(200).digits, (Digits{1, 5, 0, 0, 0, 1}));
 }
 
+TEST(ClockDisplay, TheLeadingZeroOfTheHours) {
+  struct Case {
+    LeadingZero leading_zero;
+    bool twelve_hours;
+    uint8_t hour, tens, ones;
+  };
+  constexpr Case CASES[] = {
+      {LeadingZero::AUTOMATIC, false, 9, 0, 9},    {LeadingZero::AUTOMATIC, true, 9, BLANK, 9}, {LeadingZero::AUTOMATIC, true, 21, BLANK, 9},
+      {LeadingZero::SHOW, false, 9, 0, 9},         {LeadingZero::SHOW, true, 21, 0, 9},         {LeadingZero::HIDE, false, 9, BLANK, 9},
+      {LeadingZero::HIDE, false, 0, BLANK, 0},     {LeadingZero::HIDE, true, 21, BLANK, 9},     {LeadingZero::HIDE, false, 10, 1, 0},
+      {LeadingZero::HIDE, false, 20, 2, 0},        {LeadingZero::AUTOMATIC, true, 0, 1, 2},     {LeadingZero::AUTOMATIC, true, 12, 1, 2},
+  };
+  for (const Case &c : CASES) {
+    ClockDisplay display = awake_display();
+    display.set_twelve_hours(c.twelve_hours);
+    display.set_leading_zero(c.leading_zero);
+    display.set_time(c.hour, 5, 7, 0);
+    EXPECT_EQ(display.get_picture(100).digits, (Digits{c.tens, c.ones, 0, 5, 0, 7})) << int(c.leading_zero) << " " << int(c.hour);
+  }
+  // it changes at once, and only in the time
+  ClockDisplay display = awake_display();
+  display.set_time(9, 5, 7, 0);
+  display.get_picture(0);
+  display.set_leading_zero(LeadingZero::HIDE);
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{BLANK, 9, 0, 5, 0, 7}));
+  display.start_timer(5, 200);
+  EXPECT_EQ(display.get_picture(200).digits, (Digits{0, 0, 0, 0, 0, 5}));
+}
+
 TEST(ClockDisplay, TwoFormatsCanChangeAtOnce) {
   ClockDisplay display = awake_display();
   display.set_time(15, 0, 1, 0);
   display.get_picture(0);
   display.set_twelve_hours(true);
   display.set_show_seconds(false);
-  EXPECT_EQ(display.get_picture(100).digits, (Digits{0, 3, 0, 0, BLANK, BLANK}));
+  EXPECT_EQ(display.get_picture(100).digits, (Digits{BLANK, 3, 0, 0, BLANK, BLANK}));
 }
 
 TEST(ClockDisplay, SomethingElseEndsTheEffectOverTheTime) {
