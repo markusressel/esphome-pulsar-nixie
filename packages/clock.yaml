@@ -14,6 +14,9 @@ esphome:
     - id: effects_device
       name: NixiePixel Effects
       relation: child
+    - id: values_device
+      name: NixiePixel Values
+      relation: child
     - id: brightness_device
       name: NixiePixel Brightness
       relation: child
@@ -281,7 +284,7 @@ switch:
       - lambda: id(tubes).set_status_display(false);
   - platform: template
     name: Show Humidity
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:water-percent
     entity_category: config
     optimistic: true
@@ -813,7 +816,7 @@ select:
   - platform: template
     # for the nixie effect, the date, the temperature, the pressure and the humidity
     name: Show Every
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:timer-refresh
     entity_category: config
     options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
@@ -866,7 +869,7 @@ select:
       - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i), millis());
   - platform: template
     name: Show Extra Face
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:clock-star-four-points-outline
     entity_category: config
     options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
@@ -911,7 +914,7 @@ select:
       - lambda: id(tubes).set_wave_direction(static_cast<nixie_tubes::WaveDirection>(i), millis());
   - platform: template
     name: Show Date
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:calendar
     entity_category: config
     options: ["Off", DD.MM.YY, MM.DD.YY]
@@ -923,7 +926,7 @@ select:
       - lambda: id(tubes).set_date_format(static_cast<nixie_tubes::DateFormat>(i));
   - platform: template
     name: Show Temperature
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:thermometer
     entity_category: config
     options: ["Off", °C, °F]
@@ -935,7 +938,7 @@ select:
       - lambda: id(tubes).set_temperature_unit(static_cast<nixie_tubes::TemperatureUnit>(i));
   - platform: template
     name: Show Pressure
-    device_id: effects_device
+    device_id: values_device
     icon: mdi:gauge
     entity_category: config
     options: ["Off", mbar, mmHg, inHg]

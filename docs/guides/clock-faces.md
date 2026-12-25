@@ -3,7 +3,7 @@
 The clock can show more than the time:
 
 - **Clock Face** on the device "NixiePixel" replaces the time.
-- **Show Extra Face** on the device "NixiePixel Effects" shows a face for 6 seconds, as often as **Show Every** says, after the date and the
+- **Show Extra Face** on the device "NixiePixel Values" shows a face for 6 seconds, as often as **Show Every** says, after the date and the
   values of the sensor.
 
 | Face | Shows | At 18:00:00 |

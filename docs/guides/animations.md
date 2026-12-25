@@ -1,6 +1,7 @@
 # Animations and effects
 
-All settings are on the device "NixiePixel Effects" in Home Assistant.
+The settings are on the device "NixiePixel Effects" in Home Assistant. **Show Every** and the [values](#date-temperature-pressure-and-humidity)
+are on "NixiePixel Values".
 
 | Setting | When it plays |
 |---|---|
