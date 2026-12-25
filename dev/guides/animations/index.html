@@ -677,6 +677,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#slot-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Slot machine
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1564,6 +1575,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#slot-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Slot machine
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#suggested-fades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1752,8 +1774,8 @@ animation backwards.</p>
 <ul>
 <li><strong>Wake Fade</strong> and <strong>Sleep Fade</strong> fade the brightness of the whole display meanwhile, with every animation. Without them and
   without an animation the tubes switch at once.</li>
-<li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. In "Count up" and "Flip in sequence"
-  all of them do that together. "None" doesn't change with them.</li>
+<li><strong>Wake Digit Fade</strong> and <strong>Sleep Digit Fade</strong> fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence"
+  and "Slot machine" all of them do that together. "None" doesn't change with them.</li>
 </ul>
 <p>Which of them suit which animation: <a href="#suggested-fades">Suggested fades</a>.</p>
 <p>The pictures are drawn by the code of the firmware, in real time and with the fade of each digit. They show the wake animation, the time, and
@@ -1786,6 +1808,13 @@ the sleep animation.</p>
 <p>The tubes ignite in no particular order, and flicker until they are stable, like old neon tubes. It is different every
 time: the order, how long each tube takes, and the flickering itself.</p>
 <p><img alt="Animation &quot;Flicker&quot;" src="../../images/animation-flicker.svg" /></p>
+<h3 id="slot-machine">Slot machine<a class="headerlink" href="#slot-machine" title="Permanent link">&para;</a></h3>
+<p>All tubes roll through the digits at once, fast at first. Each one slows down until you can read the single digits, and stops at its own.
+The first tube stops after 1 second, the others follow from the left every 0.2 seconds. With 2 seconds it is the longest animation. As a
+sleep animation the last tube starts to roll first, and all of them go dark together at full speed.</p>
+<p><img alt="Animation &quot;Slot machine&quot;" src="../../images/animation-slot-machine.svg" /></p>
+<p>While it plays, the time changes without the digit effect and the nixie effect, so that each tube stops at the right digit. If the second
+changes meanwhile, the last tube rolls one digit further.</p>
 <h3 id="suggested-fades">Suggested fades<a class="headerlink" href="#suggested-fades" title="Permanent link">&para;</a></h3>
 <p>All four fades are on by default, which is the softest look. <strong>Wake Fade</strong> then hides the start of most animations: it takes a second, and
 in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %. These settings show more of the animation. The ones for
@@ -1829,6 +1858,12 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 <td>Off</td>
 <td>On, or off for clearer flips</td>
 <td>The digit fade takes as long as the flip of the tube, so the flip starts dark</td>
+</tr>
+<tr>
+<td>Slot machine</td>
+<td>Off</td>
+<td>On</td>
+<td>Wake Fade would hide the fast start, but every tube stops after its end. With it off, you see the whole animation.</td>
 </tr>
 <tr>
 <td>Flicker</td>
@@ -1904,6 +1939,7 @@ the code of the firmware:</p>
 <ul>
 <li>To keep <strong>Wake Fade</strong> and still see more of the animation, set <strong>Animation Speed</strong> to 50 %. Most animations then go on for at least
   0.6 seconds after the fade. "From the center, flipping" is too short for that.</li>
+<li>"Slot machine" takes 2 seconds at 100 %. If that is too long for you, try 130 to 150 %. The faster it is, the less you see of the slowdown.</li>
 <li>With "Flip in sequence" as the digit effect, keep <strong>Effect Speed</strong> at 60 % or more: even six digits are then done within the second.</li>
 <li>With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
   and without a pause at 50 %.</li>
