@@ -4,13 +4,15 @@
 
 Look at the print on the board and compare it with [Supported hardware](../hardware/index.md). So far that is one board:
 
-- **[IN-16x6 v1.0](../hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right:
+- **[IN-16x6 v1.0](../hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right. The controller and the other
+  modules have to look like in this photo too:
 
 ![The board, with "IN-16x6 v1.0" at the bottom right](../images/board-in-16x6-v1.0.jpg)
 
 !!! danger "Another board?"
-    Don't flash it. The clock exists with other boards: the one in the product photos has a different ESP32 module. The pins may differ,
-    and wrong pins can damage the tubes or the driver.
+    Don't flash it. The clock exists with other boards: the photos of the shop show an older one with a large ESP32 module,
+    and one that is also called IN-16x6 v1.0 but has a red controller board. The pins may differ, and wrong pins can damage the tubes or the
+    driver.
 
     You can help to get yours supported, with a coding agent: [Add your board](../hardware/add-a-board.md).
 

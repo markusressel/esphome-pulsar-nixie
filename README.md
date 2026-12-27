@@ -47,8 +47,8 @@ Like the original it works locally, but it reports changes by itself (push), whi
 
 | Board | Controller | Status |
 |---|---|---|
-| **[IN-16x6 v1.0](docs/hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right | ESP32-C3 SuperMini | Supported |
-| [Others](docs/hardware/index.md), like the one in the product photo | | [Findings wanted](docs/hardware/add-a-board.md) |
+| **[IN-16x6 v1.0](docs/hardware/in-16x6-v1.0/index.md)**, printed above the connectors at the bottom right, with modules like in [our photo](docs/images/board-in-16x6-v1.0.jpg) | ESP32-C3 SuperMini | Supported |
+| [Others](docs/hardware/index.md), also those in the photos of the shop | | [Findings wanted](docs/hardware/add-a-board.md) |
 
 > [!CAUTION]
 > Only flash a supported board: others may use other pins, and wrong pins can damage the tubes or the driver.
