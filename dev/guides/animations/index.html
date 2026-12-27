@@ -2322,14 +2322,55 @@ the code of the firmware:</p>
 <li><strong>Leading Zero</strong> (on the device "NixiePixel"): whether it is 09:05 or 9:05. Without the zero the first tube is dark until 10. By default that is
   so with 12 hours, and not with 24.</li>
 <li><strong>Dots Blink</strong>: whether the dots light up every 2 seconds, every second, always or never. "Pendulum" swings the light between the two
-  dots: the left one is lit in the even seconds, the right one in the odd ones, with a soft change of 0.2 seconds. It goes on during
-  the wake and sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up softly every 2 seconds.</li>
+  dots: the left one is lit in the even seconds, the right one in the odd ones. It goes on during the wake and
+  sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up every 2 seconds.
+  "Blip" lights up both dots for 0.1 seconds, exactly when the second changes.</li>
 <li><strong>Dots Blink Duration</strong>: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
   with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
-  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less than 800 ms, both dots are dark for a moment between two swings.</li>
+  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less, both dots are dark for a moment between two swings.
+  "Blip" doesn't use it.</li>
+<li><strong>Dots Fade In</strong>, <strong>Dots Fade Out</strong>: whether blinking dots get bright and dark softly, also with "Pendulum": with both
+  off, the light jumps between the dots. Both are on by default. Like the digit effects, a fade starts early and ends when the dots would switch
+  without it: the fade in with the second, the fade out with the end of <strong>Dots Blink Duration</strong>. So the dots and the digits finish together.
+  "Blip" only has the fade out, and only after its flash, so that it stays exact.</li>
+<li><strong>Dots Fade Length</strong>: how long each of these fades takes, from 25 to 200 % of the time in which the <strong>Digit Effect</strong> brings in a new
+  digit. With 100 %, the default, the dots light up together with the new digit, also with another <strong>Effect Speed</strong>. A fade is shorter if
+  the dots aren't lit or dark for that long, and the other one then too. For long fades, choose a longer <strong>Dots Blink Duration</strong>.</li>
 </ul>
-<p><img alt="Dots &quot;Pendulum&quot;" src="../../images/dots-pendulum.svg" /></p>
-<p>The timer, the date, the <a href="../clock-faces/">clock faces</a> and a text have their own dots.</p>
+<table>
+<thead>
+<tr>
+<th>Digit Effect</th>
+<th>A fade at 100 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flip in sequence</td>
+<td>0.1 seconds, like one digit. If more digits change, they start before the dots.</td>
+</tr>
+<tr>
+<td>Flip all</td>
+<td>0.5 seconds</td>
+</tr>
+<tr>
+<td>Fade, Crossfade, Odometer</td>
+<td>0.2 seconds: the second half, in which the new digit is brighter than the old one</td>
+</tr>
+<tr>
+<td>Cathode order</td>
+<td>0.15 seconds, about the average of the last digit</td>
+</tr>
+<tr>
+<td>None, Glow</td>
+<td>0.1 seconds at every <strong>Effect Speed</strong>: the digits change at once</td>
+</tr>
+</tbody>
+</table>
+<p>Divide the other ones by the <strong>Effect Speed</strong>: at 50 % they take twice as long.</p>
+<p><img alt="Dots &quot;Pendulum&quot; with both fades" src="../../images/dots-pendulum.svg" /></p>
+<p>The timer, the date and a text have their own dots. The <a href="../clock-faces/">clock faces</a> too, unless you choose a mode with <strong>Clock Face Dots</strong>.
+<strong>Dots Blink Duration</strong> and the fades above then apply to them as well.</p>
 <h2 id="date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity<a class="headerlink" href="#date-temperature-pressure-and-humidity" title="Permanent link">&para;</a></h2>
 <p><strong>Show Date</strong> (as DD.MM.YY or MM.DD.YY), <strong>Show Temperature</strong> (in °C or °F), <strong>Show Pressure</strong> (in mbar, mmHg or inHg) and <strong>Show
 Humidity</strong> show the values for 2 seconds each, in this order, as often as <strong>Show Every</strong> says. They come and go with the nixie effect.
