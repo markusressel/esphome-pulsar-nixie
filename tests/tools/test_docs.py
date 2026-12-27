@@ -63,6 +63,11 @@ def test_all_effects_are_documented():
     assert '"Blip"' in guide
 
 
+def test_the_clock_faces_have_all_dots_modes():
+    # the position of the option is the mode
+    assert get_options("Clock Face Dots") == ["Automatic", *get_options("Dots Blink")]
+
+
 def test_every_effect_option_has_its_effect():
     # the position of the option is the index of the table
     tables = re.findall(r"static const Effect EFFECTS\[\] = \{(.+?)\};", CONFIG, re.DOTALL)

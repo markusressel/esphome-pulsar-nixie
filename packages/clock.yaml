@@ -937,6 +937,24 @@ select:
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
+  # On the clock faces. "Automatic": each face has its own dots.
+  - platform: template
+    name: Clock Face Dots
+    device_id: effects_device
+    icon: mdi:dots-horizontal
+    entity_category: config
+    options: [Automatic, Every 2 seconds, Every second, Always on, "Off", Pendulum, Blip]
+    initial_option: Automatic
+    restore_value: true
+    optimistic: true
+    on_value:
+      # "Automatic", and then the same order as in "Dots Blink"
+      - lambda: |-
+          if (i == 0) {
+            id(tubes).set_face_dots_mode({});
+          } else {
+            id(tubes).set_face_dots_mode(static_cast<nixie_tubes::DotsMode>(i - 1));
+          }
   - platform: template
     name: Ambient Wave Direction
     device_id: effects_device

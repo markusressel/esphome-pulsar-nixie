@@ -109,7 +109,7 @@ class RandomClock {
   void do_something_() {
     const uint32_t now = this->now_;
     ClockDisplay &display = this->display_;
-    switch (this->below_(36)) {
+    switch (this->below_(37)) {
       case 0: display.start_timer(this->below_(20), now); break;
       case 1: display.stop_timer(now); break;
       case 2: display.show_text("LEET 42", this->below_(5000), now); break;
@@ -150,6 +150,11 @@ class RandomClock {
         display.set_dots_fade_in(this->below_(2));
         display.set_dots_fade_out(this->below_(2));
         break;
+      case 36: {
+        const int mode = this->below_(DOTS_MODE_COUNT + 1);
+        display.set_face_dots_mode(mode == 0 ? std::nullopt : std::optional(static_cast<DotsMode>(mode - 1)));
+        break;
+      }
       case 35: display.set_dots_fade_duration(this->below_(1001)); break;
       case 33: display.set_ambient_interval(static_cast<AmbientEffect>(this->below_(3)), 20 + this->below_(100), now); break;
       case 32: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;

@@ -15,6 +15,15 @@ The clock can show more than the time:
 | Binary | Hours, minutes and seconds in binary, for 2 seconds each | `010010` for the hours |
 | Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
 
+**Clock Face Dots** on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:
+
+- "Automatic" (the default): each face has its own dots. They are steady where they separate numbers, tell the unit in "Binary", and are
+  dark in the others.
+- Every other option is one of [**Dots Blink**](animations.md#time-and-dots), and works on all faces, independently of the dots of the time.
+  "Pendulum" or "Blip" show the seconds passing on "Seconds left today", for example. With "Binary" you then no longer see which unit it is.
+
+The zeros at the end of a countdown always blink together with their dots.
+
 A [timer](timer.md) and a [text](show-text.md) go first.
 
 ## Countdown

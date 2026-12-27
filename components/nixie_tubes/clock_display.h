@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <optional>
 
 #include "ambient.h"
 #include "effects.h"
@@ -114,6 +115,8 @@ class ClockDisplay {
     this->update_format_();
   }
   void set_dots_mode(DotsMode mode) { this->dots_mode_ = mode; }
+  /// The same for the faces. Without a mode each face has its own dots.
+  void set_face_dots_mode(std::optional<DotsMode> mode) { this->face_dots_mode_ = mode; }
   /// From the change of the second. 1000 ms are the whole second.
   void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
   /// Whether blinking dots get bright softly from the change of the second, and dark softly when their duration is over.
@@ -240,11 +243,9 @@ class ClockDisplay {
     // turning around in the middle of the other animation continues from there
     const float left = this->get_switch_time_left_(now);
     // they are on while the tubes wake up, so also when that is interrupted
-    if (this->dots_mode_ == DotsMode::OFF) {
-      this->switch_dots_light_ = 0.0f;
-    } else {
-      this->switch_dots_light_ = awake || left > 0.0f ? 1.0f : this->get_blink_light_(0, now);
-    }
+    FacePicture face;
+    const DotsMode mode = this->get_shown_face_(now, face) ? this->face_dots_mode_.value_or(this->dots_mode_) : this->dots_mode_;
+    this->switch_dots_light_ = awake || left > 0.0f ? 1.0f : this->get_blink_light_(mode, 0, now);
     // "Flicker" is different every time, but not when it turns around
     if (left <= 0.0f)
       this->switch_seed_ = scramble(now);
@@ -507,7 +508,7 @@ class ClockDisplay {
     // the next nixie effect or value can come with the next minute
     if (after_hint && this->second_ * 1000 + (now - this->second_start_) + this->get_switch_duration_() >= 60000)
       return;
-    this->switch_dots_light_ = this->dots_mode_ != DotsMode::OFF;
+    this->switch_dots_light_ = 1.0f;
     this->switch_seed_ = scramble(now);
     this->switch_start_ = now;
     this->switching_ = true;
@@ -709,30 +710,40 @@ class ClockDisplay {
     if (this->value_ == Value::TEXT)
       return this->text_dots_[dot];
     FacePicture face;
-    if (this->get_shown_face_(now, face))
-      return face.dots[dot];
+    if (this->get_shown_face_(now, face)) {
+      // the zeros at the end of the countdown blink together with their dots
+      if (!this->face_dots_mode_ || face.blinking)
+        return face.dots[dot];
+      return this->get_mode_light_(*this->face_dots_mode_, dot, now);
+    }
     if (this->value_ != Value::NONE)
       return this->value_ == Value::DATE;
     if (this->timer_active_)
       return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
     if (dot == 1 && !this->show_seconds_)
       return 0.0f;
-    // goes on in the animations: it is never dark like the other modes
-    if (this->dots_mode_ == DotsMode::PENDULUM)
-      return this->get_blink_light_(dot, now);
-    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_light_ : this->get_blink_light_(dot, now);
+    return this->get_mode_light_(this->dots_mode_, dot, now);
+  }
+  /// Also in the wake-up and sleep animations
+  float get_mode_light_(DotsMode mode, uint8_t dot, uint32_t now) const {
+    if (mode == DotsMode::OFF)
+      return 0.0f;
+    // the pendulum goes on in the animations: it is never dark like the other modes
+    if (mode != DotsMode::PENDULUM && this->get_switch_time_left_(now) > 0.0f)
+      return this->switch_dots_light_;
+    return this->get_blink_light_(mode, dot, now);
   }
   /// Only in PENDULUM it depends on the dot
-  float get_blink_light_(uint8_t dot, uint32_t now) const {
-    if (this->second_ == UNKNOWN || this->dots_mode_ == DotsMode::OFF)
+  float get_blink_light_(DotsMode mode, uint8_t dot, uint32_t now) const {
+    if (this->second_ == UNKNOWN || mode == DotsMode::OFF)
       return 0.0f;
-    const bool blip = this->dots_mode_ == DotsMode::BLIP;
-    const bool pendulum = this->dots_mode_ == DotsMode::PENDULUM;
-    const uint32_t period = pendulum || this->dots_mode_ == DotsMode::EVERY_2_SECONDS ? 2000 : 1000;
+    const bool blip = mode == DotsMode::BLIP;
+    const bool pendulum = mode == DotsMode::PENDULUM;
+    const uint32_t period = pendulum || mode == DotsMode::EVERY_2_SECONDS ? 2000 : 1000;
     // the even seconds, or the odd ones for the right dot of the pendulum
     const bool lit_second = period == 1000 || this->second_ % 2 == (pendulum ? dot : 0);
     const uint32_t lit = blip ? BLIP_MS : this->dots_duration_;
-    if (this->dots_mode_ == DotsMode::STEADY || lit >= period)
+    if (mode == DotsMode::STEADY || lit >= period)
       return 1.0f;
     // the next second can come a bit late: no gap then
     const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (lit_second ? 0 : 1000);
@@ -997,6 +1008,7 @@ class ClockDisplay {
   uint32_t count_up_start_{0};
   bool show_seconds_{true};
   DotsMode dots_mode_{DotsMode::EVERY_2_SECONDS};
+  std::optional<DotsMode> face_dots_mode_;
   uint32_t dots_duration_{1000};
   bool dots_fade_in_{false};
   bool dots_fade_out_{false};

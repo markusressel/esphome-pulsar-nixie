@@ -282,14 +282,15 @@ the code of the firmware:
   with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less, both dots are dark for a moment between two swings.
   "Blip" doesn't use it.
 - **Dots Fade In**, **Dots Fade Out**: whether blinking dots get bright and dark softly, also with "Pendulum": with both
-  off, the light jumps between the dots. Both are on by default. The fade in starts with the second, the fade out when **Dots Blink Duration** is over. "Blip" only
-  has the fade out, so that it stays exact.
+  off, the light jumps between the dots. Both are on by default. The fade in starts with the second, the fade out when **Dots Blink
+  Duration** is over. "Blip" only has the fade out, so that it stays exact.
 - **Dots Fade Duration**: how long each of these fades takes, from 50 to 1000 ms. 100 ms by default. A fade is shorter
   if the dots aren't lit or dark for that long.
 
 ![Dots "Pendulum" with both fades](../images/dots-pendulum.svg)
 
-The timer, the date, the [clock faces](clock-faces.md) and a text have their own dots.
+The timer, the date and a text have their own dots. The [clock faces](clock-faces.md) too, unless you choose a mode with **Clock Face Dots**.
+The duration and the fades above then apply to them as well.
 
 ## Date, temperature, pressure and humidity
 

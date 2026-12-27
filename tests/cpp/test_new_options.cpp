@@ -483,6 +483,76 @@ TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10601)), 0.5f);
 }
 
+constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP};
+
+/// Shows a face in an even second that starts at 10000, with a countdown and a count up of a few hours
+ClockDisplay with_face(Face face) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_face(face, clock.now);
+  clock.display.set_countdown_target(1798010000);
+  clock.display.set_count_up_start(1797990000);
+  clock.display.set_time(12, 0, 10, 10000, 1798000000);
+  return clock.display;
+}
+
+TEST(FaceDots, EachFaceHasItsOwnOnesByDefault) {
+  for (const Face face : FACES) {
+    ClockDisplay display = with_face(face);
+    const auto before = std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)};
+    // the mode of the time doesn't matter
+    display.set_dots_mode(DotsMode::OFF);
+    EXPECT_EQ(before, (std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)}));
+    // and back
+    display.set_face_dots_mode(DotsMode::OFF);
+    display.set_face_dots_mode({});
+    EXPECT_EQ(before, (std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)}));
+  }
+}
+
+TEST(FaceDots, EveryFaceTakesEveryMode) {
+  for (const Face face : FACES) {
+    for (int i = 0; i < DOTS_MODE_COUNT; i++) {
+      SCOPED_TRACE(testing::Message() << static_cast<int>(face) << " " << i);
+      const auto mode = static_cast<DotsMode>(i);
+      ClockDisplay display = with_face(face), time = with_face(Face::TIME);
+      display.set_face_dots_mode(mode);
+      // on the faces "hh:mm" changes nothing
+      display.set_show_seconds(false);
+      display.set_dots_mode(DotsMode::OFF);
+      time.set_dots_mode(mode);
+      for (uint32_t second = 10; second < 12; second++) {
+        for (ClockDisplay *each : {&display, &time}) {
+          each->set_time(12, 0, second, second * 1000, 1798000000 + second - 10);
+          each->set_dots_duration(500);
+        }
+        for (uint32_t t = 0; t < 1000; t += 50) {
+          for (uint8_t dot = 0; dot < DOT_COUNT; dot++)
+            EXPECT_EQ(display.get_dot_level(dot, second * 1000 + t), time.get_dot_level(dot, second * 1000 + t)) << t;
+        }
+      }
+    }
+  }
+}
+
+TEST(FaceDots, AreHeldInTheAnimations) {
+  ClockDisplay display = with_face(Face::PERCENT);
+  display.set_face_dots_mode(DotsMode::BLIP);
+  display.set_dots_mode(DotsMode::STEADY);
+  display.set_sleep_animation(SwitchAnimation::SLIDE);
+  display.set_sleep_fade(false);
+  // between two blips they stay dark, although the dots of the time are on
+  display.set_awake(false, 10500);
+  EXPECT_EQ(display.get_dot_level(0, 10510), 0.0f);
+}
+
+TEST(FaceDots, TheZerosOfTheCountdownBlinkWithTheirDots) {
+  ClockDisplay display = with_face(Face::COUNTDOWN);
+  display.set_face_dots_mode(DotsMode::OFF);
+  display.set_countdown_target(1798000000);
+  EXPECT_EQ(display.get_dot_level(0, 10100), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 10600), 0.0f);
+}
+
 TEST(Blip, IsBrightAtOnceAndFadesOutIfWanted) {
   for (const bool out : {false, true}) {
     // neither the fade in nor the duration counts
