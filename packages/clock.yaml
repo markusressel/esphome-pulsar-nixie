@@ -345,7 +345,7 @@ switch:
     icon: mdi:gradient-horizontal
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: id(tubes).set_dots_fade_in(true);
     turn_off_action:
@@ -356,7 +356,7 @@ switch:
     icon: mdi:gradient-horizontal
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: id(tubes).set_dots_fade_out(true);
     turn_off_action:
@@ -736,7 +736,7 @@ number:
     min_value: 50
     max_value: 1000
     step: 50
-    initial_value: 200
+    initial_value: 100
     restore_value: true
     optimistic: true
     on_value:
