@@ -338,6 +338,29 @@ switch:
       - lambda: id(tubes).set_sleep_digit_fade(true);
     turn_off_action:
       - lambda: id(tubes).set_sleep_digit_fade(false);
+  # While the dots blink with the seconds. "Pendulum" always fades, and "Blip" never fades in.
+  - platform: template
+    name: Dots Fade In
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_dots_fade_in(true);
+    turn_off_action:
+      - lambda: id(tubes).set_dots_fade_in(false);
+  - platform: template
+    name: Dots Fade Out
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_dots_fade_out(true);
+    turn_off_action:
+      - lambda: id(tubes).set_dots_fade_out(false);
   # Now and then something happens to the brightness of the tubes, see docs/guides/ambient-effects.md
   - platform: template
     name: Ambient Wave
@@ -704,6 +727,20 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_dots_duration(x);
+  - platform: template
+    name: Dots Fade Duration
+    device_id: effects_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: ms
+    min_value: 50
+    max_value: 1000
+    step: 50
+    initial_value: 200
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_dots_fade_duration(x);
   # Only while the brightness changes. The steady brightness has its own limit, see tube_frame.h.
   - platform: template
     name: Fade Minimum Pulse
@@ -893,7 +930,7 @@ select:
     device_id: effects_device
     icon: mdi:dots-horizontal
     entity_category: config
-    options: [Every 2 seconds, Every second, Always on, "Off", Pendulum]
+    options: [Every 2 seconds, Every second, Always on, "Off", Pendulum, Blip]
     initial_option: Every 2 seconds
     restore_value: true
     optimistic: true

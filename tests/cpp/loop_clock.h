@@ -9,7 +9,7 @@ namespace esphome::nixie_tubes {
 /// How many options there are, so that no test leaves out a new one
 constexpr int EFFECT_COUNT = static_cast<int>(Effect::RUBBER_BAND) + 1;
 constexpr int SWITCH_ANIMATION_COUNT = static_cast<int>(SwitchAnimation::GLINTS) + 1;
-constexpr int DOTS_MODE_COUNT = static_cast<int>(DotsMode::PENDULUM) + 1;
+constexpr int DOTS_MODE_COUNT = static_cast<int>(DotsMode::BLIP) + 1;
 
 inline void expect_possible_pulses(const Picture &picture) {
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {

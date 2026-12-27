@@ -377,6 +377,96 @@ TEST(Pendulum, TheDurationLimitsEachSwing) {
   }
 }
 
+TEST(Pendulum, SwingsAsLongAsTheFade) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_duration(1000);
+  clock.run(2500);
+  // always on the way from one dot to the other
+  EXPECT_NEAR(std::sqrt(clock.dots[0]), 0.5f, 0.02f);
+  EXPECT_NEAR(std::sqrt(clock.dots[1]), 0.5f, 0.02f);
+}
+
+/// How bright the dots look `elapsed` ms after the start of an even second
+float dots_light(ClockDisplay &display, uint32_t elapsed) {
+  display.set_time(12, 0, 10, 10000);
+  if (elapsed >= 1000)
+    display.set_time(12, 0, 11, 11000);
+  EXPECT_EQ(display.get_dot_level(0, 10000 + elapsed), display.get_dot_level(1, 10000 + elapsed));
+  return std::sqrt(display.get_dot_level(0, 10000 + elapsed));
+}
+
+ClockDisplay blinking(DotsMode mode, uint32_t duration, bool fade_in, bool fade_out, uint32_t fade) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_dots_mode(mode);
+  clock.display.set_dots_duration(duration);
+  clock.display.set_dots_fade_in(fade_in);
+  clock.display.set_dots_fade_out(fade_out);
+  clock.display.set_dots_fade_duration(fade);
+  // LoopClock runs just before the wrap-around, the times of dots_light() are after it
+  return clock.display;
+}
+
+TEST(DotsFade, InAndOutAreIndependent) {
+  for (const bool in : {false, true}) {
+    for (const bool out : {false, true}) {
+      ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, in, out, 200);
+      EXPECT_FLOAT_EQ(dots_light(display, 0), in ? 0.0f : 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 100), in ? 0.5f : 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 200), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 499), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 600), out ? 0.5f : 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 700), 0.0f);
+    }
+  }
+}
+
+TEST(DotsFade, GoesOnInTheDarkSecond) {
+  ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, 400);
+  EXPECT_FLOAT_EQ(dots_light(display, 200), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 999), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1000), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1200), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1400), 0.0f);
+}
+
+TEST(DotsFade, IsNeverLongerThanTheDotsAreLitOrDark) {
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 200, true, true, 1000);
+  EXPECT_FLOAT_EQ(dots_light(display, 100), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 600), 0.5f);
+  EXPECT_NEAR(dots_light(display, 999), 0.0f, 0.002f);
+  // no fade while they are always on
+  display = blinking(DotsMode::EVERY_SECOND, 1000, true, true, 200);
+  EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+  display = blinking(DotsMode::STEADY, 300, true, true, 200);
+  EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 400), 1.0f);
+}
+
+TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, false, true, 200);
+  display.set_sleep_animation(SwitchAnimation::SLIDE);
+  display.set_sleep_fade(false);
+  display.set_sleep_digit_fade(false);
+  EXPECT_FLOAT_EQ(dots_light(display, 600), 0.5f);
+  display.set_awake(false, 10600);
+  EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10601)), 0.5f);
+}
+
+TEST(Blip, IsBrightAtOnceAndFadesOutIfWanted) {
+  for (const bool out : {false, true}) {
+    // neither the fade in nor the duration counts
+    ClockDisplay display = blinking(DotsMode::BLIP, 1000, true, out, 200);
+    for (const uint32_t second : {0, 1000}) {
+      EXPECT_FLOAT_EQ(dots_light(display, second), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 99), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 200), out ? 0.5f : 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 300), 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 999), 0.0f);
+    }
+  }
+}
+
 TEST(Pendulum, TheRightDotStaysDarkWithoutSeconds) {
   LoopClock clock(at(12, 0, 0), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
