@@ -287,7 +287,7 @@ the code of the firmware:
   "Blip" only has the fade out, and only after its flash, so that it stays exact.
 - **Dots Fade Length**: how long each of these fades takes, from 25 to 200 % of the time in which the **Digit Effect** brings in a new
   digit. With 100 %, the default, the dots light up together with the new digit, also with another **Effect Speed**. A fade is shorter if
-  the dots aren't lit or dark for that long.
+  the dots aren't lit or dark for that long, and the other one then too. For long fades, choose a longer **Dots Blink Duration**.
 
 | Digit Effect | A fade at 100 % |
 |---|---|

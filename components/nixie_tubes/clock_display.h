@@ -753,8 +753,11 @@ class ClockDisplay {
     // the next second can come a bit late: no gap then
     const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (lit_second ? 0 : 1000);
     const bool is_lit = elapsed < lit;
-    // never longer than the dots are lit or dark
-    const float fade = std::min(this->get_dots_fade_duration_(), is_lit && !blip ? lit : period - lit);
+    // A fade is never longer than the dots are lit or dark. With both fades the shorter time counts for both: a light that gets bright
+    // slower than dark looks wrong.
+    const uint32_t dark = period - lit;
+    const uint32_t room = blip ? dark : this->dots_fade_in_ && this->dots_fade_out_ ? std::min(lit, dark) : is_lit ? lit : dark;
+    const float fade = std::min(this->get_dots_fade_duration_(), room);
     if (blip)
       return is_lit ? 1.0f : this->dots_fade_out_ ? std::max(1.0f - (elapsed - lit) / fade, 0.0f) : 0.0f;
     // The fades end with the switch, together with the digits. A value with its own dots can come with the next second: no fade

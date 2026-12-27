@@ -545,14 +545,36 @@ TEST(DotsFade, StartsInTheSecondBefore) {
 TEST(DotsFade, IsNeverLongerThanTheDotsAreLitOrDark) {
   ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 200, true, true, 1000);
   EXPECT_FLOAT_EQ(dots_light(display, 100), 0.5f);
-  EXPECT_FLOAT_EQ(dots_light(display, 600), 0.5f);
-  EXPECT_NEAR(dots_light(display, 999), 1.0f, 0.002f);
+  EXPECT_FLOAT_EQ(dots_light(display, 800), 0.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 900), 0.5f);
+  EXPECT_NEAR(dots_light(display, 999), 1.0f, 0.006f);
   // no fade while they are always on
   display = blinking(DotsMode::EVERY_SECOND, 1000, true, true, 200);
   EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
   display = blinking(DotsMode::STEADY, 300, true, true, 200);
   EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
   EXPECT_FLOAT_EQ(dots_light(display, 400), 1.0f);
+}
+
+TEST(DotsFade, BothAreEquallyLong) {
+  // lit for 300 ms of 2 s, or for 800 ms of 1 s: the shorter time counts for both
+  for (const DotsMode mode : {DotsMode::EVERY_2_SECONDS, DotsMode::PENDULUM}) {
+    ClockDisplay display = blinking(mode, 300, true, true, 600);
+    display.set_time(12, 0, 10, 10000);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10150)), 0.5f);
+    display.set_time(12, 0, 11, 11000);
+    EXPECT_FLOAT_EQ(display.get_dot_level(0, 11700), 0.0f);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 11850)), 0.5f);
+  }
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 800, true, true, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 600), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 700), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 900), 0.5f);
+  // a single one has all the time
+  display = blinking(DotsMode::EVERY_2_SECONDS, 300, true, false, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 1700), 0.5f);
+  display = blinking(DotsMode::EVERY_SECOND, 800, false, true, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 500), 0.5f);
 }
 
 TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
