@@ -335,6 +335,8 @@ TEST_P(SwitchOption, TurnsAroundInTheMiddle) {
 TEST(Pendulum, SwingsWithoutAGapOrAJump) {
   LoopClock clock(at(23, 59, 50), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.run(1500);
   std::array<float, 2> last = clock.dots;
   clock.run(20000, [&] {
@@ -354,6 +356,8 @@ TEST(Pendulum, SwingsWithoutAGapOrAJump) {
 TEST(Pendulum, WaitsForALateSecond) {
   LoopClock clock(12 * 3600, 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.display.set_dots_duration(1000);
   clock.run(980);
   const auto dots = clock.dots;
@@ -377,9 +381,35 @@ TEST(Pendulum, TheDurationLimitsEachSwing) {
   }
 }
 
+TEST(Pendulum, FadesInAndOutOnlyIfWanted) {
+  for (const bool in : {false, true}) {
+    for (const bool out : {false, true}) {
+      LoopClock clock(at(12, 0, 0), 0);
+      ClockDisplay &display = clock.display;
+      display.set_dots_mode(DotsMode::PENDULUM);
+      display.set_dots_fade_in(in);
+      display.set_dots_fade_out(out);
+      for (const uint8_t second : {10, 11}) {
+        const uint8_t lit = second % 2;
+        const uint32_t start = second * 1000;
+        display.set_time(12, 0, second, start);
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(lit, start)), in ? 0.0f : 1.0f);
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(lit, start + 100)), in ? 0.5f : 1.0f);
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(1 - lit, start)), out ? 1.0f : 0.0f);
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(1 - lit, start + 100)), out ? 0.5f : 0.0f);
+        // no gap when the next second comes late
+        EXPECT_FLOAT_EQ(display.get_dot_level(lit, start + 1050), 1.0f);
+        EXPECT_FLOAT_EQ(display.get_dot_level(1 - lit, start + 1050), 0.0f);
+      }
+    }
+  }
+}
+
 TEST(Pendulum, SwingsAsLongAsTheFade) {
   LoopClock clock(at(12, 0, 0), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.display.set_dots_fade_duration(1000);
   clock.run(2500);
   // always on the way from one dot to the other
@@ -470,6 +500,8 @@ TEST(Blip, IsBrightAtOnceAndFadesOutIfWanted) {
 TEST(Pendulum, TheRightDotStaysDarkWithoutSeconds) {
   LoopClock clock(at(12, 0, 0), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.display.set_show_seconds(false);
   float brightest = 0.0f;
   clock.run(3000, [&] {
@@ -483,6 +515,8 @@ TEST(Pendulum, GoesOnInTheAnimationsAndStopsForOtherPictures) {
   LoopClock clock(at(12, 0, 0), 500), steady(at(12, 0, 0), 500);
   for (LoopClock *each : {&clock, &steady}) {
     each->display.set_dots_mode(DotsMode::PENDULUM);
+    each->display.set_dots_fade_in(true);
+    each->display.set_dots_fade_out(true);
     each->display.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
     each->display.set_sleep_animation(SwitchAnimation::NONE);
     each->display.set_sleep_fade(false);

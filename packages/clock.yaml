@@ -338,7 +338,7 @@ switch:
       - lambda: id(tubes).set_sleep_digit_fade(true);
     turn_off_action:
       - lambda: id(tubes).set_sleep_digit_fade(false);
-  # While the dots blink with the seconds. "Pendulum" always fades, and "Blip" never fades in.
+  # While the dots blink with the seconds. "Blip" never fades in.
   - platform: template
     name: Dots Fade In
     device_id: effects_device

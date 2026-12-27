@@ -20,7 +20,7 @@ enum class DotsMode : uint8_t {
   EVERY_SECOND,
   STEADY,
   OFF,
-  PENDULUM,  // the left one in one second, the right one in the next, with a soft change
+  PENDULUM,  // the left one in one second, the right one in the next
   BLIP,      // for a moment, every second
 };
 /// Of the hours in the time. AUTOMATIC: like most clocks, 09:05 with 24 hours and 9:05 with 12.
@@ -117,7 +117,7 @@ class ClockDisplay {
   /// From the change of the second. 1000 ms are the whole second.
   void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
   /// Whether blinking dots get bright softly from the change of the second, and dark softly when their duration is over.
-  /// PENDULUM always does both, BLIP is always bright at once: it shows exactly when the second changes.
+  /// BLIP is always bright at once: it shows exactly when the second changes.
   void set_dots_fade_in(bool fade) { this->dots_fade_in_ = fade; }
   void set_dots_fade_out(bool fade) { this->dots_fade_out_ = fade; }
   /// Shorter if the dots aren't lit or dark for that long
@@ -243,7 +243,7 @@ class ClockDisplay {
     if (this->dots_mode_ == DotsMode::OFF) {
       this->switch_dots_light_ = 0.0f;
     } else {
-      this->switch_dots_light_ = awake || left > 0.0f ? 1.0f : this->get_blink_light_(now);
+      this->switch_dots_light_ = awake || left > 0.0f ? 1.0f : this->get_blink_light_(0, now);
     }
     // "Flicker" is different every time, but not when it turns around
     if (left <= 0.0f)
@@ -719,31 +719,23 @@ class ClockDisplay {
       return 0.0f;
     // goes on in the animations: it is never dark like the other modes
     if (this->dots_mode_ == DotsMode::PENDULUM)
-      return this->get_pendulum_light_(dot, now);
-    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_light_ : this->get_blink_light_(now);
+      return this->get_blink_light_(dot, now);
+    return this->get_switch_time_left_(now) > 0.0f ? this->switch_dots_light_ : this->get_blink_light_(dot, now);
   }
-  /// The change to the other dot begins when the duration is over, and takes a part of the next second if that is the whole one
-  float get_pendulum_light_(uint8_t dot, uint32_t now) const {
-    if (this->second_ == UNKNOWN)
-      return 0.0f;
-    // the next second can come a bit late: the light waits for it
-    const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 1000) + (this->second_ % 2 == dot ? 0 : 1000);
-    const float fade = std::min(this->dots_duration_, this->dots_fade_duration_);
-    if (elapsed < this->dots_duration_)
-      return std::min(elapsed / fade, 1.0f);
-    return std::max(1.0f - (elapsed - this->dots_duration_) / fade, 0.0f);
-  }
-  /// The light of both dots, in all modes except PENDULUM
-  float get_blink_light_(uint32_t now) const {
+  /// Only in PENDULUM it depends on the dot
+  float get_blink_light_(uint8_t dot, uint32_t now) const {
     if (this->second_ == UNKNOWN || this->dots_mode_ == DotsMode::OFF)
       return 0.0f;
     const bool blip = this->dots_mode_ == DotsMode::BLIP;
-    const uint32_t period = this->dots_mode_ == DotsMode::EVERY_2_SECONDS ? 2000 : 1000;
+    const bool pendulum = this->dots_mode_ == DotsMode::PENDULUM;
+    const uint32_t period = pendulum || this->dots_mode_ == DotsMode::EVERY_2_SECONDS ? 2000 : 1000;
+    // the even seconds, or the odd ones for the right dot of the pendulum
+    const bool lit_second = period == 1000 || this->second_ % 2 == (pendulum ? dot : 0);
     const uint32_t lit = blip ? BLIP_MS : this->dots_duration_;
     if (this->dots_mode_ == DotsMode::STEADY || lit >= period)
       return 1.0f;
     // the next second can come a bit late: no gap then
-    const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (period == 2000 && this->second_ % 2 == 1 ? 1000 : 0);
+    const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (lit_second ? 0 : 1000);
     if (elapsed < lit) {
       const float fade = std::min(this->dots_fade_duration_, lit);
       return this->dots_fade_in_ && !blip ? std::min(elapsed / fade, 1.0f) : 1.0f;

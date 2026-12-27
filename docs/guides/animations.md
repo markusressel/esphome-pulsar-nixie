@@ -274,19 +274,20 @@ the code of the firmware:
 - **Leading Zero** (on the device "NixiePixel"): whether it is 09:05 or 9:05. Without the zero the first tube is dark until 10. By default that is
   so with 12 hours, and not with 24.
 - **Dots Blink**: whether the dots light up every 2 seconds, every second, always or never. "Pendulum" swings the light between the two
-  dots: the left one is lit in the even seconds, the right one in the odd ones, with a soft change. It goes on during
-  the wake and sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up softly every 2 seconds.
+  dots: the left one is lit in the even seconds, the right one in the odd ones. It goes on during the wake and
+  sleep animations. With "hh:mm" the right dot stays dark, so the left one lights up every 2 seconds.
   "Blip" lights up both dots for 0.1 seconds, exactly when the second changes.
 - **Dots Blink Duration**: how long they stay lit from the change of the second, from 50 to 1000 ms. 1000 ms are the whole second, so
   with "Every second" they are always on. Choose 500 ms for an even blinking then. "Every 2 seconds" (the default) already blinks evenly
-  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less than 800 ms, both dots are dark for a moment between two swings.
+  with 1000 ms. "Pendulum" swings without a gap with 1000 ms. With less, both dots are dark for a moment between two swings.
   "Blip" doesn't use it.
-- **Dots Fade In**, **Dots Fade Out**: whether blinking dots get bright and dark softly. Both are off by default. The fade in starts with the
-  second, the fade out when **Dots Blink Duration** is over. "Blip" only has the fade out, so that it stays exact. "Pendulum" always has both.
-- **Dots Fade Duration**: how long each of these fades takes, from 50 to 1000 ms, also with "Pendulum". 200 ms by default. A fade is shorter
+- **Dots Fade In**, **Dots Fade Out**: whether blinking dots get bright and dark softly, also with "Pendulum": switch both on for a
+  soft swing. Both are off by default. The fade in starts with the second, the fade out when **Dots Blink Duration** is over. "Blip" only
+  has the fade out, so that it stays exact.
+- **Dots Fade Duration**: how long each of these fades takes, from 50 to 1000 ms. 200 ms by default. A fade is shorter
   if the dots aren't lit or dark for that long.
 
-![Dots "Pendulum"](../images/dots-pendulum.svg)
+![Dots "Pendulum" with both fades](../images/dots-pendulum.svg)
 
 The timer, the date, the [clock faces](clock-faces.md) and a text have their own dots.
 
