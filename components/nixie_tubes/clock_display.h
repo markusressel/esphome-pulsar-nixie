@@ -124,7 +124,7 @@ class ClockDisplay {
   void set_dots_fade_in(bool fade) { this->dots_fade_in_ = fade; }
   void set_dots_fade_out(bool fade) { this->dots_fade_out_ = fade; }
   /// Shorter if the dots aren't lit or dark for that long
-  /// 100 % are as long as the digit effect takes on one digit, so that both also start together
+  /// 100 % are as long as a new digit takes to come in with the digit effect, so that both also start together
   void set_dots_fade_length(uint16_t percent) { this->dots_fade_percent_ = percent; }
   void set_twelve_hours(bool twelve_hours) {
     this->twelve_hours_ = twelve_hours;
@@ -735,7 +735,7 @@ class ClockDisplay {
   }
   /// Always the same for a digit effect: with the digits that really change, some fades would be missing and others longer
   uint32_t get_dots_fade_duration_() const {
-    const uint32_t effect_ms = this->animation_.get_one_digit_duration(this->digit_effect_);
+    const uint32_t effect_ms = this->animation_.get_new_digit_duration(this->digit_effect_);
     return std::max<uint32_t>((effect_ms > 0 ? effect_ms : DOTS_FADE_MS) * this->dots_fade_percent_ / 100, 1);
   }
   /// Only in PENDULUM it depends on the dot

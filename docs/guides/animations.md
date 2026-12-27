@@ -285,15 +285,15 @@ the code of the firmware:
   off, the light jumps between the dots. Both are on by default. Like the digit effects, a fade starts early and ends when the dots would switch
   without it: the fade in with the second, the fade out with the end of **Dots Blink Duration**. So the dots and the digits finish together.
   "Blip" only has the fade out, and only after its flash, so that it stays exact.
-- **Dots Fade Length**: how long each of these fades takes compared to the **Digit Effect**, from 25 to 200 %. With 100 %, the default,
-  the dots start and finish together with a digit that changes, also with another **Effect Speed**. A fade is shorter if the dots aren't
-  lit or dark for that long.
+- **Dots Fade Length**: how long each of these fades takes, from 25 to 200 % of the time in which the **Digit Effect** brings in a new
+  digit. With 100 %, the default, the dots light up together with the new digit, also with another **Effect Speed**. A fade is shorter if
+  the dots aren't lit or dark for that long.
 
 | Digit Effect | A fade at 100 % |
 |---|---|
 | Flip in sequence | 0.1 seconds, like one digit. If more digits change, they start before the dots. |
 | Flip all | 0.5 seconds |
-| Fade, Crossfade, Odometer | 0.4 seconds |
+| Fade, Crossfade, Odometer | 0.2 seconds: the second half, in which the new digit is brighter than the old one |
 | Cathode order | 0.15 seconds, about the average of the last digit |
 | None, Glow | 0.1 seconds at every **Effect Speed**: the digits change at once |
 

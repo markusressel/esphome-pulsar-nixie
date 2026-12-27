@@ -130,8 +130,8 @@ constexpr uint32_t effect_duration(Effect effect) {
   }
 }
 
-/// How long an effect takes on a single digit, like in most seconds. 0 if it doesn't end with the change of the digit.
-constexpr uint32_t one_digit_duration(Effect effect) {
+/// How long the new digit takes to come in, if a single one changes like in most seconds. 0 if it is there at once.
+constexpr uint32_t new_digit_duration(Effect effect) {
   switch (effect) {
     case Effect::FLIP_SEQUENCE:
       return 10 * FLIP_SEQUENCE_STEP_MS;
@@ -139,11 +139,12 @@ constexpr uint32_t one_digit_duration(Effect effect) {
       // about the average of the seconds: it depends on the digits, from 0 to 300 ms
       return 3 * CATHODE_STEP_MS;
     case Effect::FLIP_ALL:
+      return effect_duration(effect);
     case Effect::FADE:
     case Effect::CROSSFADE:
-      return effect_duration(effect);
     case Effect::ODOMETER:
-      return ODOMETER_SPIN_MS;
+      // in the first half the old digit is still the brighter one
+      return FADE_MS / 2;
     default:
       return 0;
   }
@@ -433,9 +434,9 @@ class Animation {
   uint32_t get_position(uint32_t start, uint32_t now) const { return this->speed_.to_normal(now - start); }
   /// How long an effect takes on all tubes at this speed
   uint32_t get_duration(Effect effect) const { return this->speed_.to_real(effect_duration(effect)); }
-  /// The same on a single digit
-  uint32_t get_one_digit_duration(Effect effect) const { return this->speed_.to_real(one_digit_duration(effect)); }
-  /// The same from the current picture to the target, only on the digits that change
+  /// How long a single new digit takes to come in at this speed
+  uint32_t get_new_digit_duration(Effect effect) const { return this->speed_.to_real(new_digit_duration(effect)); }
+  /// How long an effect takes from the current picture to the target, only on the digits that change
   uint32_t get_duration_to(const Digits &target, Effect effect) const {
     return this->speed_.to_real(changed_digits_duration(effect, this->to_, target));
   }

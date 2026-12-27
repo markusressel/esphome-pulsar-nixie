@@ -42,7 +42,7 @@ the entities.
   from one to the other, "Blip" lights up both for a moment.
 - **Clock Face Dots**: the same for the [clock faces](../guides/clock-faces.md). "Automatic" by default: each face has its own dots.
 - **Dots Fade In**, **Dots Fade Out**, **Dots Fade Length**: whether the blinking dots get bright and dark softly, and how long
-  that takes compared to the digit effect.
+  that takes compared to a new digit.
   See [Time and dots](../guides/animations.md#time-and-dots).
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.

@@ -457,37 +457,39 @@ TEST(DotsFade, InAndOutAreIndependent) {
   }
 }
 
-TEST(DotsFade, StartsAndEndsTogetherWithTheDigits) {
-  for (const Effect effect : {Effect::FADE, Effect::CROSSFADE}) {
+TEST(DotsFade, ComesInTogetherWithTheNewDigit) {
+  for (const uint8_t speed : {70, 100, 200}) {
     LoopClock clock(at(12, 0, 0), 0);
-    clock.display.set_digit_effect(effect);
+    clock.display.set_digit_effect(Effect::FADE);
+    clock.display.set_effect_speed(speed);
     clock.display.set_dots_fade_in(true);
-    clock.display.set_dots_fade_out(true);
     clock.run(2000);
+    int compared = 0;
     clock.run(8000, [&] {
-      const float light = std::sqrt(clock.dots[0]);
-      const bool even = clock.get_time()[5] % 2 == 0;
-      if (clock.into_second() <= 600) {
-        EXPECT_FLOAT_EQ(light, even ? 1.0f : 0.0f) << clock.into_second();
-      }
-      if (clock.into_second() < 600) {
-        EXPECT_EQ(clock.picture.digits, clock.get_time());
-      }
-      if (clock.into_second() == 800) {
-        EXPECT_NEAR(light, 0.5f, 0.03f);
+      const uint8_t shown = clock.picture.digits[5];
+      // the even seconds bring the dots
+      if (clock.get_time()[5] % 2 == 0)
+        return;
+      if (shown == clock.get_time()[5]) {
+        // the next digit isn't there yet: up to one step of the loop
+        EXPECT_NEAR(clock.dots[0], 0.0f, 0.01f) << clock.into_second();
+      } else {
+        EXPECT_NEAR(std::sqrt(clock.dots[0]), std::sqrt(clock.picture.lit_us[5] / 1000.0f), 0.2f) << clock.into_second();
+        compared++;
       }
     });
+    EXPECT_NEAR(compared, 4 * 20 * 100 / speed, 8);
   }
 }
 
-TEST(DotsFade, IsAsLongAsTheDigitEffect) {
+TEST(DotsFade, IsAsLongAsTheNewDigitComesIn) {
   struct Case {
     Effect effect;
     uint32_t duration, slow;  // at 100 and 50 % effect speed
   };
   for (const Case &c : {Case{Effect::NONE, 100, 100}, Case{Effect::GLOW, 100, 100}, Case{Effect::FLIP_SEQUENCE, 100, 200},
-                        Case{Effect::FLIP_ALL, 500, 1000}, Case{Effect::FADE, 400, 800}, Case{Effect::CROSSFADE, 400, 800},
-                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 400, 800}}) {
+                        Case{Effect::FLIP_ALL, 500, 1000}, Case{Effect::FADE, 200, 400}, Case{Effect::CROSSFADE, 200, 400},
+                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 200, 400}}) {
     for (const bool slow : {false, true}) {
       for (const uint32_t percent : {50, 100}) {
         SCOPED_TRACE(testing::Message() << static_cast<int>(c.effect) << " " << slow << " " << percent);
