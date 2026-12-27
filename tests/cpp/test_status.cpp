@@ -618,6 +618,18 @@ TEST(Status, TheTimeComesInWithTheWakeAnimation) {
   }
 }
 
+TEST(Status, TheTimeComesInWithoutDotsThatAreOff) {
+  StatusClock clock(power_on(WITH_HOME_ASSISTANT));
+  clock.display_.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
+  clock.display_.set_dots_mode(DotsMode::OFF);
+  clock.run_to(BOOT);
+  EXPECT_TRUE(clock.display_.is_animating());
+  for (uint32_t t = 0; t < 2 * SECOND; t += 100) {
+    clock.run(100);
+    EXPECT_EQ(clock.display_.get_dot_level(0, clock.now()) + clock.display_.get_dot_level(1, clock.now()), 0.0f) << t;
+  }
+}
+
 /// Everything that somebody can start over a state, and automatic cleaning
 struct Action {
   const char *name;

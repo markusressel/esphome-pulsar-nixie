@@ -338,6 +338,29 @@ switch:
       - lambda: id(tubes).set_sleep_digit_fade(true);
     turn_off_action:
       - lambda: id(tubes).set_sleep_digit_fade(false);
+  # While the dots blink with the seconds. "Blip" never fades in.
+  - platform: template
+    name: Dots Fade In
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_dots_fade_in(true);
+    turn_off_action:
+      - lambda: id(tubes).set_dots_fade_in(false);
+  - platform: template
+    name: Dots Fade Out
+    device_id: effects_device
+    icon: mdi:gradient-horizontal
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tubes).set_dots_fade_out(true);
+    turn_off_action:
+      - lambda: id(tubes).set_dots_fade_out(false);
   # Now and then something happens to the brightness of the tubes, see docs/guides/ambient-effects.md
   - platform: template
     name: Ambient Wave
@@ -704,6 +727,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_dots_duration(x);
+  # Of the digit effect, at its speed
+  - platform: template
+    name: Dots Fade Length
+    device_id: effects_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_dots_fade_length(x);
   # Only while the brightness changes. The steady brightness has its own limit, see tube_frame.h.
   - platform: template
     name: Fade Minimum Pulse
@@ -893,13 +931,31 @@ select:
     device_id: effects_device
     icon: mdi:dots-horizontal
     entity_category: config
-    options: [Every 2 seconds, Every second, Always on, "Off", Pendulum]
+    options: [Every 2 seconds, Every second, Always on, "Off", Pendulum, Blip]
     initial_option: Every 2 seconds
     restore_value: true
     optimistic: true
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_dots_mode(static_cast<nixie_tubes::DotsMode>(i));
+  # On the clock faces. "Automatic": each face has its own dots.
+  - platform: template
+    name: Clock Face Dots
+    device_id: effects_device
+    icon: mdi:dots-horizontal
+    entity_category: config
+    options: [Automatic, Every 2 seconds, Every second, Always on, "Off", Pendulum, Blip]
+    initial_option: Automatic
+    restore_value: true
+    optimistic: true
+    on_value:
+      # "Automatic", and then the same order as in "Dots Blink"
+      - lambda: |-
+          if (i == 0) {
+            id(tubes).set_face_dots_mode({});
+          } else {
+            id(tubes).set_face_dots_mode(static_cast<nixie_tubes::DotsMode>(i - 1));
+          }
   - platform: template
     name: Ambient Wave Direction
     device_id: effects_device

@@ -335,6 +335,8 @@ TEST_P(SwitchOption, TurnsAroundInTheMiddle) {
 TEST(Pendulum, SwingsWithoutAGapOrAJump) {
   LoopClock clock(at(23, 59, 50), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.run(1500);
   std::array<float, 2> last = clock.dots;
   clock.run(20000, [&] {
@@ -354,10 +356,12 @@ TEST(Pendulum, SwingsWithoutAGapOrAJump) {
 TEST(Pendulum, WaitsForALateSecond) {
   LoopClock clock(12 * 3600, 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.display.set_dots_duration(1000);
   clock.run(980);
-  const auto dots = clock.dots;
-  EXPECT_EQ(dots[0] + dots[1], 1.0f);
+  const std::array dots{clock.display.get_dot_level(0, clock.now + 50), clock.display.get_dot_level(1, clock.now + 50)};
+  EXPECT_NEAR(dots[0] + dots[1], 1.0f, 0.02f);
   for (uint32_t late = 50; late < 1000; late += 50) {
     EXPECT_EQ(clock.display.get_dot_level(0, clock.now + late), dots[0]);
     EXPECT_EQ(clock.display.get_dot_level(1, clock.now + late), dots[1]);
@@ -377,9 +381,301 @@ TEST(Pendulum, TheDurationLimitsEachSwing) {
   }
 }
 
+TEST(Pendulum, FadesInAndOutOnlyIfWanted) {
+  for (const bool in : {false, true}) {
+    for (const bool out : {false, true}) {
+      LoopClock clock(at(12, 0, 0), 0);
+      ClockDisplay &display = clock.display;
+      display.set_dots_mode(DotsMode::PENDULUM);
+      display.set_dots_fade_in(in);
+      display.set_dots_fade_out(out);
+      display.set_dots_fade_length(200);
+      for (const uint8_t second : {10, 11}) {
+        const uint8_t lit = second % 2;
+        const uint32_t start = second * 1000;
+        display.set_time(12, 0, second, start);
+        // the swing is over when the second changes
+        for (const uint32_t t : {0, 100, 800}) {
+          EXPECT_FLOAT_EQ(display.get_dot_level(lit, start + t), 1.0f);
+          EXPECT_FLOAT_EQ(display.get_dot_level(1 - lit, start + t), 0.0f);
+        }
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(lit, start + 900)), out ? 0.5f : 1.0f);
+        EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(1 - lit, start + 900)), in ? 0.5f : 0.0f);
+        // it waits when the next second comes late
+        EXPECT_NEAR(std::sqrt(display.get_dot_level(lit, start + 1050)), out ? 0.0f : 1.0f, 0.006f);
+        EXPECT_NEAR(std::sqrt(display.get_dot_level(1 - lit, start + 1050)), in ? 1.0f : 0.0f, 0.006f);
+      }
+    }
+  }
+}
+
+TEST(Pendulum, SwingsAsLongAsTheFade) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
+  clock.display.set_dots_fade_length(1000);
+  clock.run(2500);
+  // always on the way from one dot to the other
+  EXPECT_NEAR(std::sqrt(clock.dots[0]), 0.5f, 0.02f);
+  EXPECT_NEAR(std::sqrt(clock.dots[1]), 0.5f, 0.02f);
+}
+
+/// How bright the dots look `elapsed` ms after the start of an even second
+float dots_light(ClockDisplay &display, uint32_t elapsed) {
+  display.set_time(12, 0, 10, 10000);
+  if (elapsed >= 1000)
+    display.set_time(12, 0, 11, 11000);
+  EXPECT_EQ(display.get_dot_level(0, 10000 + elapsed), display.get_dot_level(1, 10000 + elapsed));
+  return std::sqrt(display.get_dot_level(0, 10000 + elapsed));
+}
+
+ClockDisplay blinking(DotsMode mode, uint32_t duration, bool fade_in, bool fade_out, uint32_t fade) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_dots_mode(mode);
+  clock.display.set_dots_duration(duration);
+  clock.display.set_dots_fade_in(fade_in);
+  clock.display.set_dots_fade_out(fade_out);
+  // without a digit effect, 100 % are 100 ms
+  clock.display.set_dots_fade_length(fade);
+  // LoopClock runs just before the wrap-around, the times of dots_light() are after it
+  return clock.display;
+}
+
+TEST(DotsFade, InAndOutAreIndependent) {
+  for (const bool in : {false, true}) {
+    for (const bool out : {false, true}) {
+      ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, in, out, 200);
+      EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 300), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 400), out ? 0.5f : 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 500), 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 800), 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 900), in ? 0.5f : 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, 1000), 1.0f);
+    }
+  }
+}
+
+TEST(DotsFade, ComesInTogetherWithTheNewDigit) {
+  for (const uint8_t speed : {70, 100, 200}) {
+    LoopClock clock(at(12, 0, 0), 0);
+    clock.display.set_digit_effect(Effect::FADE);
+    clock.display.set_effect_speed(speed);
+    clock.display.set_dots_fade_in(true);
+    clock.run(2000);
+    int compared = 0;
+    clock.run(8000, [&] {
+      const uint8_t shown = clock.picture.digits[5];
+      // the even seconds bring the dots
+      if (clock.get_time()[5] % 2 == 0)
+        return;
+      if (shown == clock.get_time()[5]) {
+        // the next digit isn't there yet: up to one step of the loop
+        EXPECT_NEAR(clock.dots[0], 0.0f, 0.01f) << clock.into_second();
+      } else {
+        EXPECT_NEAR(std::sqrt(clock.dots[0]), std::sqrt(clock.picture.lit_us[5] / 1000.0f), 0.2f) << clock.into_second();
+        compared++;
+      }
+    });
+    EXPECT_NEAR(compared, 4 * 20 * 100 / speed, 8);
+  }
+}
+
+TEST(DotsFade, IsAsLongAsTheNewDigitComesIn) {
+  struct Case {
+    Effect effect;
+    uint32_t duration, slow;  // at 100 and 50 % effect speed
+  };
+  for (const Case &c : {Case{Effect::NONE, 100, 100}, Case{Effect::GLOW, 100, 100}, Case{Effect::FLIP_SEQUENCE, 100, 200},
+                        Case{Effect::FLIP_ALL, 500, 1000}, Case{Effect::FADE, 200, 400}, Case{Effect::CROSSFADE, 200, 400},
+                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 200, 400}}) {
+    for (const bool slow : {false, true}) {
+      for (const uint32_t percent : {50, 100}) {
+        SCOPED_TRACE(testing::Message() << static_cast<int>(c.effect) << " " << slow << " " << percent);
+        ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, percent);
+        display.set_digit_effect(c.effect);
+        display.set_effect_speed(slow ? 50 : 100);
+        const uint32_t duration = (slow ? c.slow : c.duration) * percent / 100;
+        EXPECT_FLOAT_EQ(dots_light(display, 1000 - duration), 1.0f);
+        EXPECT_NEAR(dots_light(display, 1000 - duration / 2), 0.5f, 0.02f);
+        EXPECT_FLOAT_EQ(dots_light(display, 1000), 0.0f);
+      }
+    }
+  }
+}
+
+/// A temperature comes with 12:00:30 instead of the time. Its dots are dark, those of the time would be on.
+TEST(DotsFade, DoesNotStartTowardsAValue) {
+  for (const bool value : {false, true}) {
+    for (const DotsMode mode : {DotsMode::EVERY_2_SECONDS, DotsMode::PENDULUM}) {
+      ClockDisplay display = blinking(mode, 1000, true, true, 400);
+      display.set_display_interval(1);
+      display.set_temperature_unit(TemperatureUnit::CELSIUS);
+      if (value)
+        display.set_temperature(21.0f);
+      display.set_time(12, 0, 29, 29000);
+      EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 29800)), value ? 0.0f : 0.5f);
+      const float lit = mode == DotsMode::PENDULUM ? 1.0f : 0.0f;
+      EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(1, 29800)), value ? lit : 0.5f);
+      display.set_time(12, 0, 30, 30000);
+      EXPECT_FLOAT_EQ(display.get_dot_level(0, 30000), value ? 0.0f : 1.0f);
+    }
+  }
+  // a fade in the middle of that second is not affected
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, true, true, 200);
+  display.set_display_interval(1);
+  display.set_temperature_unit(TemperatureUnit::CELSIUS);
+  display.set_temperature(21.0f);
+  display.set_time(12, 0, 29, 29000);
+  EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 29400)), 0.5f);
+  EXPECT_FLOAT_EQ(display.get_dot_level(0, 29900), 0.0f);
+}
+
+TEST(DotsFade, StartsInTheSecondBefore) {
+  ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, 400);
+  EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 600), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 800), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1000), 0.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1600), 0.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 1800), 0.5f);
+}
+
+TEST(DotsFade, IsNeverLongerThanTheDotsAreLitOrDark) {
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 200, true, true, 1000);
+  EXPECT_FLOAT_EQ(dots_light(display, 100), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 800), 0.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 900), 0.5f);
+  EXPECT_NEAR(dots_light(display, 999), 1.0f, 0.006f);
+  // no fade while they are always on
+  display = blinking(DotsMode::EVERY_SECOND, 1000, true, true, 200);
+  EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+  display = blinking(DotsMode::STEADY, 300, true, true, 200);
+  EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 400), 1.0f);
+}
+
+TEST(DotsFade, BothAreEquallyLong) {
+  // lit for 300 ms of 2 s, or for 800 ms of 1 s: the shorter time counts for both
+  for (const DotsMode mode : {DotsMode::EVERY_2_SECONDS, DotsMode::PENDULUM}) {
+    ClockDisplay display = blinking(mode, 300, true, true, 600);
+    display.set_time(12, 0, 10, 10000);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10150)), 0.5f);
+    display.set_time(12, 0, 11, 11000);
+    EXPECT_FLOAT_EQ(display.get_dot_level(0, 11700), 0.0f);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 11850)), 0.5f);
+  }
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 800, true, true, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 600), 1.0f);
+  EXPECT_FLOAT_EQ(dots_light(display, 700), 0.5f);
+  EXPECT_FLOAT_EQ(dots_light(display, 900), 0.5f);
+  // a single one has all the time
+  display = blinking(DotsMode::EVERY_2_SECONDS, 300, true, false, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 1700), 0.5f);
+  display = blinking(DotsMode::EVERY_SECOND, 800, false, true, 600);
+  EXPECT_FLOAT_EQ(dots_light(display, 500), 0.5f);
+}
+
+TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
+  ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, false, true, 200);
+  display.set_sleep_animation(SwitchAnimation::SLIDE);
+  display.set_sleep_fade(false);
+  display.set_sleep_digit_fade(false);
+  EXPECT_FLOAT_EQ(dots_light(display, 400), 0.5f);
+  display.set_awake(false, 10400);
+  EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10401)), 0.5f);
+}
+
+constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP};
+
+/// Shows a face in an even second that starts at 10000, with a countdown and a count up of a few hours
+ClockDisplay with_face(Face face) {
+  LoopClock clock(at(12, 0, 0), 0);
+  clock.display.set_face(face, clock.now);
+  clock.display.set_countdown_target(1798010000);
+  clock.display.set_count_up_start(1797990000);
+  clock.display.set_time(12, 0, 10, 10000, 1798000000);
+  return clock.display;
+}
+
+TEST(FaceDots, EachFaceHasItsOwnOnesByDefault) {
+  for (const Face face : FACES) {
+    ClockDisplay display = with_face(face);
+    const auto before = std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)};
+    // the mode of the time doesn't matter
+    display.set_dots_mode(DotsMode::OFF);
+    EXPECT_EQ(before, (std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)}));
+    // and back
+    display.set_face_dots_mode(DotsMode::OFF);
+    display.set_face_dots_mode({});
+    EXPECT_EQ(before, (std::array{display.get_dot_level(0, 10500), display.get_dot_level(1, 10500)}));
+  }
+}
+
+TEST(FaceDots, EveryFaceTakesEveryMode) {
+  for (const Face face : FACES) {
+    for (int i = 0; i < DOTS_MODE_COUNT; i++) {
+      SCOPED_TRACE(testing::Message() << static_cast<int>(face) << " " << i);
+      const auto mode = static_cast<DotsMode>(i);
+      ClockDisplay display = with_face(face), time = with_face(Face::TIME);
+      display.set_face_dots_mode(mode);
+      // on the faces "hh:mm" changes nothing
+      display.set_show_seconds(false);
+      display.set_dots_mode(DotsMode::OFF);
+      time.set_dots_mode(mode);
+      for (uint32_t second = 10; second < 12; second++) {
+        for (ClockDisplay *each : {&display, &time}) {
+          each->set_time(12, 0, second, second * 1000, 1798000000 + second - 10);
+          each->set_dots_duration(500);
+        }
+        for (uint32_t t = 0; t < 1000; t += 50) {
+          for (uint8_t dot = 0; dot < DOT_COUNT; dot++)
+            EXPECT_EQ(display.get_dot_level(dot, second * 1000 + t), time.get_dot_level(dot, second * 1000 + t)) << t;
+        }
+      }
+    }
+  }
+}
+
+TEST(FaceDots, AreHeldInTheAnimations) {
+  ClockDisplay display = with_face(Face::PERCENT);
+  display.set_face_dots_mode(DotsMode::BLIP);
+  display.set_dots_mode(DotsMode::STEADY);
+  display.set_sleep_animation(SwitchAnimation::SLIDE);
+  display.set_sleep_fade(false);
+  // between two blips they stay dark, although the dots of the time are on
+  display.set_awake(false, 10500);
+  EXPECT_EQ(display.get_dot_level(0, 10510), 0.0f);
+}
+
+TEST(FaceDots, TheZerosOfTheCountdownBlinkWithTheirDots) {
+  ClockDisplay display = with_face(Face::COUNTDOWN);
+  display.set_face_dots_mode(DotsMode::OFF);
+  display.set_countdown_target(1798000000);
+  EXPECT_EQ(display.get_dot_level(0, 10100), 1.0f);
+  EXPECT_EQ(display.get_dot_level(0, 10600), 0.0f);
+}
+
+TEST(Blip, IsBrightAtOnceAndFadesOutIfWanted) {
+  for (const bool out : {false, true}) {
+    // neither the fade in nor the duration counts
+    ClockDisplay display = blinking(DotsMode::BLIP, 1000, true, out, 200);
+    for (const uint32_t second : {0, 1000}) {
+      EXPECT_FLOAT_EQ(dots_light(display, second), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 99), 1.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 200), out ? 0.5f : 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 300), 0.0f);
+      EXPECT_FLOAT_EQ(dots_light(display, second + 999), 0.0f);
+    }
+  }
+}
+
 TEST(Pendulum, TheRightDotStaysDarkWithoutSeconds) {
   LoopClock clock(at(12, 0, 0), 0);
   clock.display.set_dots_mode(DotsMode::PENDULUM);
+  clock.display.set_dots_fade_in(true);
+  clock.display.set_dots_fade_out(true);
   clock.display.set_show_seconds(false);
   float brightest = 0.0f;
   clock.run(3000, [&] {
@@ -393,6 +689,8 @@ TEST(Pendulum, GoesOnInTheAnimationsAndStopsForOtherPictures) {
   LoopClock clock(at(12, 0, 0), 500), steady(at(12, 0, 0), 500);
   for (LoopClock *each : {&clock, &steady}) {
     each->display.set_dots_mode(DotsMode::PENDULUM);
+    each->display.set_dots_fade_in(true);
+    each->display.set_dots_fade_out(true);
     each->display.set_wake_animation(SwitchAnimation::ONE_BY_ONE);
     each->display.set_sleep_animation(SwitchAnimation::NONE);
     each->display.set_sleep_fade(false);

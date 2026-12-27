@@ -39,7 +39,11 @@ the entities.
 - **Wake Digit Fade**, **Sleep Digit Fade**: whether each digit and dot fades when it appears or disappears in the animation.
   Which fades suit which animation: [Suggested fades](../guides/animations.md#suggested-fades).
 - **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long. "Pendulum" swings the light
-  from one to the other.
+  from one to the other, "Blip" lights up both for a moment.
+- **Clock Face Dots**: the same for the [clock faces](../guides/clock-faces.md). "Automatic" by default: each face has its own dots.
+- **Dots Fade In**, **Dots Fade Out**, **Dots Fade Length**: whether the blinking dots get bright and dark softly, and how long
+  that takes compared to a new digit.
+  See [Time and dots](../guides/animations.md#time-and-dots).
 - **Animation Speed**: how fast the wake and sleep animations run.
 - **Effect Speed**: how fast the digit effect and the nixie effect run.
 - **Digit Effect**: how a digit changes to the next one, every time the time changes. "Flip in sequence" by default. All of them with

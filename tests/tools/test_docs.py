@@ -60,6 +60,12 @@ def test_all_effects_are_documented():
     for name, text in [("Digit Effect", digit_effects), ("Nixie Effect", nixie_effects)]:
         assert [option for option in get_options(name) if option != "None" and f"**{option}**" not in text] == []
     assert '"Pendulum"' in guide
+    assert '"Blip"' in guide
+
+
+def test_the_clock_faces_have_all_dots_modes():
+    # the position of the option is the mode
+    assert get_options("Clock Face Dots") == ["Automatic", *get_options("Dots Blink")]
 
 
 def test_every_effect_option_has_its_effect():
