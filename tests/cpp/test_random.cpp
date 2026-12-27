@@ -155,7 +155,7 @@ class RandomClock {
         display.set_face_dots_mode(mode == 0 ? std::nullopt : std::optional(static_cast<DotsMode>(mode - 1)));
         break;
       }
-      case 35: display.set_dots_fade_duration(this->below_(1001)); break;
+      case 35: display.set_dots_fade_length(this->below_(1001)); break;
       case 33: display.set_ambient_interval(static_cast<AmbientEffect>(this->below_(3)), 20 + this->below_(100), now); break;
       case 32: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;
     }

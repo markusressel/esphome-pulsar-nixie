@@ -141,7 +141,7 @@ int main() {
   display.set_dots_mode(DotsMode::PENDULUM);
   display.set_dots_fade_in(true);
   display.set_dots_fade_out(true);
-  display.set_dots_fade_duration(100);
+  display.set_dots_fade_length(100);
   display.set_digit_effect(Effect::FLIP_SEQUENCE);
   print_time("dots-pendulum", display, 1.0f, 12 * 3600 + 34 * 60 + 56, 4000);
 }

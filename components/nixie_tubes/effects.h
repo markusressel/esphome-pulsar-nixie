@@ -130,6 +130,25 @@ constexpr uint32_t effect_duration(Effect effect) {
   }
 }
 
+/// How long an effect takes on a single digit, like in most seconds. 0 if it doesn't end with the change of the digit.
+constexpr uint32_t one_digit_duration(Effect effect) {
+  switch (effect) {
+    case Effect::FLIP_SEQUENCE:
+      return 10 * FLIP_SEQUENCE_STEP_MS;
+    case Effect::CATHODE_ORDER:
+      // about the average of the seconds: it depends on the digits, from 0 to 300 ms
+      return 3 * CATHODE_STEP_MS;
+    case Effect::FLIP_ALL:
+    case Effect::FADE:
+    case Effect::CROSSFADE:
+      return effect_duration(effect);
+    case Effect::ODOMETER:
+      return ODOMETER_SPIN_MS;
+    default:
+      return 0;
+  }
+}
+
 /// How long an effect takes if it only plays on the digits that change
 constexpr uint32_t changed_digits_duration(Effect effect, const Digits &from, const Digits &to) {
   uint32_t changed = 0;
@@ -414,6 +433,8 @@ class Animation {
   uint32_t get_position(uint32_t start, uint32_t now) const { return this->speed_.to_normal(now - start); }
   /// How long an effect takes on all tubes at this speed
   uint32_t get_duration(Effect effect) const { return this->speed_.to_real(effect_duration(effect)); }
+  /// The same on a single digit
+  uint32_t get_one_digit_duration(Effect effect) const { return this->speed_.to_real(one_digit_duration(effect)); }
   /// The same from the current picture to the target, only on the digits that change
   uint32_t get_duration_to(const Digits &target, Effect effect) const {
     return this->speed_.to_real(changed_digits_duration(effect, this->to_, target));

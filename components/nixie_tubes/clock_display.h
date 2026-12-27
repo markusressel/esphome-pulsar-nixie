@@ -124,7 +124,8 @@ class ClockDisplay {
   void set_dots_fade_in(bool fade) { this->dots_fade_in_ = fade; }
   void set_dots_fade_out(bool fade) { this->dots_fade_out_ = fade; }
   /// Shorter if the dots aren't lit or dark for that long
-  void set_dots_fade_duration(uint32_t duration_ms) { this->dots_fade_duration_ = std::max<uint32_t>(duration_ms, 1); }
+  /// 100 % are as long as the digit effect takes on one digit, so that both also start together
+  void set_dots_fade_length(uint16_t percent) { this->dots_fade_percent_ = percent; }
   void set_twelve_hours(bool twelve_hours) {
     this->twelve_hours_ = twelve_hours;
     this->update_format_();
@@ -732,6 +733,11 @@ class ClockDisplay {
       return this->switch_dots_light_;
     return this->get_blink_light_(mode, dot, now);
   }
+  /// Always the same for a digit effect: with the digits that really change, some fades would be missing and others longer
+  uint32_t get_dots_fade_duration_() const {
+    const uint32_t effect_ms = this->animation_.get_one_digit_duration(this->digit_effect_);
+    return std::max<uint32_t>((effect_ms > 0 ? effect_ms : DOTS_FADE_MS) * this->dots_fade_percent_ / 100, 1);
+  }
   /// Only in PENDULUM it depends on the dot
   float get_blink_light_(DotsMode mode, uint8_t dot, uint32_t now) const {
     if (this->second_ == UNKNOWN || mode == DotsMode::OFF)
@@ -748,7 +754,7 @@ class ClockDisplay {
     const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (lit_second ? 0 : 1000);
     const bool is_lit = elapsed < lit;
     // never longer than the dots are lit or dark
-    const float fade = std::min(this->dots_fade_duration_, is_lit && !blip ? lit : period - lit);
+    const float fade = std::min(this->get_dots_fade_duration_(), is_lit && !blip ? lit : period - lit);
     if (blip)
       return is_lit ? 1.0f : this->dots_fade_out_ ? std::max(1.0f - (elapsed - lit) / fade, 0.0f) : 0.0f;
     // The fades end with the switch, together with the digits. A value with its own dots can come with the next second: no fade
@@ -907,6 +913,8 @@ class ClockDisplay {
   static constexpr float GLOW_GAIN = 2.0f;
   /// How long the dots are lit in BLIP, without the fade
   static constexpr uint32_t BLIP_MS = 100;
+  /// How long the dots fade if the digits change at once
+  static constexpr uint32_t DOTS_FADE_MS = 100;
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
@@ -1021,7 +1029,7 @@ class ClockDisplay {
   uint32_t dots_duration_{1000};
   bool dots_fade_in_{false};
   bool dots_fade_out_{false};
-  uint32_t dots_fade_duration_{200};
+  uint16_t dots_fade_percent_{100};
   uint8_t second_{UNKNOWN};
   uint32_t second_start_{0};
   /// The digits are already the ones after the next change of the second. The effect for it ends with the change.

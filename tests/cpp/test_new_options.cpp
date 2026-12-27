@@ -389,6 +389,7 @@ TEST(Pendulum, FadesInAndOutOnlyIfWanted) {
       display.set_dots_mode(DotsMode::PENDULUM);
       display.set_dots_fade_in(in);
       display.set_dots_fade_out(out);
+      display.set_dots_fade_length(200);
       for (const uint8_t second : {10, 11}) {
         const uint8_t lit = second % 2;
         const uint32_t start = second * 1000;
@@ -413,7 +414,7 @@ TEST(Pendulum, SwingsAsLongAsTheFade) {
   clock.display.set_dots_mode(DotsMode::PENDULUM);
   clock.display.set_dots_fade_in(true);
   clock.display.set_dots_fade_out(true);
-  clock.display.set_dots_fade_duration(1000);
+  clock.display.set_dots_fade_length(1000);
   clock.run(2500);
   // always on the way from one dot to the other
   EXPECT_NEAR(std::sqrt(clock.dots[0]), 0.5f, 0.02f);
@@ -435,7 +436,8 @@ ClockDisplay blinking(DotsMode mode, uint32_t duration, bool fade_in, bool fade_
   clock.display.set_dots_duration(duration);
   clock.display.set_dots_fade_in(fade_in);
   clock.display.set_dots_fade_out(fade_out);
-  clock.display.set_dots_fade_duration(fade);
+  // without a digit effect, 100 % are 100 ms
+  clock.display.set_dots_fade_length(fade);
   // LoopClock runs just before the wrap-around, the times of dots_light() are after it
   return clock.display;
 }
@@ -455,13 +457,12 @@ TEST(DotsFade, InAndOutAreIndependent) {
   }
 }
 
-TEST(DotsFade, EndsTogetherWithTheDigits) {
-  for (const Effect effect : {Effect::FADE, Effect::CROSSFADE, Effect::FLIP_SEQUENCE}) {
+TEST(DotsFade, StartsAndEndsTogetherWithTheDigits) {
+  for (const Effect effect : {Effect::FADE, Effect::CROSSFADE}) {
     LoopClock clock(at(12, 0, 0), 0);
     clock.display.set_digit_effect(effect);
     clock.display.set_dots_fade_in(true);
     clock.display.set_dots_fade_out(true);
-    clock.display.set_dots_fade_duration(400);
     clock.run(2000);
     clock.run(8000, [&] {
       const float light = std::sqrt(clock.dots[0]);
@@ -476,6 +477,29 @@ TEST(DotsFade, EndsTogetherWithTheDigits) {
         EXPECT_NEAR(light, 0.5f, 0.03f);
       }
     });
+  }
+}
+
+TEST(DotsFade, IsAsLongAsTheDigitEffect) {
+  struct Case {
+    Effect effect;
+    uint32_t duration, slow;  // at 100 and 50 % effect speed
+  };
+  for (const Case &c : {Case{Effect::NONE, 100, 100}, Case{Effect::GLOW, 100, 100}, Case{Effect::FLIP_SEQUENCE, 100, 200},
+                        Case{Effect::FLIP_ALL, 500, 1000}, Case{Effect::FADE, 400, 800}, Case{Effect::CROSSFADE, 400, 800},
+                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 400, 800}}) {
+    for (const bool slow : {false, true}) {
+      for (const uint32_t percent : {50, 100}) {
+        SCOPED_TRACE(testing::Message() << static_cast<int>(c.effect) << " " << slow << " " << percent);
+        ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, percent);
+        display.set_digit_effect(c.effect);
+        display.set_effect_speed(slow ? 50 : 100);
+        const uint32_t duration = (slow ? c.slow : c.duration) * percent / 100;
+        EXPECT_FLOAT_EQ(dots_light(display, 1000 - duration), 1.0f);
+        EXPECT_NEAR(dots_light(display, 1000 - duration / 2), 0.5f, 0.02f);
+        EXPECT_FLOAT_EQ(dots_light(display, 1000), 0.0f);
+      }
+    }
   }
 }
 

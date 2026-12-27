@@ -727,20 +727,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_dots_duration(x);
+  # Of the digit effect, at its speed
   - platform: template
-    name: Dots Fade Duration
+    name: Dots Fade Length
     device_id: effects_device
     icon: mdi:timer-outline
     entity_category: config
-    unit_of_measurement: ms
-    min_value: 50
-    max_value: 1000
-    step: 50
+    unit_of_measurement: "%"
+    min_value: 25
+    max_value: 200
+    step: 5
     initial_value: 100
     restore_value: true
     optimistic: true
     on_value:
-      - lambda: id(tubes).set_dots_fade_duration(x);
+      - lambda: id(tubes).set_dots_fade_length(x);
   # Only while the brightness changes. The steady brightness has its own limit, see tube_frame.h.
   - platform: template
     name: Fade Minimum Pulse
