@@ -1347,6 +1347,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#variants" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Variants
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pins" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1505,7 +1516,7 @@
 </tr>
 <tr>
 <td>How to recognize it</td>
-<td>"IN-16x6 v1.0" is printed above the connectors at the bottom right</td>
+<td>"IN-16x6 v1.0" is printed above the connectors at the bottom right, and the controller and converter look like in the photo</td>
 </tr>
 <tr>
 <td>Tubes</td>
@@ -1578,6 +1589,36 @@
 </tbody>
 </table>
 <p>"Likely" means that it follows from the photo and the original firmware, but nobody has traced it on the board.</p>
+<h2 id="variants">Variants<a class="headerlink" href="#variants" title="Permanent link">&para;</a></h2>
+<p>The shop also shows a board with the same print, "IN-16x6 v1.0", but with other modules (seen in the photos of the
+<a href="https://www.etsy.com/de-en/listing/1688699031/nixie-tube-clock-pulsar-in-16-6-tubes">listing</a>, 2026-12-27):</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Supported, in the photo above</th>
+<th>In the photos of the shop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller</td>
+<td>Black ESP32-C3 SuperMini</td>
+<td>Red board with USB-C, chip not readable</td>
+</tr>
+<tr>
+<td>Converter, top right</td>
+<td>Round coil, trimmer at the bottom right</td>
+<td>Square coil, trimmer at the top</td>
+</tr>
+</tbody>
+</table>
+<p>The rest of the board looks the same, so the pins are probably the same too. Nobody has checked that: the red board may have another chip or
+other pins at the same place.</p>
+<div class="admonition danger">
+<p class="admonition-title">Your controller is red, or looks different?</p>
+<p>Don't flash this firmware yet. <a href="../add-a-board/">Add your board</a> shows how to read the chip and the pins without changing anything.</p>
+</div>
 <h2 id="pins">Pins<a class="headerlink" href="#pins" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
