@@ -6,8 +6,8 @@ The maker sells the clock with different boards. Their pins differ, so the firmw
 |---|---|---|---|
 | [IN-16x6 v1.0](in-16x6-v1.0/index.md), with a black controller board like in our photo | ESP32-C3 SuperMini | 6 x IN-16 | **Supported** |
 | IN-16x6 v1.0 with a red controller board, see [Variants](in-16x6-v1.0/index.md#variants) | Not identified | 6 x IN-16 | Untested, **[findings wanted](add-a-board.md)** |
-| Older IN-16 board: К155ИД1 driver chip, a string ending in "240715" above the parts at the bottom | ESP-WROOM-32 | 6 x IN-16 | Not supported yet, **[findings wanted](add-a-board.md)** |
-| [IN-2 clock][in-2]: К155ИД1 driver chip, laid out like the older IN-16 board | Looks like an ESP32 module, type not readable | 4 x IN-2 | Not supported yet, **[findings wanted](add-a-board.md)** |
+| Older IN-16 board: a large ESP-WROOM-32 at the top left and a К155ИД1 driver chip. In the photos, "…2324237A_Y41_240715" is printed at the bottom, probably an order number that can be different on yours. | ESP-WROOM-32 | 6 x IN-16 | Not supported yet, **[findings wanted](add-a-board.md)** |
+| [IN-2 clock][in-2]: К155ИД1 driver chip, laid out like the older IN-16 board | ESP32-WROOM module, the end of its name is hidden | 4 x IN-2 | Not supported yet, **[findings wanted](add-a-board.md)** |
 | [IV-3 clock][iv-3]: round board, PT6311B display driver | ESP-12E (ESP8266) | 4 x IV-3 (VFD) | Not supported, needs another driver |
 | [IV-9 clock][iv-9]: 12 chips in two rows below the tubes | ESP8266MOD | 6 x IV-9 (Numitron) | Not supported, needs another driver |
 
