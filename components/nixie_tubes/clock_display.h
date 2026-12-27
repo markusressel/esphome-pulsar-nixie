@@ -119,8 +119,8 @@ class ClockDisplay {
   void set_face_dots_mode(std::optional<DotsMode> mode) { this->face_dots_mode_ = mode; }
   /// From the change of the second. 1000 ms are the whole second.
   void set_dots_duration(uint32_t duration_ms) { this->dots_duration_ = duration_ms; }
-  /// Whether blinking dots get bright softly from the change of the second, and dark softly when their duration is over.
-  /// BLIP is always bright at once: it shows exactly when the second changes.
+  /// Whether blinking dots get bright and dark softly. Like the effects of the digits, a fade ends when the dots would switch without
+  /// it. BLIP is always bright at once and fades out afterwards: it shows exactly when the second changes.
   void set_dots_fade_in(bool fade) { this->dots_fade_in_ = fade; }
   void set_dots_fade_out(bool fade) { this->dots_fade_out_ = fade; }
   /// Shorter if the dots aren't lit or dark for that long
@@ -629,8 +629,7 @@ class ClockDisplay {
         (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
     const uint8_t hour = second_of_day / 3600, minute = second_of_day / 60 % 60, second = second_of_day % 60;
     // the effect of the whole display brings a value instead
-    if (this->value_ == Value::NONE && this->display_effect_ != Effect::NONE &&
-        display_effect_due(this->display_interval_, minute, second) && this->has_value_(now))
+    if (this->display_effect_ != Effect::NONE && this->is_value_next_(now))
       return false;
     change = this->second_start_ + 1000;
     FacePicture face;
@@ -747,13 +746,18 @@ class ClockDisplay {
       return 1.0f;
     // the next second can come a bit late: no gap then
     const uint32_t elapsed = std::min<uint32_t>(now - this->second_start_, 999) + (lit_second ? 0 : 1000);
-    if (elapsed < lit) {
-      const float fade = std::min(this->dots_fade_duration_, lit);
-      return this->dots_fade_in_ && !blip ? std::min(elapsed / fade, 1.0f) : 1.0f;
-    }
-    // dark before they light up again
-    const float fade = std::min(this->dots_fade_duration_, period - lit);
-    return this->dots_fade_out_ ? std::max(1.0f - (elapsed - lit) / fade, 0.0f) : 0.0f;
+    const bool is_lit = elapsed < lit;
+    // never longer than the dots are lit or dark
+    const float fade = std::min(this->dots_fade_duration_, is_lit && !blip ? lit : period - lit);
+    if (blip)
+      return is_lit ? 1.0f : this->dots_fade_out_ ? std::max(1.0f - (elapsed - lit) / fade, 0.0f) : 0.0f;
+    // The fades end with the switch, together with the digits. A value with its own dots can come with the next second: no fade
+    // towards something that isn't shown then.
+    const uint32_t left = (is_lit ? lit : period) - elapsed;
+    const bool fades = is_lit ? this->dots_fade_out_ : this->dots_fade_in_;
+    if (!fades || left >= fade || ((elapsed + left) % 1000 == 0 && this->is_value_next_(now)))
+      return is_lit ? 1.0f : 0.0f;
+    return is_lit ? left / fade : 1.0f - left / fade;
   }
 
   /// The digits of a value. Returns false if it is unknown, can't be shown, or is switched off. A requested value is shown even if it
@@ -808,6 +812,11 @@ class ClockDisplay {
     return std::any_of(SCHEDULE.begin(), SCHEDULE.end(), [&](Value value) {
       return this->get_value_digits_({value, this->extra_face_}, false, now, digits);
     });
+  }
+  /// Whether the next second brings a value instead of the time or the face
+  bool is_value_next_(uint32_t now) const {
+    return this->value_ == Value::NONE &&
+           display_effect_due(this->display_interval_, this->moment_.minute, (this->moment_.second + 1) % 60) && this->has_value_(now);
   }
   /// Returns false if the value can't be shown.
   bool show_value_(const ValueChoice &choice, uint32_t now) {
