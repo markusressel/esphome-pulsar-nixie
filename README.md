@@ -85,7 +85,7 @@ clock stays closed. The two don't work together.
 ## Installation
 
 ```shell
-git clone --branch 1.0.0 https://github.com/markusressel/esphome-pulsar-nixie
+git clone --branch 1.1.0 https://github.com/markusressel/esphome-pulsar-nixie
 cd esphome-pulsar-nixie
 just secrets      # creates secrets.yaml: enter your Wi-Fi there
 just backup       # saves the original firmware over USB, only reads

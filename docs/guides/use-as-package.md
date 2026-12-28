@@ -8,7 +8,7 @@ The first installation still goes over USB, with a backup of the original firmwa
 ```yaml
 substitutions:
   # A release of esphome-pulsar-nixie. Change it to update.
-  nixie_version: 1.0.0
+  nixie_version: 1.1.0
   timezone: Europe/Berlin
 
 esphome:

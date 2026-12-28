@@ -5,7 +5,7 @@ Read [Before you start](before-you-start.md) first: your board has to be [suppor
 ## Prepare
 
 ```shell
-git clone --branch 1.0.0 https://github.com/markusressel/esphome-pulsar-nixie
+git clone --branch 1.1.0 https://github.com/markusressel/esphome-pulsar-nixie
 cd esphome-pulsar-nixie
 just secrets      # creates secrets.yaml with a new API key
 ```
@@ -14,7 +14,7 @@ just secrets      # creates secrets.yaml with a new API key
 2. Not in the time zone of Berlin? Change `timezone` in `nixiepixel.yaml`.
 3. `just compile` builds the firmware without touching the clock.
 
-`1.0.0` is the [release][releases] that you install. Git says that you are in "detached HEAD" state, which is fine.
+`1.1.0` is the [release][releases] that you install. Git says that you are in "detached HEAD" state, which is fine.
 
 ## Flash over USB
 
