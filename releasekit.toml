@@ -10,6 +10,7 @@ commit_message = "Release {version}"
 version_files = [
     { path = "README.md", pattern = '^git clone --branch (\S+) ' },
     { path = "docs/getting-started/install.md", pattern = '^git clone --branch (\S+) ' },
+    { path = "docs/getting-started/install.md", pattern = '^`(\S+)` is the \[release\]' },
     { path = "docs/guides/use-as-package.md", pattern = '^  nixie_version: (\S+)$' },
 ]
 # the tag starts it: it publishes the documentation of the version
