@@ -98,6 +98,20 @@ static void print_ambient(const char *name, AmbientEffect effect, uint32_t inter
   });
 }
 
+/// `begin` is when the picture starts: the random numbers are always the same, and something should happen in it
+template<typename Switch> static void print_noise(const char *name, uint32_t begin, uint32_t duration, Switch switch_on) {
+  ClockDisplay display;
+  display.set_digit_effect(Effect::FLIP_SEQUENCE);
+  switch_on(display);
+  display.set_awake(true, 0U - 5000);
+  display.get_picture(0U - 10);
+  display.set_brightness(0.35f);
+  print_scene(name, display, begin, begin + duration, [&](uint32_t t) {
+    const uint32_t s = 12 * 3600 + 34 * 60 + t / 1000;
+    display.set_time(s / 3600, s / 60 % 60, s % 60, t);
+  });
+}
+
 int main() {
   for (int i = 1; i <= static_cast<int>(SwitchAnimation::GLINTS); i++) {
     const auto animation = static_cast<SwitchAnimation>(i);
@@ -137,6 +151,12 @@ int main() {
   print_ambient("ambient-wave-from-center", AmbientEffect::WAVE, 4000, 4000, WaveDirection::FROM_CENTER);
   print_ambient("ambient-glints", AmbientEffect::GLINTS, 2000, 4000);
   print_ambient("ambient-glitch", AmbientEffect::GLITCH, 4000, 4000);
+  print_noise("ambient-candle", 6000, 12000, [](ClockDisplay &display) { display.set_candles(true); });
+  print_noise("ambient-geiger", 2000, 10000, [](ClockDisplay &display) {
+    display.set_geiger(true);
+    display.set_geiger_rate(60);
+  });
+  print_noise("clock-face-noise", 2000, 6000, [](ClockDisplay &display) { display.set_face(Face::NOISE, 0); });
   ClockDisplay display;
   display.set_dots_mode(DotsMode::PENDULUM);
   display.set_dots_fade_in(true);

@@ -14,6 +14,7 @@ The clock can show more than the time:
 | Unix time | The last six digits of the seconds since 1970 | |
 | Binary | Hours, minutes and seconds in binary, for 2 seconds each | `010010` for the hours |
 | Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
+| Noise | Six random digits, new ones every second | |
 
 **Clock Face Dots** on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:
 
@@ -57,3 +58,19 @@ through 2 to 9, and "Cathode order" through 3, 7 and 9, which are no binary digi
 
 As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
 [Digit cleaning](digit-cleaning.md).
+
+## Noise
+
+A new random number from 000000 to 999999 every second, with the **Digit Effect**. It uses all digits equally often, so it is the
+opposite of "Binary" for the [wear](tube-lifetime.md).
+
+![Six new random digits every second](../images/clock-face-noise.svg)
+
+For dice or lottery numbers use the action [`show_random`](show-values.md#random-numbers).
+
+### Where the random numbers come from
+
+From the hardware random number generator of the ESP32-C3. It collects the thermal noise of the chip and the jitter between its clocks.
+[Espressif][rng] calls its numbers truly random while the Wi-Fi is on. Use them for games, not for passwords: they are shown on a clock.
+
+[rng]: https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/random.html

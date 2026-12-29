@@ -52,12 +52,16 @@ the entities.
   with pictures: [Nixie effects](../guides/animations.md#nixie-effects).
   What goes well with the effects: [Suggested settings](../guides/animations.md#suggested-settings).
 - **Ambient Wave**, **Ambient Glints**, **Ambient Glitch**: now and then a wave runs over the tubes, some of them sparkle, or two or
-  three flicker. Only the brightness changes, never the digits. All on by default, see [Ambient effects](../guides/ambient-effects.md).
+  three flicker. Only the brightness changes, never the digits. On by default, see [Ambient effects](../guides/ambient-effects.md).
 - **Ambient Wave Direction**: "Left to right" (the default), "Right to left", "From the center" or "To the center".
 - **Ambient Wave Speed**, **Ambient Glints Speed**, **Ambient Glitch Speed**: how fast each of them plays. A new speed plays it once, even if
   its switch is off. 60, 35 and 80 % by default.
 - **Ambient Wave Interval**, **Ambient Glints Interval**, **Ambient Glitch Interval**: how often each of them comes, on average. 30, 30 and
   180 seconds by default. There are always at least 5 seconds of rest between two of them.
+- **Ambient Candle**: every tube burns like a candle. Off by default. **Ambient Candle Draft**: how often and how strongly a draft disturbs
+  the flames, 25 % by default. See [Ambient Candle](../guides/ambient-effects.md#ambient-candle).
+- **Ambient Geiger**: single tubes flash at random like the clicks of a Geiger counter. Off by default. **Ambient Geiger Rate**: how many per
+  minute on average, 20 by default. See [Ambient Geiger](../guides/ambient-effects.md#ambient-geiger).
 
 ## NixiePixel Values
 
@@ -128,6 +132,8 @@ Estimates, see [Tube wear](../development/tube-wear.md).
 - **`esphome.nixiepixel_show_text`**: uses the clock as a display, see [Show a text](../guides/show-text.md).
 - **`esphome.nixiepixel_show_value`**: shows the date, a value of the sensor or a clock face once, see
   [Show values on cue](../guides/show-values.md).
+- **`esphome.nixiepixel_show_random`**: draws a random number, for dice or a lottery, see
+  [Random numbers](../guides/show-values.md#random-numbers).
 - **`esphome.nixiepixel_start_timer`**: starts the timer with a duration in seconds, see [Timer](../guides/timer.md).
 - **`esphome.nixiepixel_start_digit_cleaning`**: cleans a digit, a tube or all of them, see
   [Digit cleaning](../guides/digit-cleaning.md#clean-the-digits-by-hand).

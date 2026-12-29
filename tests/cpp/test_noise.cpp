@@ -1,0 +1,342 @@
+#include <gtest/gtest.h>
+
+#include <set>
+#include <vector>
+
+#include "loop_clock.h"
+
+using namespace esphome::nixie_tubes;
+
+using Lit = std::array<bool, TUBE_COUNT>;
+using Levels = std::array<float, TUBE_COUNT>;
+constexpr Lit ALL_LIT{true, true, true, true, true, true};
+// the milliseconds wrap around soon
+constexpr uint32_t START = 0U - 5000;
+constexpr uint32_t MINUTE = 60000;
+
+TEST(StepClock, CountsStepsHoweverOftenItIsAsked) {
+  StepClock clock;
+  clock.take(START);
+  uint32_t steps = 0;
+  for (uint32_t t = 0; t <= 10000; t += 16)
+    steps += clock.take(START + t);
+  EXPECT_EQ(steps, 1000);
+  // nobody has seen what was in a long gap
+  EXPECT_EQ(clock.take(START + 20000), 0);
+  EXPECT_EQ(clock.take(START + 20020), 2);
+}
+
+/// The levels of all candles every 10 ms, after they have come
+static std::vector<Levels> burn(uint16_t draft, uint32_t duration) {
+  RandomNumbers random;
+  Candles candles;
+  candles.set_draft(draft);
+  candles.set_on(true);
+  std::vector<Levels> out;
+  for (uint32_t t = 0; t < duration + 2000; t += 10) {
+    candles.update(START + t, random);
+    if (t < 2000)
+      continue;
+    out.emplace_back();
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+      out.back()[tube] = candles.get_level(tube);
+  }
+  return out;
+}
+/// The part of the seconds in which a flame trembles
+static float get_unrest(const std::vector<Levels> &levels, uint8_t tube) {
+  uint32_t restless = 0;
+  for (size_t start = 0; start + 100 <= levels.size(); start += 100) {
+    float low = 1.0f, high = 0.0f;
+    for (size_t i = start; i < start + 100; i++) {
+      low = std::min(low, levels[i][tube]);
+      high = std::max(high, levels[i][tube]);
+    }
+    restless += high - low > 0.12f;
+  }
+  return restless * 100.0f / levels.size();
+}
+
+TEST(Candles, AreSteadyInStillAirAndRestlessInADraft) {
+  const auto still = burn(0, 10 * MINUTE), normal = burn(25, 10 * MINUTE), windy = burn(100, 10 * MINUTE);
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+    EXPECT_LT(get_unrest(still, tube), 0.15f);
+    EXPECT_NEAR(get_unrest(normal, tube), 0.27f, 0.1f);
+    EXPECT_NEAR(get_unrest(windy, tube), 0.65f, 0.15f);
+  }
+  // more than 100 % is the same
+  EXPECT_EQ(burn(100, 1000), burn(500, 1000));
+}
+
+TEST(Candles, StayInTheirRangeWithoutJumps) {
+  for (const auto &[draft, mean] : {std::pair<uint16_t, double>{0, 0.85}, {25, 0.84}, {100, 0.77}}) {
+    double sum = 0;
+    const auto levels = burn(draft, 10 * MINUTE);
+    for (size_t i = 0; i < levels.size(); i++) {
+      for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+        ASSERT_GE(levels[i][tube], 0.249f);
+        ASSERT_LE(levels[i][tube], 1.0f);
+        if (i > 0) {
+          ASSERT_NEAR(levels[i][tube], levels[i - 1][tube], 0.4f);
+        }
+        sum += levels[i][tube];
+      }
+    }
+    EXPECT_NEAR(sum / levels.size() / TUBE_COUNT, mean, 0.02);
+  }
+}
+
+/// How much two flames do the same, from -1 to 1. The second one `delay` steps later.
+static double correlate(const std::vector<Levels> &levels, uint8_t a, uint8_t b, int delay) {
+  double sum_a = 0, sum_b = 0, aa = 0, bb = 0, ab = 0;
+  const int count = static_cast<int>(levels.size()) - 200;
+  for (int i = 100; i < count + 100; i++) {
+    const double x = levels[i][a], y = levels[i + delay][b];
+    sum_a += x, sum_b += y, aa += x * x, bb += y * y, ab += x * y;
+  }
+  return (ab - sum_a * sum_b / count) / std::sqrt((aa - sum_a * sum_a / count) * (bb - sum_b * sum_b / count));
+}
+
+TEST(Candles, ShareTheDraftButNotTheirFlicker) {
+  // in still air each one is alone
+  EXPECT_NEAR(correlate(burn(0, 10 * MINUTE), 0, 5, 0), 0.0, 0.2);
+  const auto windy = burn(100, 10 * MINUTE);
+  // it runs over them in both directions, so it is 0.3 s later on the last one or on the first one
+  const double together = correlate(windy, 0, 5, 0), later = correlate(windy, 0, 5, 30), earlier = correlate(windy, 0, 5, -30);
+  EXPECT_GT(together, 0.2);
+  EXPECT_LT(together, 0.8);
+  EXPECT_GT(later, 0.2);
+  EXPECT_GT(earlier, 0.2);
+}
+
+TEST(Candles, ComeAndGoSoftly) {
+  Candles candles;
+  static uint32_t draws;
+  draws = 0;
+  RandomNumbers random;
+  random.set_source([] { return scramble(++draws); });
+  uint32_t now = START;
+  auto run = [&](uint32_t duration) {
+    float biggest = 0;
+    for (uint32_t t = 0; t < duration; t += 10) {
+      const float before = candles.get_level(3);
+      candles.update(now += 10, random);
+      biggest = std::max(biggest, std::abs(candles.get_level(3) - before));
+    }
+    return biggest;
+  };
+  candles.set_draft(0);
+  run(1000);
+  EXPECT_EQ(candles.get_level(3), 1.0f);
+  EXPECT_EQ(draws, 0);
+  candles.set_on(true);
+  EXPECT_LT(run(1000), 0.1f);
+  EXPECT_LT(candles.get_level(3), 1.0f);
+  candles.set_on(false);
+  EXPECT_LT(run(1010), 0.1f);
+  EXPECT_EQ(candles.get_level(3), 1.0f);
+  const uint32_t before = draws;
+  run(1000);
+  EXPECT_EQ(draws, before);
+}
+
+/// The tubes of all clicks in the order they come, with their time
+static std::vector<std::pair<uint32_t, uint8_t>> count_clicks(Geiger &geiger, const Lit &lit, uint32_t duration, float room = 2.0f) {
+  RandomNumbers random;
+  std::vector<std::pair<uint32_t, uint8_t>> clicks;
+  Levels before;
+  before.fill(1.0f);
+  for (uint32_t t = 0; t < duration; t += 10) {
+    geiger.update(lit, room, START + t, random);
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      const float level = geiger.get_level(tube, START + t);
+      if (std::abs(level - 1.0f) > std::abs(before[tube] - 1.0f))
+        clicks.emplace_back(t, tube);
+      before[tube] = level;
+    }
+  }
+  return clicks;
+}
+
+TEST(Geiger, ClicksAtRandomLikeADecay) {
+  Geiger geiger;
+  EXPECT_FALSE(geiger.is_on());
+  EXPECT_TRUE(count_clicks(geiger, ALL_LIT, MINUTE).empty());
+  geiger.set_on(true);
+  geiger.set_rate(60);
+  constexpr Lit LIT{true, false, true, true, true, true};
+  const auto clicks = count_clicks(geiger, LIT, 200 * MINUTE);
+  EXPECT_NEAR(clicks.size(), 12000, 400);
+  std::array<uint32_t, TUBE_COUNT> counts{};
+  uint32_t short_waits = 0, long_waits = 0;
+  for (size_t i = 1; i < clicks.size(); i++) {
+    counts[clicks[i].second]++;
+    const uint32_t wait = clicks[i].first - clicks[i - 1].first;
+    short_waits += wait < 100;
+    long_waits += wait >= 3000;
+  }
+  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+    EXPECT_NEAR(counts[tube], LIT[tube] ? 2400 : 0, 200);
+  // 1 - e^-0.1 and e^-3 of all
+  EXPECT_NEAR(short_waits, 0.095 * clicks.size(), 150);
+  EXPECT_NEAR(long_waits, 0.05 * clicks.size(), 100);
+}
+
+TEST(Geiger, AFlashIsThereAtOnceAndFades) {
+  for (const auto &[room, peak] : {std::pair{5.0f, 2.0f}, std::pair{1.6f, 1.6f}, std::pair{1.49f, 0.3f}}) {
+    Geiger geiger;
+    geiger.set_on(true);
+    // every step clicks, always on the first tube that is lit
+    RandomNumbers random;
+    random.set_source([] { return 0U; });
+    geiger.update({false, true, true}, room, START, random);
+    geiger.update({false, true, true}, room, START + 10, random);
+    EXPECT_EQ(geiger.get_level(0, START + 10), 1.0f);
+    EXPECT_FLOAT_EQ(geiger.get_level(1, START + 10), peak);
+    EXPECT_EQ(geiger.get_level(2, START + 10), 1.0f);
+    // it fades to its end although no tube is lit any more
+    geiger.update({}, room, START + 185, random);
+    EXPECT_FLOAT_EQ(geiger.get_level(1, START + 185), 1.0f + (peak - 1.0f) / 4);
+    geiger.update({}, room, START + 360, random);
+    EXPECT_EQ(geiger.get_level(1, START + 360), 1.0f);
+  }
+}
+
+static float brightness(const LoopClock &clock, uint8_t tube) { return clock.picture.lit_us[tube] + clock.picture.old_lit_us[tube]; }
+
+TEST(NoiseOnTheClock, TheCandlesAreOnTheTubesAndTheDots) {
+  LoopClock clock(12 * 3600);
+  clock.display.set_dots_mode(DotsMode::STEADY);
+  clock.display.set_candles(true);
+  clock.display.set_candles_draft(100);
+  std::set<float> dots, tubes;
+  clock.run(20000, [&] {
+    dots.insert(clock.dots[0]);
+    tubes.insert(brightness(clock, 2));
+    // the main loop doesn't have to run faster
+    ASSERT_FALSE(clock.display.is_animating());
+    ASSERT_FALSE(clock.display.is_busy());
+    ASSERT_EQ(clock.picture.digits, clock.get_time());
+  });
+  EXPECT_GT(dots.size(), 100);
+  EXPECT_GT(tubes.size(), 100);
+  clock.display.set_calibrating(true);
+  clock.run(1000, [&] {
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+      ASSERT_EQ(clock.picture.lit_us[tube], SLOT_US);
+    ASSERT_EQ(clock.dots[0], 1.0f);
+  });
+  clock.display.set_calibrating(false);
+  clock.display.start_protection(TUBE_COUNT, 8, 1000, clock.now);
+  clock.run(500, [&] { ASSERT_EQ(clock.picture.lit_us[0], SLOT_US); });
+}
+
+TEST(NoiseOnTheClock, TheFlashesWaitForASteadyPicture) {
+  LoopClock clock(12 * 3600);
+  clock.display.set_brightness(0.35f);
+  clock.display.set_geiger(true);
+  clock.display.set_geiger_rate(600);
+  const float normal = brightness(clock, 0);
+  uint32_t bright = 0;
+  auto count = [&] { bright += brightness(clock, 0) > lit_time(0.35f); };
+  clock.run(10000, count);
+  EXPECT_GT(normal, 0);
+  EXPECT_GT(bright, 100);
+  for (const bool calibrating : {true, false}) {
+    clock.display.set_calibrating(calibrating);
+    if (!calibrating)
+      clock.display.start_protection(TUBE_COUNT, 8, 10000, clock.now);
+    clock.run(400);
+    const LitTimes steady = clock.picture.lit_us;
+    clock.run(3000, [&] { ASSERT_EQ(clock.picture.lit_us, steady); });
+  }
+  clock.display.stop_protection(clock.now);
+  // not together with a wave
+  clock.display.set_geiger(false);
+  clock.run(400);
+  clock.display.set_ambient(AmbientEffect::GLITCH, true, clock.now);
+  clock.display.set_geiger(true);
+  clock.run(500, [&] {
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+      ASSERT_LE(brightness(clock, tube), lit_time(0.35f));
+  });
+}
+
+TEST(NoiseFace, ShowsANewNumberEverySecond) {
+  for (const Effect effect : {Effect::NONE, Effect::FLIP_SEQUENCE, Effect::GLOW}) {
+    LoopClock clock(12 * 3600);
+    clock.display.set_digit_effect(effect);
+    clock.display.set_face(Face::NOISE, clock.now);
+    clock.run(2000);
+    std::set<Digits> numbers;
+    for (int second = 0; second < 50; second++) {
+      // the effect ends with the change, so the number is there for the start of the second
+      clock.run(20);
+      const Digits number = clock.picture.digits;
+      numbers.insert(number);
+      clock.run(200, [&] { ASSERT_EQ(clock.picture.digits, number); });
+      EXPECT_EQ(clock.dots[0], 0.0f);
+      clock.run(780);
+    }
+    EXPECT_EQ(numbers.size(), 50);
+  }
+}
+
+TEST(NoiseFace, UsesAllDigitsAndTheRandomSource) {
+  std::array<uint32_t, 10> counts{};
+  LoopClock clock(12 * 3600);
+  clock.display.set_face(Face::NOISE, clock.now);
+  for (int second = 0; second < 1000; second++) {
+    clock.run(1000);
+    for (const uint8_t digit : clock.picture.digits)
+      counts.at(digit)++;
+  }
+  for (const uint32_t count : counts)
+    EXPECT_NEAR(count, 600, 100);
+  clock.display.set_random_source([] { return 7000042U; });
+  clock.run(3000);
+  EXPECT_EQ(clock.picture.digits, (Digits{0, 0, 0, 0, 4, 2}));
+}
+
+TEST(ShowRandom, RollsAndShowsTheNumberForAWhile) {
+  LoopClock clock(12 * 3600);
+  std::array<uint32_t, 7> counts{};
+  for (int i = 0; i < 6000; i++) {
+    const auto number = clock.display.show_random(1, 6, 0, clock.now);
+    ASSERT_TRUE(number.has_value() && *number >= 1 && *number <= 6);
+    counts[*number]++;
+  }
+  for (int number = 1; number <= 6; number++)
+    EXPECT_NEAR(counts[number], 1000, 120) << number;
+  // it also rolls if it is the same number again
+  for (int i = 0; i < 2; i++) {
+    ASSERT_EQ(clock.display.show_random(42, 42, 2000, clock.now), 42);
+    std::set<uint8_t> seen;
+    clock.run(1000, [&] { seen.insert(clock.picture.digits[5]); });
+    EXPECT_GT(seen.size(), 3);
+  }
+  clock.run(1500);
+  EXPECT_EQ(clock.picture.digits, number_digits(42, 1));
+  EXPECT_EQ(clock.dots[0], 0.0f);
+  EXPECT_TRUE(clock.display.is_busy());
+  clock.run(3000);
+  EXPECT_EQ(clock.picture.digits, clock.get_time());
+}
+
+TEST(ShowRandom, RefusesWhatIsNotPossible) {
+  ClockDisplay display;
+  EXPECT_FALSE(display.show_random(-1, 6, 0, 0));
+  EXPECT_FALSE(display.show_random(7, 6, 0, 0));
+  EXPECT_FALSE(display.show_random(0, 1000000, 0, 0));
+  EXPECT_TRUE(display.show_random(0, 999999, 0, 0));
+}
+
+TEST(ShowRandom, DrawsAgainWhatWouldNotBeFair) {
+  ClockDisplay display;
+  static uint32_t draws;
+  draws = 0;
+  // UINT32_MAX % 6 is 3, so the last ones are left out
+  display.set_random_source([] { return ++draws < 3 ? UINT32_MAX : 4U; });
+  EXPECT_EQ(display.show_random(1, 6, 0, 0), 5);
+  EXPECT_EQ(draws, 3);
+}

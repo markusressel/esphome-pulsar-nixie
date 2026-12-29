@@ -1,0 +1,215 @@
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+
+#include "effects.h"
+
+// Light that never stops moving: candles and a Geiger counter. Both are made of the noise of the chip. No hardware access, so that it can be tested on the PC. The reasons for the model: docs/development/effects.md.
+namespace esphome::nixie_tubes {
+
+/// Random numbers with 32 bits
+class RandomNumbers {
+ public:
+  /// The noise of the chip. Without it they only look random and are always the same, for the tests.
+  void set_source(uint32_t (*source)()) { this->source_ = source; }
+  uint32_t next() { return this->source_ != nullptr ? this->source_() : scramble(++this->counter_ * 0x9E3779B9U); }
+
+ protected:
+  uint32_t (*source_)(){nullptr};
+  uint32_t counter_{0};
+};
+
+/// Cuts the time into steps of the same length, however often the main loop runs
+class StepClock {
+ public:
+  static constexpr uint32_t STEP_MS = 10;
+  /// How many steps are over since the last call. None after a long gap: nobody has seen what was in it.
+  uint32_t take(uint32_t now) {
+    const uint32_t elapsed = now - this->last_;
+    if (elapsed >= MAX_GAP_MS) {
+      this->last_ = now;
+      return 0;
+    }
+    const uint32_t steps = elapsed / STEP_MS;
+    this->last_ += steps * STEP_MS;
+    return steps;
+  }
+
+ protected:
+  static constexpr uint32_t MAX_GAP_MS = 250;
+  uint32_t last_{0};
+};
+
+/// Every tube is a candle, and all six stand next to each other in the same room. A flame burns steadily in still air. A draft runs
+/// over all of them: each one ducks, trembles and rises again. Now and then one of them trembles alone.
+class Candles {
+ public:
+  /// The light comes and goes softly
+  void set_on(bool on) { this->on_ = on; }
+  /// How restless the air is, from 0 to 100 %
+  void set_draft(uint16_t percent) { this->draft_ = std::min<uint16_t>(percent, 100) / 100.0f; }
+  /// Call it all the time
+  void update(uint32_t now, RandomNumbers &random) {
+    for (uint32_t steps = this->clock_.take(now); steps > 0 && this->is_visible_(); steps--)
+      this->step_(random.next());
+  }
+  /// The light of a tube compared to its normal one, from DARKEST to 1
+  float get_level(uint8_t tube) const { return 1.0f - this->mix_ * (1.0f - this->lights_[tube]); }
+
+ protected:
+  struct Flame {
+    /// Slowly up and down
+    float drift;
+    /// It trembles: a swing that noise pushes, so no two are the same. About -2 to 2.
+    float swing, speed;
+    /// How far the air pushes it down
+    float duck;
+    /// It trembles without a draft, from 0 to 1
+    float restless;
+  };
+
+  bool is_visible_() const { return this->on_ || this->mix_ > 0.0f; }
+  /// One random number is enough for a step: scramble() makes others of it that look independent
+  void step_(uint32_t noise) {
+    this->mix_ = this->on_ ? std::min(this->mix_ + MIX_STEP, 1.0f) : std::max(this->mix_ - MIX_STEP, 0.0f);
+    this->step_wind_(noise);
+    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
+      // the draft gets to one flame after the other
+      const uint32_t delay = (this->from_right_ ? TUBE_COUNT - 1 - tube : tube) * DELAY_STEPS;
+      this->step_flame_(tube, this->winds_[(this->position_ - delay) % this->winds_.size()], light_seed(noise, tube));
+    }
+  }
+  void step_wind_(uint32_t noise) {
+    if (this->gust_steps_ > 0) {
+      this->gust_steps_--;
+      this->wind_ += (this->gust_ - this->wind_) * GUST_RISE;
+    } else {
+      this->wind_ -= this->wind_ * GUST_FALL;
+      if (is_likely_(noise, this->draft_ * MAX_GUSTS)) {
+        const uint32_t kind = scramble(noise);
+        this->gust_steps_ = 10 + kind % 40;
+        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * (0.5f + 0.5f * this->draft_);
+        // not while another one is still running over the flames: they would jump
+        if (this->wind_ < STILL)
+          this->from_right_ = kind >> 31;
+      }
+    }
+    this->winds_[++this->position_ % this->winds_.size()] = this->wind_;
+  }
+  void step_flame_(uint32_t tube, float wind, uint32_t noise) {
+    Flame &flame = this->flames_[tube];
+    const uint32_t other = scramble(noise);
+    flame.restless -= flame.restless * RESTLESS_FALL;
+    if (is_likely_(other, RESTLESS))
+      flame.restless = 0.15f + 0.3f * part_(scramble(other));
+    flame.drift += DRIFT_NOISE * normal_(noise) - flame.drift * DRIFT_FALL;
+    // each flame has its own pace, about 8 to 10 times per second
+    const float pace = 0.52f + 0.13f * (tube * 5 % TUBE_COUNT) / (TUBE_COUNT - 1);
+    flame.speed += 0.55f * normal_(noise >> 16) - pace * (flame.swing + 0.3f * flame.speed);
+    flame.swing += pace * flame.speed;
+    const float unrest = wind + flame.restless;
+    flame.duck += (0.4f * unrest - flame.duck) * DUCK_RISE;
+    // it collapses further than it grows
+    const float tremble = flame.swing - 0.2f * flame.swing * flame.swing;
+    this->lights_[tube] = std::clamp(CALM + flame.drift - flame.duck + (0.004f + 0.09f * unrest) * tremble, DARKEST, 1.0f);
+  }
+  /// The chance is per step
+  static bool is_likely_(uint32_t noise, float chance) { return (noise >> 8) < chance * (1U << 24); }
+  /// From 0 up to 1, of the lower 16 bits
+  static float part_(uint32_t noise) { return (noise & 0xFFFF) / 65536.0f; }
+  /// About a normal distribution around 0 with a deviation of 1, of the lower 16 bits: how many of them are set
+  static float normal_(uint32_t noise) { return (std::popcount(noise & 0xFFFF) - 8) / 2.0f; }
+
+  // everything per step of 10 ms
+  static constexpr float MIX_STEP = 0.01f;
+  /// With 100 % draft: every 2 s
+  static constexpr float MAX_GUSTS = 0.005f;
+  static constexpr float GUST_RISE = 0.12f;
+  static constexpr float GUST_FALL = 0.015f;
+  static constexpr float STILL = 0.05f;
+  /// For each flame: about every 20 s
+  static constexpr float RESTLESS = 0.0005f;
+  static constexpr float RESTLESS_FALL = 0.012f;
+  static constexpr float DRIFT_NOISE = 0.005f;
+  static constexpr float DRIFT_FALL = 0.008f;
+  static constexpr float DUCK_RISE = 0.2f;
+  /// From one flame to the next
+  static constexpr uint32_t DELAY_STEPS = 6;
+  /// The normal light. Never above 1, so that it looks the same at every brightness of the tubes.
+  static constexpr float CALM = 0.86f;
+  static constexpr float DARKEST = 0.25f;
+
+  StepClock clock_;
+  bool on_{false};
+  float draft_{0.25f};
+  /// How much of the candles is visible, from 0 to 1
+  float mix_{0.0f};
+  float wind_{0.0f};
+  float gust_{0.0f};
+  uint32_t gust_steps_{0};
+  bool from_right_{false};
+  /// The last ones, at least as many as the last flame needs. A power of 2, so that the position can wrap around.
+  std::array<float, 32> winds_{};
+  uint32_t position_{0};
+  std::array<Flame, TUBE_COUNT> flames_{};
+  std::array<float, TUBE_COUNT> lights_{CALM, CALM, CALM, CALM, CALM, CALM};
+};
+
+/// Flashes at random times on random tubes, like the clicks of a Geiger counter. Each step has the same chance, whatever was before:
+/// that is what radioactive decay does. So sometimes there are three at once, and sometimes nothing for long.
+class Geiger {
+ public:
+  void set_on(bool on) { this->on_ = on; }
+  /// Clicks per minute on average, for the whole clock
+  void set_rate(uint16_t per_minute) { this->rate_ = std::min(per_minute, MAX_RATE); }
+  bool is_on() const { return this->on_; }
+  /// Call it all the time. New flashes only come on the tubes that are `lit`. `room` is how many times brighter a tube can get.
+  void update(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now, RandomNumbers &random) {
+    for (Flash &flash : this->flashes_)
+      flash.running = flash.running && now - flash.start < FLASH_MS;
+    const uint32_t lit_count = std::count(lit.begin(), lit.end(), true);
+    for (uint32_t steps = this->clock_.take(now); steps > 0; steps--) {
+      if (!this->on_ || lit_count == 0 || random.next() >= this->rate_ * CHANCE)
+        continue;
+      uint32_t place = random.next() % lit_count;
+      for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+        if (lit[tube] && place-- == 0)
+          this->flashes_[tube] = {true, now, room < MIN_ROOM ? DARK : std::min(room, BRIGHT)};
+      }
+    }
+  }
+  /// The light of a tube compared to its normal one: there at once, and softly back
+  float get_level(uint8_t tube, uint32_t now) const {
+    const Flash &flash = this->flashes_[tube];
+    if (!flash.running)
+      return 1.0f;
+    const float left = 1.0f - static_cast<float>(now - flash.start) / FLASH_MS;
+    return 1.0f + (flash.peak - 1.0f) * left * left;
+  }
+
+ protected:
+  struct Flash {
+    bool running;
+    uint32_t start;
+    float peak;
+  };
+  static constexpr uint16_t MAX_RATE = 600;
+  /// Of one click per minute in a step, of 2^32
+  static constexpr uint32_t CHANCE = (1ULL << 32) * StepClock::STEP_MS / 60000;
+  static constexpr uint32_t FLASH_MS = 350;
+  // like the glints in ambient.h
+  static constexpr float BRIGHT = 2.0f;
+  static constexpr float DARK = 0.3f;
+  static constexpr float MIN_ROOM = 1.5f;
+
+  StepClock clock_;
+  bool on_{false};
+  uint16_t rate_{20};
+  std::array<Flash, TUBE_COUNT> flashes_{};
+};
+
+}  // namespace esphome::nixie_tubes

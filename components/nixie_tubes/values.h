@@ -39,7 +39,8 @@ inline bool parse_values(std::string_view text, ValueList &out) {
                             {"seconds_left", {Value::FACE, Face::SECONDS_LEFT}},
                             {"unix_time", {Value::FACE, Face::UNIX}},
                             {"binary", {Value::FACE, Face::BINARY}},
-                            {"count_up", {Value::FACE, Face::COUNT_UP}}};
+                            {"count_up", {Value::FACE, Face::COUNT_UP}},
+                            {"noise", {Value::FACE, Face::NOISE}}};
   ValueList result;
   while (true) {
     const size_t comma = text.find(',');

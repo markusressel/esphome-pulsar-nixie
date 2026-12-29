@@ -6,6 +6,7 @@
 #include "ambient.h"
 #include "effects.h"
 #include "faces.h"
+#include "noise.h"
 #include "status.h"
 #include "text.h"
 #include "values.h"
@@ -42,6 +43,8 @@ struct Picture {
 
 class ClockDisplay {
  public:
+  /// Where the random numbers of the noise face, show_random(), the candles and the Geiger counter come from
+  void set_random_source(uint32_t (*source)()) { this->random_.set_source(source); }
   /// Local time with 24 hours. Some faces need the Unix time too.
   void set_time(uint8_t hour, uint8_t minute, uint8_t second, uint32_t now, uint32_t timestamp = 0) {
     this->moment_ = {hour, minute, second, 0, timestamp};
@@ -50,6 +53,9 @@ class ClockDisplay {
     if (!new_second && digits == this->time_)
       return;
     if (new_second) {
+      // the next one is already known, because a digit effect can start before the change
+      this->noise_ = this->second_ == UNKNOWN ? this->random_.next() : this->next_noise_;
+      this->next_noise_ = this->random_.next();
       this->second_ = second;
       this->second_start_ = now;
     }
@@ -201,6 +207,27 @@ class ClockDisplay {
     return true;
   }
 
+  /// Shows a random number from `min` to `max`, both included, like show_text(). It always comes with "Decode": the digits roll and lock
+  /// in one after the other. Returns nothing and changes nothing if that is not possible.
+  std::optional<uint32_t> show_random(int32_t min, int32_t max, uint32_t duration_ms, uint32_t now) {
+    if (min < 0 || max < min || max > MAX_NUMBER)
+      return std::nullopt;
+    const uint32_t count = max - min + 1;
+    // the last numbers would make some results more likely than others
+    const uint32_t limit = UINT32_MAX - UINT32_MAX % count;
+    uint32_t noise = this->random_.next();
+    while (noise >= limit)
+      noise = this->random_.next();
+    const uint32_t number = min + noise % count;
+    this->requested_ = false;
+    this->value_ = Value::TEXT;
+    this->value_start_ = now;
+    this->text_duration_ = duration_ms > 0 ? this->animation_.get_duration(Effect::DECODE) + duration_ms : 0;
+    this->text_dots_ = {};
+    this->show_(number_digits(number, 1), Effect::DECODE, true, now, true);
+    return number;
+  }
+
   /// Shows values once, one after the other for the duration (see parse_values() for the names), also if they are switched off
   /// for the schedule. An empty list ends it. Returns false and changes nothing if a name or value is unknown or can't be shown.
   bool show_values(std::string_view names, uint32_t duration_ms, uint32_t now) {
@@ -293,6 +320,12 @@ class ClockDisplay {
   void set_wave_direction(WaveDirection direction, uint32_t now) { this->ambient_.set_wave_direction(direction, now); }
   void set_ambient_speed(AmbientEffect effect, uint16_t percent, uint32_t now) { this->ambient_.set_speed(effect, percent, now); }
   void set_ambient_interval(AmbientEffect effect, uint16_t seconds, uint32_t now) { this->ambient_.set_interval(effect, seconds, now); }
+
+  /// Light that moves all the time, see noise.h
+  void set_candles(bool on) { this->candles_.set_on(on); }
+  void set_candles_draft(uint16_t percent) { this->candles_.set_draft(percent); }
+  void set_geiger(bool on) { this->geiger_.set_on(on); }
+  void set_geiger_rate(uint16_t per_minute) { this->geiger_.set_rate(per_minute); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
   void set_date_format(DateFormat format) { this->date_format_ = format; }
@@ -407,8 +440,10 @@ class ClockDisplay {
     if (blinked_off)
       picture.digits = all_tubes(BLANK);
     this->update_automatic_cleaning_(now);
+    this->candles_.update(now, this->random_);
     if (this->protection_.update(now)) {
       this->ambient_.pause(now);
+      this->update_geiger_({}, 1.0f, now);
       picture.digits = all_tubes(this->protection_.digit(now));
       picture.lit_us.fill(SLOT_US);
       picture.only_tube = this->protection_.tube();
@@ -437,7 +472,7 @@ class ClockDisplay {
     this->update_ambient_(picture.digits, room, now);
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
       const float gain = fading.glowing[i] ? glow_gain : 1.0f;
-      const float ambient = this->ambient_.get_level(i, now);
+      const float ambient = this->ambient_.get_level(i, now) * this->geiger_.get_level(i, now) * this->get_candle_level_(i);
       const uint16_t tube_us =
           scaled_lit_time(light.lit_us, this->tube_scales_[i] * std::max(1.0f + fading.glow * (gain - 1.0f), ambient));
       const uint16_t dimmed_us = dimmed_lit_time(tube_us, ambient, this->fade_min_us_);
@@ -461,7 +496,9 @@ class ClockDisplay {
     const uint32_t start = dot_start(this->get_switch_animation_(), dot, this->switch_seed_);
     const float level = light * this->get_appear_level_(start, TUBE_COUNT + dot, now);
     // squared like the fade of the tubes
-    return level * level * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
+    // a dot gets the light of the two candles next to it
+    const float candles = (this->get_candle_level_(2 * dot + 1) + this->get_candle_level_(2 * dot + 2)) / 2;
+    return level * level * candles * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
@@ -486,8 +523,10 @@ class ClockDisplay {
   }
   /// `room` is how many times brighter a tube can get
   void update_ambient_(const Digits &digits, float room, uint32_t now) {
-    if (!this->ambient_.is_active())
+    if (!this->ambient_.is_active() && !this->geiger_.is_on()) {
+      this->update_geiger_({}, room, now);
       return;
+    }
     std::array<bool, TUBE_COUNT> lit;
     std::transform(digits.begin(), digits.end(), lit.begin(), [](uint8_t digit) { return digit <= 9; });
     FacePicture face;
@@ -498,10 +537,20 @@ class ClockDisplay {
         this->is_status_shown_() || this->effect_over_time_ != Effect::NONE || this->animation_.is_whole_display_running(now) || blinking ||
         std::find(lit.begin(), lit.end(), true) == lit.end()) {
       this->ambient_.pause(now);
+      lit = {};
     } else {
       this->ambient_.play(lit, room, now);
+      if (this->ambient_.is_running())
+        lit = {};
     }
+    this->update_geiger_(lit, room, now);
   }
+  /// Without a `lit` tube no new flash starts
+  void update_geiger_(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now) {
+    this->geiger_.update(lit, room, now, this->random_);
+  }
+  /// All tubes have the same light in the calibration
+  float get_candle_level_(uint8_t tube) const { return this->calibrating_ ? 1.0f : this->candles_.get_level(tube); }
   /// The wake animation without its fade of the brightness, when the time comes back after a state
   void bring_time_in_(bool after_hint, uint32_t now) {
     if (!this->awake_ || this->wake_animation_ == SwitchAnimation::NONE)
@@ -638,7 +687,7 @@ class ClockDisplay {
       next = this->get_time_digits_(hour, minute, second);
       return true;
     }
-    const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1};
+    const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1, this->next_noise_};
     if (!face.with_effect)
       return false;
     // always there: a face with an effect doesn't end with the next second
@@ -683,6 +732,7 @@ class ClockDisplay {
       return false;
     Moment moment = this->moment_;
     moment.milliseconds = now - this->second_start_;
+    moment.noise = this->noise_;
     return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
   }
   /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
@@ -937,6 +987,8 @@ class ClockDisplay {
   static constexpr uint32_t REST_AFTER_STOP_MS = 3600000;
   /// Half of the period
   static constexpr uint32_t BLINK_MS = 500;
+  /// With six digits
+  static constexpr int32_t MAX_NUMBER = 999999;
   static constexpr uint32_t MAX_TIMER_S = 99 * 3600 + 59 * 60 + 59;
 
   Status status_;
@@ -946,6 +998,12 @@ class ClockDisplay {
   Effect effect_over_time_{Effect::NONE};
   uint32_t effect_over_time_start_{0};
   Ambient ambient_;
+  Candles candles_;
+  Geiger geiger_;
+  RandomNumbers random_;
+  /// Of this second and the next one, for the noise face
+  uint32_t noise_{0};
+  uint32_t next_noise_{0};
   Protection protection_;
   bool automatic_cleaning_{false};
   float cleaning_threshold_{24.0f};

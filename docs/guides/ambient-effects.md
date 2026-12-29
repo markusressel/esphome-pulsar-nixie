@@ -3,14 +3,16 @@
 Now and then something happens to the light of the tubes: a wave, a sparkle, or a flicker. The digits stay the same, so you can always
 read the time.
 
-There is a switch for each of them on the device "NixiePixel Effects". All are on at first, and you can combine them as you like. A
-switch shows its effect as soon as you turn it on, so you see at once what it does.
+There is a switch for each of them on the device "NixiePixel Effects". The first three are on at first, and you can combine them as you like.
+These show their effect as soon as you turn them on, so you see at once what it does.
 
 | Switch | What it does | How often |
 |---|---|---|
 | **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | About every 30 seconds |
 | **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | About every 30 seconds |
 | **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | About every 3 minutes |
+| **Ambient Candle** | Every tube burns like a candle, and drafts run over all six. See [Ambient Candle](#ambient-candle). | All the time, off at first |
+| **Ambient Geiger** | Single tubes flash like the clicks of a Geiger counter. See [Ambient Geiger](#ambient-geiger). | All the time, 20 times per minute at random, off at first |
 
 These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
 them plays, see [Speed](#speed). How often each one comes is up to you, too: see [Interval](#interval).
@@ -42,9 +44,33 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 
 ![Some tubes flicker, one shortly after the other](../images/ambient-glitch.svg)
 
+## Ambient Candle
+
+Six candles stand next to each other in the same room. In still air a flame burns steadily, and its light only drifts slowly. When a draft
+comes, it runs over them from one side to the other: each flame ducks, trembles about 8 to 10 times per second, and rises again. Now and then
+a single one trembles alone. The dots follow the candles next to them.
+
+**Ambient Candle Draft** is how restless the air is: at 0 % there are no drafts, at 25 % (the default) one about every 8 seconds, and at
+100 % about every 2 seconds, and stronger.
+
+![The tubes burn steadily, then a draft runs over them and they tremble](../images/ambient-candle.svg)
+
+The tubes are a bit darker with it, about 85 % of their light. For the look, switch the **Backlight** off or give it a steady, warm color.
+
+## Ambient Geiger
+
+A tube is brighter at once and settles in 0.35 seconds. Every moment has the same chance of a click, like in radioactive decay, so
+there are sometimes three in a row and then nothing for long. The chance comes from the noise of the chip, see
+[Where the random numbers come from](clock-faces.md#where-the-random-numbers-come-from). The clock doesn't measure any radiation.
+
+**Ambient Geiger Rate** is how many clicks per minute there are on average, from 1 to 600. A tube needs room for the flash: above about
+80 % of "Tubes" it gets darker instead.
+
+![Single tubes flash at random times](../images/ambient-geiger.svg)
+
 ## Speed
 
-There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 35 % for
+There is a speed for the wave, the glints and the glitch, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 35 % for
 the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how
 often it comes.
 
@@ -60,6 +86,8 @@ the glints, and 180 seconds for the glitch. A new interval doesn't play the effe
 After each effect there are at least 5 seconds of rest, whichever one comes next. An effect that is due meanwhile waits, and the one that
 has waited the longest comes first. So with short intervals for all three they come a bit less often than you set, but none is left out.
 
+The candle and the Geiger counter have their own settings instead, see above.
+
 ## Suggested settings
 
 | | Setting | Why |
@@ -70,6 +98,7 @@ has waited the longest comes first. So with short intervals for all three they c
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
 | A sparkling look | Glints, with the wake and sleep animation "Glints" | The same flashes when the tubes go on and off |
+| Candlelight | Only the candle, with a draft of 10 to 30 % | The other effects are too fast for a flame |
 | In a bedroom | All off | A tube that gets brighter in the dark is hard to ignore |
 
 These are suggestions from the code of the firmware.
@@ -87,16 +116,20 @@ They wait while there is something else to see, and one that is running ends the
 - during a [digit cleaning](digit-cleaning.md) and **Calibration**
 - while the clock shows its [state](status.md)
 
+The candle goes on in all of them, except during a digit cleaning and **Calibration**: a flame that stops looks wrong. The Geiger counter waits
+like the others, and also while one of them plays.
+
 What would have come in such a time is left out, and the next one comes after a new random time. So nothing piles up: after a night
 with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
 time, it doesn't show its effect at once either.
 
-Only one plays at a time, with a [rest](#interval) after it and after everything in the list above. What you want to see now, with a switch
+Only one of the wave, the glints and the glitch plays at a time, with a [rest](#interval) after it and after everything in the list above. What you want to see now, with a switch
 or a new speed, comes without the rest. They have their own [speeds](#speed): **Effect Speed** and **Animation Speed** don't change them.
 
 ## Good to know
 
-- They hardly matter for the [wear](tube-lifetime.md): together they change it by less than 1 %. The wear sensors count the light as it
+- The wave, the glints and the glitch hardly matter for the [wear](tube-lifetime.md): together they change it by less than 1 %. The candle
+  makes it a bit less. The wear sensors count the light as it
   really is.
 - The switches, speeds and intervals keep their state over restarts and updates.
 - A tube flickers although **Ambient Glitch** and **Ambient Glints** are off? See
