@@ -330,6 +330,7 @@ class ClockDisplay {
   void set_candles_draft(uint16_t percent) { this->candles_.set_draft(percent); }
   void set_geiger(bool on) { this->geiger_.set_on(on); }
   void set_geiger_rate(uint16_t per_minute) { this->geiger_.set_rate(per_minute); }
+  void set_geiger_intensity(uint16_t percent) { this->geiger_.set_intensity(percent); }
 
   /// Values that are shown for 2 s each when the whole display is due. An unknown value (NaN) is left out.
   void set_date_format(DateFormat format) { this->date_format_ = format; }
@@ -508,10 +509,8 @@ class ClockDisplay {
     const uint32_t start = dot_start(this->get_switch_animation_(), dot, this->switch_seed_);
     const float level = light * this->get_appear_level_(start, TUBE_COUNT + dot, now);
     // squared like the fade of the tubes
-    // a dot gets the light of the two candles next to it
-    const uint16_t lit_us = this->get_light_(now).lit_us;
-    const float candles = (this->get_candle_level_(2 * dot + 1, lit_us) + this->get_candle_level_(2 * dot + 2, lit_us)) / 2;
-    return level * level * candles * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
+    const float candle = this->get_candle_level_(TUBE_COUNT + dot, this->get_light_(now).lit_us);
+    return level * level * candle * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
@@ -562,9 +561,9 @@ class ClockDisplay {
   void update_geiger_(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now) {
     this->geiger_.update(lit, room, now, this->random_);
   }
-  /// All tubes have the same light in the calibration. `lit_us` is the light without the candle.
-  float get_candle_level_(uint8_t tube, float lit_us) const {
-    return this->calibrating_ ? 1.0f : this->candles_.get_level(tube, lit_us, this->fade_min_us_);
+  /// Of a tube, or of TUBE_COUNT + a dot. All of them have the same light in the calibration. `lit_us` is the light without the candle.
+  float get_candle_level_(uint8_t light, float lit_us) const {
+    return this->calibrating_ ? 1.0f : this->candles_.get_level(light, lit_us, this->fade_min_us_);
   }
   /// The wake animation without its fade of the brightness, when the time comes back after a state
   void bring_time_in_(bool after_hint, uint32_t now) {

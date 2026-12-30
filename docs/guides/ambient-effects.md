@@ -11,7 +11,7 @@ These show their effect as soon as you turn them on, so you see at once what it 
 | **Ambient Wave** | A pulse runs over the tubes, from left to right or in another [direction](#ambient-wave). Each tube gets darker, then brighter, then normal. 1.7 seconds. | About every 30 seconds |
 | **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | About every 30 seconds |
 | **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | About every 3 minutes |
-| **Ambient Candle** | Every tube burns like a candle, and drafts run over all six. See [Ambient Candle](#ambient-candle). | All the time, off at first |
+| **Ambient Candle** | Every tube and dot burns like a candle, and drafts run over the row. See [Ambient Candle](#ambient-candle). | All the time, off at first |
 | **Ambient Geiger** | Single tubes flash like the clicks of a Geiger counter. See [Ambient Geiger](#ambient-geiger). | All the time, 60 times per minute at random, off at first |
 
 These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
@@ -46,19 +46,25 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 
 ## Ambient Candle
 
-Six candles stand next to each other in the same room. In still air a flame burns steadily, and its light only drifts slowly. When a draft
-comes, it runs over them from one side to the other: each flame ducks, wavers for a few seconds, and rises again. Now and then a single one
-wavers alone. The dots follow the candles next to them. All of it is slow and soft: a fast flicker looks like a bad contact in a nixie tube.
+The tubes and the dots are a row of eight candles in the same room. In still air a flame burns steadily, and its light only drifts slowly. When
+a draft comes, each flame ducks, wavers for a few seconds, and rises again. Now and then a single one wavers alone. All of it is slow and
+soft: a fast flicker looks like a bad contact in a nixie tube.
 
-**Ambient Candle Intensity** is how far the light moves, 50 % by default. At 20 % it is easy to miss, at 100 % a draft nearly blows the flames
+Every draft is different. It comes from one of these, each as often as the others:
+
+- from the left or from the right: it gets to one flame after the other, in 0.6 to 1.8 seconds, and is a bit weaker at the end
+- from the front: all flames duck at the same time
+- at one place, in the middle or anywhere else: it spreads from there to both sides like a curtain, and gets weaker on its way
+
+**Ambient Candle Intensity** is how far the light moves, 80 % by default. At 20 % it is easy to miss, at 100 % a draft nearly blows the flames
 out, and at 0 % nothing moves.
 
-**Ambient Candle Draft** is how often a draft comes: never at 0 %, about every 10 seconds at 25 % (the default), and about every 3 seconds at
+**Ambient Candle Draft** is how often a draft comes: never at 0 %, about every 10 seconds at 25 % (the default), and about every 4 seconds at
 100 %.
 
-![The tubes burn steadily, then a draft runs over them and they duck and waver](../images/ambient-candle.svg)
+![A draft runs over the tubes and dots from the left, and a later one from the front makes all of them duck at the same time](../images/ambient-candle.svg)
 
-The tubes are darker with it: on average they have about 70 % of their light at 50 % intensity, and about half of it at 100 %. On a very dark display
+The tubes are darker with it: on average they have about 70 % of their light at 50 % intensity, 60 % at 80 %, and about half of it at 100 %. On a very dark display
 the flames move a bit less, because no digit gets less light than **Fade Minimum Pulse** allows. If the digits look uneven in a draft then, set
 that to a longer pulse. For the look, switch the **Backlight** off or give it a steady, warm color.
 
@@ -71,6 +77,9 @@ there are sometimes three in a row and then nothing for long. The chance comes f
 **Ambient Geiger Rate** is how many clicks per minute there are on average, from 1 to 600. The default is 60, about one per second, so that you
 see at once what it does. For a click now and then set it to 10 or 20. A tube needs room for the flash: above about
 80 % of "Tubes" it gets darker instead.
+
+**Ambient Geiger Intensity** is how bright the flashes are. At 100 %, the default, a tube gets up to twice as bright. Lower values tone
+it down, and at 0 % you see nothing.
 
 ![Single tubes flash at random times](../images/ambient-geiger.svg)
 
@@ -104,7 +113,7 @@ The candle and the Geiger counter have their own settings instead, see above.
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
 | A sparkling look | Glints, with the wake and sleep animation "Glints" | The same flashes when the tubes go on and off |
-| Candlelight | Only the candle, with a draft of 10 to 30 % and an intensity of 30 to 60 % | The other effects are too fast for a flame |
+| Candlelight | Only the candle, with a draft of 10 to 30 % and an intensity of 50 to 80 % | The other effects are too fast for a flame |
 | In a bedroom | All off | A tube that gets brighter in the dark is hard to ignore |
 
 These are suggestions from the code of the firmware.

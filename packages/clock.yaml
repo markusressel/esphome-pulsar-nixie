@@ -772,7 +772,7 @@ number:
     min_value: 0
     max_value: 100
     step: 5
-    initial_value: 50
+    initial_value: 80
     restore_value: true
     optimistic: true
     on_value:
@@ -808,6 +808,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_rate(x);
+  # How bright the flashes are
+  - platform: template
+    name: Ambient Geiger Intensity
+    device_id: effects_device
+    icon: mdi:radioactive
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_geiger_intensity(x);
   - platform: template
     name: Dots Blink Duration
     device_id: effects_device

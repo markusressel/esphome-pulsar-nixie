@@ -153,7 +153,7 @@ int main() {
   print_ambient("ambient-wave-from-center", AmbientEffect::WAVE, 4000, 4000, WaveDirection::FROM_CENTER);
   print_ambient("ambient-glints", AmbientEffect::GLINTS, 2000, 4000);
   print_ambient("ambient-glitch", AmbientEffect::GLITCH, 4000, 4000);
-  print_noise("ambient-candle", 6000, 12000, [](ClockDisplay &display) { display.set_candles(true); });
+  print_noise("ambient-candle", 73000, 12000, [](ClockDisplay &display) { display.set_candles(true); });
   print_noise("ambient-geiger", 2000, 10000, [](ClockDisplay &display) {
     display.set_geiger(true);
     display.set_geiger_rate(60);

@@ -88,14 +88,16 @@ second, which a test checks.
 | Rule | Why |
 |---|---|
 | Mostly steady, with a slow drift | That is what a candle in a room does. The flicker is the exception. |
-| One draft for all six, 0.1 s later from tube to tube, from both sides | They stand in the same room. Six independent flames look like six lamps. |
+| One draft for the whole row of tubes and dots | They stand in the same room. Independent flames look like separate lamps. |
+| It comes from the left, the right, the front, or spreads from one place, 0.08 to 0.25 s later from one place to the next | With a random direction and speed no two are the same. In this time a neighbor starts to duck before the first one is up again, so the movement is visible and has no steps. |
+| The next draft starts when the last one is over on all of them | Two at once would hide the direction |
 | A draft makes a flame duck and waver together, and it calms down slowly | Both have the same cause |
 | The wavering is a damped swing pushed by noise, with another pace for each tube | A sine or a table repeats itself, and equal paces would beat |
 | The light goes through a low-pass filter at the end | No corner where a draft begins or a limit is reached |
 | The intensity is a power of the light, not a factor | It makes the dips deeper without cutting them off, and hardly changes the brightest moments |
 | Never below **Fade Minimum Pulse** | With 100 µs as the limit, the candle would hardly be visible on a dark display |
 | Never brighter than normal | So it looks the same at every brightness, also without room for more light |
-| The dots burn as well | A steady dot between two flames gives it away |
+| The dots are candles of their own in the row | A steady dot between two flames gives it away |
 | It goes on during the nixie effects and values | The light would jump each time |
 | Steps of 10 ms, one random number each | The result doesn't depend on the main loop, and reading the random number generator more often than it allows means waiting |
 | The main loop doesn't run faster for them | The default of 16 ms is enough for such slow changes, and they never end |

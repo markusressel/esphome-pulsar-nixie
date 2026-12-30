@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <map>
 #include <set>
+#include <tuple>
 #include <vector>
 
 #include "loop_clock.h"
@@ -9,6 +11,7 @@ using namespace esphome::nixie_tubes;
 
 using Lit = std::array<bool, TUBE_COUNT>;
 using Levels = std::array<float, TUBE_COUNT>;
+using RowLevels = std::array<float, ROW_LENGTH>;
 constexpr Lit ALL_LIT{true, true, true, true, true, true};
 // the milliseconds wrap around soon
 constexpr uint32_t START = 0U - 5000;
@@ -27,31 +30,31 @@ TEST(StepClock, CountsStepsHoweverOftenItIsAsked) {
 }
 
 /// The levels of all candles every 10 ms, after they have come
-static std::vector<Levels> burn(uint16_t draft, uint32_t duration, uint16_t intensity = 50) {
+static std::vector<RowLevels> burn(uint16_t draft, uint32_t duration, uint16_t intensity = 80) {
   RandomNumbers random;
   Candles candles;
   candles.set_draft(draft);
   candles.set_intensity(intensity);
   candles.set_on(true);
-  std::vector<Levels> out;
+  std::vector<RowLevels> out;
   for (uint32_t t = 0; t < duration + 2000; t += 10) {
     candles.update(START + t, random);
     if (t < 2000)
       continue;
     out.emplace_back();
-    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
-      out.back()[tube] = candles.get_level(tube, SLOT_US, MIN_FADE_US);
+    for (uint8_t light = 0; light < ROW_LENGTH; light++)
+      out.back()[light] = candles.get_level(light, SLOT_US, MIN_FADE_US);
   }
   return out;
 }
 /// The part of the seconds in which a flame moves clearly
-static float get_unrest(const std::vector<Levels> &levels, uint8_t tube) {
+static float get_unrest(const std::vector<RowLevels> &levels, uint8_t light) {
   uint32_t restless = 0;
   for (size_t start = 0; start + 100 <= levels.size(); start += 100) {
     float low = 1.0f, high = 0.0f;
     for (size_t i = start; i < start + 100; i++) {
-      low = std::min(low, levels[i][tube]);
-      high = std::max(high, levels[i][tube]);
+      low = std::min(low, levels[i][light]);
+      high = std::max(high, levels[i][light]);
     }
     restless += high - low > 0.25f;
   }
@@ -59,31 +62,31 @@ static float get_unrest(const std::vector<Levels> &levels, uint8_t tube) {
 }
 
 TEST(Candles, AreSteadyInStillAirAndRestlessInADraft) {
-  const auto still = burn(0, 10 * MINUTE), normal = burn(25, 10 * MINUTE), windy = burn(100, 10 * MINUTE);
-  for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-    EXPECT_LT(get_unrest(still, tube), 0.08f);
-    EXPECT_NEAR(get_unrest(normal, tube), 0.12f, 0.05f);
-    EXPECT_NEAR(get_unrest(windy, tube), 0.28f, 0.08f);
+  const auto still = burn(0, 10 * MINUTE, 50), normal = burn(25, 10 * MINUTE, 50), windy = burn(100, 10 * MINUTE, 50);
+  for (uint8_t light = 0; light < ROW_LENGTH; light++) {
+    EXPECT_LT(get_unrest(still, light), 0.08f);
+    EXPECT_NEAR(get_unrest(normal, light), 0.12f, 0.05f);
+    EXPECT_NEAR(get_unrest(windy, light), 0.28f, 0.08f);
   }
   // more than 100 % is the same
   EXPECT_EQ(burn(100, 1000), burn(500, 1000));
 }
 
 TEST(Candles, StayInTheirRangeWithoutJumps) {
-  for (const auto &[draft, mean] : {std::pair<uint16_t, double>{0, 0.755}, {25, 0.71}, {100, 0.615}}) {
+  for (const auto &[draft, mean] : {std::pair<uint16_t, double>{0, 0.65}, {25, 0.595}, {100, 0.51}}) {
     double sum = 0;
     const auto levels = burn(draft, 10 * MINUTE);
     for (size_t i = 0; i < levels.size(); i++) {
-      for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-        ASSERT_GE(levels[i][tube], 0.079f);
-        ASSERT_LE(levels[i][tube], 1.0f);
+      for (uint8_t light = 0; light < ROW_LENGTH; light++) {
+        ASSERT_GE(levels[i][light], 0.079f);
+        ASSERT_LE(levels[i][light], 1.0f);
         if (i > 0) {
-          ASSERT_NEAR(levels[i][tube], levels[i - 1][tube], 0.04f);
+          ASSERT_NEAR(levels[i][light], levels[i - 1][light], 0.04f);
         }
-        sum += levels[i][tube];
+        sum += levels[i][light];
       }
     }
-    EXPECT_NEAR(sum / levels.size() / TUBE_COUNT, mean, 0.02);
+    EXPECT_NEAR(sum / levels.size() / ROW_LENGTH, mean, 0.02);
   }
 }
 
@@ -105,7 +108,7 @@ TEST(Candles, NeverFlicker) {
 TEST(Candles, MoveFurtherWithMoreIntensity) {
   auto get_range = [](uint16_t draft, uint16_t intensity) {
     std::vector<float> levels;
-    for (const Levels &all : burn(draft, 10 * MINUTE, intensity))
+    for (const RowLevels &all : burn(draft, 10 * MINUTE, intensity))
       levels.push_back(all[0]);
     std::sort(levels.begin(), levels.end());
     return levels[levels.size() * 98 / 100] - levels[levels.size() * 2 / 100];
@@ -142,7 +145,7 @@ TEST(Candles, NeverGetBelowTheShortestPulse) {
 }
 
 /// How much two flames do the same, from -1 to 1. The second one `delay` steps later.
-static double correlate(const std::vector<Levels> &levels, uint8_t a, uint8_t b, int delay) {
+static double correlate(const std::vector<RowLevels> &levels, uint8_t a, uint8_t b, int delay) {
   double sum_a = 0, sum_b = 0, aa = 0, bb = 0, ab = 0;
   const int count = static_cast<int>(levels.size()) - 200;
   for (int i = 100; i < count + 100; i++) {
@@ -153,15 +156,71 @@ static double correlate(const std::vector<Levels> &levels, uint8_t a, uint8_t b,
 }
 
 TEST(Candles, ShareTheDraftButNotTheirFlicker) {
+  const uint8_t first = 0, last = TUBE_COUNT - 1;
   // in still air each one is alone
-  EXPECT_NEAR(correlate(burn(0, 10 * MINUTE), 0, 5, 0), 0.0, 0.2);
+  EXPECT_NEAR(correlate(burn(0, 10 * MINUTE), first, last, 0), 0.0, 0.2);
   const auto windy = burn(100, 10 * MINUTE);
-  // it runs over them in both directions, so it is 0.3 s later on the last one or on the first one
-  const double together = correlate(windy, 0, 5, 0), later = correlate(windy, 0, 5, 30), earlier = correlate(windy, 0, 5, -30);
-  EXPECT_GT(together, 0.2);
+  const double together = correlate(windy, first, last, 0);
+  EXPECT_GT(together, 0.1);
   EXPECT_LT(together, 0.8);
-  EXPECT_GT(later, 0.2);
-  EXPECT_GT(earlier, 0.2);
+  // it runs over them in both directions, so the last one can be later or earlier
+  EXPECT_GT(correlate(windy, first, last, 80), 0.1);
+  EXPECT_GT(correlate(windy, first, last, -80), 0.1);
+  // neighbors have more in common, also a tube and the dot next to it
+  EXPECT_GT(correlate(windy, 0, 1, 0), together + 0.1);
+  EXPECT_GT(correlate(windy, 1, TUBE_COUNT, 0), together + 0.1);
+}
+
+TEST(Gust, RunsOverTheTubesAndDotsAsOneRow) {
+  std::array<uint32_t, ROW_LENGTH> places;
+  for (uint32_t light = 0; light < ROW_LENGTH; light++)
+    places[light] = row_place(light);
+  EXPECT_EQ(places, (std::array<uint32_t, ROW_LENGTH>{0, 1, 3, 4, 6, 7, 2, 5}));
+
+  using From = Gust::From;
+  using Starts = std::array<uint32_t, ROW_LENGTH>;
+  for (const auto &[from, place, starts] : {std::tuple{From::LEFT, 3, Starts{0, 10, 20, 30, 40, 50, 60, 70}},
+                                            std::tuple{From::RIGHT, 3, Starts{70, 60, 50, 40, 30, 20, 10, 0}},
+                                            std::tuple{From::FRONT, 3, Starts{}},
+                                            std::tuple{From::ONE_PLACE, 3, Starts{30, 20, 10, 0, 10, 20, 30, 40}},
+                                            std::tuple{From::ONE_PLACE, 7, Starts{70, 60, 50, 40, 30, 20, 10, 0}}}) {
+    const Gust gust{from, static_cast<uint8_t>(place), 10, 40, 0.5f};
+    for (uint32_t to = 0; to < ROW_LENGTH; to++) {
+      EXPECT_EQ(gust.get_start(to), starts[to]);
+      if (starts[to] > 0) {
+        EXPECT_EQ(gust.get_strength(to, starts[to] - 1), 0.0f);
+      }
+      // weaker where it comes later, but it reaches all of them
+      const float strength = gust.get_strength(to, starts[to]);
+      EXPECT_GT(strength, 0.1f);
+      EXPECT_EQ(strength == 0.5f, starts[to] == 0);
+      EXPECT_EQ(gust.get_strength(to, starts[to] + 39), strength);
+      EXPECT_EQ(gust.get_strength(to, starts[to] + 40), 0.0f);
+    }
+    EXPECT_EQ(gust.get_end(), *std::max_element(starts.begin(), starts.end()) + 40);
+  }
+}
+
+TEST(Gust, ComesFromEverywhere) {
+  std::map<Gust::From, uint32_t> from;
+  std::map<uint8_t, uint32_t> places;
+  for (uint32_t i = 0; i < 8000; i++) {
+    const Gust gust = Gust::make(scramble(i));
+    from[gust.from]++;
+    places[gust.place]++;
+    ASSERT_GE(gust.pace, 8);
+    ASSERT_LE(gust.pace, 25);
+    ASSERT_GE(gust.length, 30);
+    ASSERT_LT(gust.length, 80);
+    ASSERT_GE(gust.strength, 0.35f);
+    ASSERT_LE(gust.strength, 1.0f);
+  }
+  EXPECT_EQ(from.size(), 4);
+  for (const auto &[_, count] : from)
+    EXPECT_NEAR(count, 2000, 200);
+  EXPECT_EQ(places.size(), ROW_LENGTH);
+  for (const auto &[_, count] : places)
+    EXPECT_NEAR(count, 1000, 150);
 }
 
 TEST(Candles, ComeAndGoSoftly) {
@@ -254,6 +313,21 @@ TEST(Geiger, AFlashIsThereAtOnceAndFades) {
     EXPECT_FLOAT_EQ(geiger.get_level(1, START + 185), 1.0f + (peak - 1.0f) / 4);
     geiger.update({}, room, START + 360, random);
     EXPECT_EQ(geiger.get_level(1, START + 360), 1.0f);
+  }
+}
+
+TEST(Geiger, FlashesLessWithLessIntensity) {
+  for (const auto &[room, peak] : {std::pair{5.0f, 1.0f}, std::pair{1.0f, -0.7f}}) {
+    for (const auto &[percent, share] : {std::pair<uint16_t, float>{0, 0.0f}, {30, 0.3f}, {100, 1.0f}, {500, 1.0f}}) {
+      Geiger geiger;
+      geiger.set_on(true);
+      geiger.set_intensity(percent);
+      RandomNumbers random;
+      random.set_source([] { return 0U; });
+      geiger.update(ALL_LIT, room, START, random);
+      geiger.update(ALL_LIT, room, START + 10, random);
+      EXPECT_FLOAT_EQ(geiger.get_level(0, START + 10), 1.0f + peak * share);
+    }
   }
 }
 

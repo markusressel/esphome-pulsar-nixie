@@ -45,9 +45,56 @@ class StepClock {
   uint32_t last_{0};
 };
 
-/// Every tube is a candle, and all six stand next to each other in the same room. A flame burns steadily in still air. A draft runs
-/// over all of them: each one ducks, wavers and rises again. Now and then one of them wavers alone. Everything is slow and soft: the
-/// neon follows at once, so what is a lively flame on a wick looks like a bad contact in a tube.
+/// The tubes and dots as one row from left to right: there is a dot after every second tube
+constexpr uint32_t ROW_LENGTH = TUBE_COUNT + DOT_COUNT;
+/// The place of a tube in it, or of TUBE_COUNT + a dot
+constexpr uint32_t row_place(uint32_t light) { return light < TUBE_COUNT ? light + light / 2 : 2 + 3 * (light - TUBE_COUNT); }
+
+/// A draft that blows over the row. Times are in steps of StepClock.
+struct Gust {
+  enum class From : uint8_t { LEFT, RIGHT, FRONT, ONE_PLACE };
+  From from;
+  /// Where ONE_PLACE hits the row. It spreads from there to both sides, like a curtain that opens.
+  uint8_t place;
+  /// From one place to the next
+  uint8_t pace;
+  /// How long it blows on each place
+  uint8_t length;
+  float strength;
+
+  /// Everything about it is random, `noise` has 32 random bits
+  static constexpr Gust make(uint32_t noise) {
+    const uint32_t other = scramble(noise);
+    return {static_cast<From>(noise >> 30), static_cast<uint8_t>((noise >> 24) % ROW_LENGTH), static_cast<uint8_t>(8 + other % 18),
+            static_cast<uint8_t>(30 + (other >> 16) % 50), 0.35f + 0.65f * ((noise & 0xFFFF) / 65536.0f)};
+  }
+  constexpr uint32_t get_distance(uint32_t to) const {
+    switch (this->from) {
+      case From::LEFT:
+        return to;
+      case From::RIGHT:
+        return ROW_LENGTH - 1 - to;
+      case From::FRONT:
+        return 0;
+      default:
+        return to > this->place ? to - this->place : this->place - to;
+    }
+  }
+  /// When it reaches a place
+  constexpr uint32_t get_start(uint32_t to) const { return this->get_distance(to) * this->pace; }
+  /// When it is over on all of them
+  constexpr uint32_t get_end() const { return std::max(this->get_start(0), this->get_start(ROW_LENGTH - 1)) + this->length; }
+  /// How hard it blows on a place, `elapsed` steps after its start. It gets weaker on its way, above all if it spreads.
+  constexpr float get_strength(uint32_t to, uint32_t elapsed) const {
+    if (elapsed < this->get_start(to) || elapsed >= this->get_start(to) + this->length)
+      return 0.0f;
+    return this->strength * (1.0f - (this->from == From::ONE_PLACE ? 0.1f : 0.04f) * this->get_distance(to));
+  }
+};
+
+/// Every tube and every dot is a candle, and all of them stand in a row in the same room. A flame burns steadily in still air. A draft
+/// runs over them, see Gust: each one ducks, wavers and rises again. Now and then one of them wavers alone. Everything is slow and
+/// soft: the neon follows at once, so what is a lively flame on a wick looks like a bad contact in a tube.
 class Candles {
  public:
   /// The light comes and goes softly
@@ -61,15 +108,17 @@ class Candles {
     for (uint32_t steps = this->clock_.take(now); steps > 0 && this->is_visible_(); steps--)
       this->step_(random.next());
   }
-  /// The light of a tube compared to its normal one, `lit_us`: from DARKEST to 1. On a dark display the flames move less, so that they
-  /// never get below the shortest pulse, `min_us`.
-  float get_level(uint8_t tube, float lit_us, uint16_t min_us) const {
+  /// The light of a tube, or of TUBE_COUNT + a dot, compared to its normal one, `lit_us`: from DARKEST to 1. On a dark
+  /// display the flames move less, so that they never get below the shortest pulse, `min_us`.
+  float get_level(uint8_t light, float lit_us, uint16_t min_us) const {
     const float room = std::clamp((1.0f - min_us / std::max(lit_us, 1.0f)) / (1.0f - DARKEST), 0.0f, 1.0f);
-    return 1.0f - this->mix_ * room * (1.0f - this->flames_[tube].light);
+    return 1.0f - this->mix_ * room * (1.0f - this->flames_[light].light);
   }
 
  protected:
   struct Flame {
+    /// The air around it. It takes a moment to start and longer to calm down.
+    float wind;
     /// Slowly up and down
     float drift;
     /// It wavers: a swing that noise pushes, so no two are the same. About -2 to 2.
@@ -85,42 +134,30 @@ class Candles {
   /// One random number is enough for a step: scramble() makes others of it that look independent
   void step_(uint32_t noise) {
     this->mix_ = this->on_ ? std::min(this->mix_ + MIX_STEP, 1.0f) : std::max(this->mix_ - MIX_STEP, 0.0f);
-    this->step_wind_(noise);
-    for (uint32_t tube = 0; tube < TUBE_COUNT; tube++) {
-      // the draft gets to one flame after the other
-      const uint32_t delay = (this->from_right_ ? TUBE_COUNT - 1 - tube : tube) * DELAY_STEPS;
-      this->step_flame_(tube, this->winds_[(this->position_ - delay) % this->winds_.size()], light_seed(noise, tube));
+    if (this->gust_elapsed_ < this->gust_.get_end()) {
+      this->gust_elapsed_++;
+    } else if (is_likely_(noise, this->draft_ * MAX_GUSTS)) {
+      this->gust_ = Gust::make(scramble(noise));
+      this->gust_elapsed_ = 0;
     }
+    for (uint32_t light = 0; light < ROW_LENGTH; light++)
+      this->step_flame_(light, light_seed(noise, light));
   }
-  void step_wind_(uint32_t noise) {
-    if (this->gust_steps_ > 0) {
-      this->gust_steps_--;
-      this->wind_ += (this->gust_ - this->wind_) * GUST_RISE;
-    } else {
-      this->wind_ -= this->wind_ * GUST_FALL;
-      if (is_likely_(noise, this->draft_ * MAX_GUSTS)) {
-        const uint32_t kind = scramble(noise);
-        this->gust_steps_ = 30 + kind % 50;
-        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * GUST_STRENGTH;
-        // not while another one is still running over the flames: they would jump
-        if (this->wind_ < STILL)
-          this->from_right_ = kind >> 31;
-      }
-    }
-    this->winds_[++this->position_ % this->winds_.size()] = this->wind_;
-  }
-  void step_flame_(uint32_t tube, float wind, uint32_t noise) {
-    Flame &flame = this->flames_[tube];
+  void step_flame_(uint32_t light_index, uint32_t noise) {
+    Flame &flame = this->flames_[light_index];
+    const uint32_t place = row_place(light_index);
+    const float gust = this->gust_.get_strength(place, this->gust_elapsed_) * GUST_STRENGTH;
+    flame.wind += (gust - flame.wind) * (gust > 0.0f ? GUST_RISE : GUST_FALL);
     const uint32_t other = scramble(noise);
     flame.restless -= flame.restless * RESTLESS_FALL;
     if (is_likely_(other, RESTLESS))
       flame.restless = 0.2f + 0.3f * part_(scramble(other));
     flame.drift += DRIFT_NOISE * normal_(noise) - flame.drift * DRIFT_FALL;
     // each flame has its own pace, about 1.2 to 1.8 times per second
-    const float pace = 0.075f + 0.04f * (tube * 5 % TUBE_COUNT) / (TUBE_COUNT - 1);
+    const float pace = 0.075f + 0.04f * (place * 3 % ROW_LENGTH) / (ROW_LENGTH - 1);
     flame.speed += 0.35f * normal_(noise >> 16) - pace * (flame.swing + 0.8f * flame.speed);
     flame.swing += pace * flame.speed;
-    const float unrest = wind + flame.restless;
+    const float unrest = flame.wind + flame.restless;
     flame.duck += (0.35f * unrest - flame.duck) * DUCK_RISE;
     const float light = CALM + flame.drift - flame.duck + (0.01f + 0.08f * unrest) * flame.swing;
     // The power stretches the dark part more than the bright one, about like the eye sees it. A sum would cut off the dips.
@@ -136,11 +173,10 @@ class Candles {
 
   // everything per step of 10 ms
   static constexpr float MIX_STEP = 0.01f;
-  /// With 100 % draft: every 2.5 s
-  static constexpr float MAX_GUSTS = 0.004f;
+  /// With 100 % draft: after 2.2 s on average, from the end of the last one on
+  static constexpr float MAX_GUSTS = 0.0045f;
   static constexpr float GUST_RISE = 0.05f;
   static constexpr float GUST_FALL = 0.01f;
-  static constexpr float STILL = 0.05f;
   /// For each flame: about every 20 s
   static constexpr float RESTLESS = 0.0005f;
   static constexpr float RESTLESS_FALL = 0.006f;
@@ -149,8 +185,6 @@ class Candles {
   static constexpr float DUCK_RISE = 0.08f;
   /// Takes away everything that is fast enough to look like a flicker
   static constexpr float SOFTNESS = 0.1f;
-  /// From one flame to the next
-  static constexpr uint32_t DELAY_STEPS = 10;
   static constexpr float GUST_STRENGTH = 0.85f;
   /// A steady flame, and the brightest one. Never above the normal light, so that it looks the same at every brightness of the tubes.
   static constexpr float CALM = 0.86f;
@@ -161,17 +195,12 @@ class Candles {
   StepClock clock_;
   bool on_{false};
   float draft_{0.25f};
-  float contrast_{0.5f * MAX_CONTRAST};
+  float contrast_{0.8f * MAX_CONTRAST};
   /// How much of the candles is visible, from 0 to 1
   float mix_{0.0f};
-  float wind_{0.0f};
-  float gust_{0.0f};
-  uint32_t gust_steps_{0};
-  bool from_right_{false};
-  /// The last ones, at least as many as the last flame needs. A power of 2, so that the position can wrap around.
-  std::array<float, 64> winds_{};
-  uint32_t position_{0};
-  std::array<Flame, TUBE_COUNT> flames_{};
+  Gust gust_{};
+  uint32_t gust_elapsed_{0};
+  std::array<Flame, ROW_LENGTH> flames_{};
 };
 
 /// Flashes at random times on random tubes, like the clicks of a Geiger counter. Each step has the same chance, whatever was before:
@@ -181,6 +210,8 @@ class Geiger {
   void set_on(bool on) { this->on_ = on; }
   /// Clicks per minute on average, for the whole clock
   void set_rate(uint16_t per_minute) { this->rate_ = std::min(per_minute, MAX_RATE); }
+  /// How bright a flash is, from 0 (not visible) to 100 %
+  void set_intensity(uint16_t percent) { this->intensity_ = std::min<uint16_t>(percent, 100) / 100.0f; }
   bool is_on() const { return this->on_; }
   /// Call it all the time. New flashes only come on the tubes that are `lit`. `room` is how many times brighter a tube can get.
   void update(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now, RandomNumbers &random) {
@@ -203,7 +234,7 @@ class Geiger {
     if (!flash.running)
       return 1.0f;
     const float left = 1.0f - static_cast<float>(now - flash.start) / FLASH_MS;
-    return 1.0f + (flash.peak - 1.0f) * left * left;
+    return 1.0f + (flash.peak - 1.0f) * this->intensity_ * left * left;
   }
 
  protected:
@@ -224,6 +255,7 @@ class Geiger {
   StepClock clock_;
   bool on_{false};
   uint16_t rate_{60};
+  float intensity_{1.0f};
   std::array<Flash, TUBE_COUNT> flashes_{};
 };
 
