@@ -61,7 +61,7 @@ the entities.
 - **Ambient Candle**: every tube burns like a candle. Off by default. **Ambient Candle Draft**: how often and how strongly a draft disturbs
   the flames, 25 % by default. See [Ambient Candle](../guides/ambient-effects.md#ambient-candle).
 - **Ambient Geiger**: single tubes flash at random like the clicks of a Geiger counter. Off by default. **Ambient Geiger Rate**: how many per
-  minute on average, 20 by default. See [Ambient Geiger](../guides/ambient-effects.md#ambient-geiger).
+  minute on average, 60 by default. See [Ambient Geiger](../guides/ambient-effects.md#ambient-geiger).
 
 ## NixiePixel Values
 

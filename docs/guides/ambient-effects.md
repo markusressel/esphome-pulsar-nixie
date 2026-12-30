@@ -12,7 +12,7 @@ These show their effect as soon as you turn them on, so you see at once what it 
 | **Ambient Glints** | A sparkle over 3 to 5 tubes: one after the other gets brighter and settles. About 3 seconds. | About every 30 seconds |
 | **Ambient Glitch** | 2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds. | About every 3 minutes |
 | **Ambient Candle** | Every tube burns like a candle, and drafts run over all six. See [Ambient Candle](#ambient-candle). | All the time, off at first |
-| **Ambient Geiger** | Single tubes flash like the clicks of a Geiger counter. See [Ambient Geiger](#ambient-geiger). | All the time, 20 times per minute at random, off at first |
+| **Ambient Geiger** | Single tubes flash like the clicks of a Geiger counter. See [Ambient Geiger](#ambient-geiger). | All the time, 60 times per minute at random, off at first |
 
 These are the lengths at the default speeds. The times and the tubes are random. **Ambient Wave Speed**, **Ambient Glints Speed** and **Ambient Glitch Speed** set how fast each of
 them plays, see [Speed](#speed). How often each one comes is up to you, too: see [Interval](#interval).
@@ -47,15 +47,16 @@ overlap, and it is different every time. A tube shows the right digit or nothing
 ## Ambient Candle
 
 Six candles stand next to each other in the same room. In still air a flame burns steadily, and its light only drifts slowly. When a draft
-comes, it runs over them from one side to the other: each flame ducks, trembles about 8 to 10 times per second, and rises again. Now and then
-a single one trembles alone. The dots follow the candles next to them.
+comes, it runs over them from one side to the other: each flame ducks, wavers for a few seconds, and rises again. Now and then a single one
+wavers alone. The dots follow the candles next to them. All of it is slow and soft: a fast flicker looks like a bad contact in a nixie tube.
 
-**Ambient Candle Draft** is how restless the air is: at 0 % there are no drafts, at 25 % (the default) one about every 8 seconds, and at
-100 % about every 2 seconds, and stronger.
+**Ambient Candle Draft** is how restless the air is: at 0 % there are no drafts, at 25 % (the default) one about every 10 seconds, and at
+100 % about every 3 seconds, and stronger.
 
-![The tubes burn steadily, then a draft runs over them and they tremble](../images/ambient-candle.svg)
+![The tubes burn steadily, then a draft runs over them and they duck and waver](../images/ambient-candle.svg)
 
-The tubes are a bit darker with it, about 85 % of their light. For the look, switch the **Backlight** off or give it a steady, warm color.
+The tubes are a bit darker with it, about 85 % of their light. On a very dark display the flames move less, and at the lowest brightness not at
+all: with even less light the digits would not be lit evenly. For the look, switch the **Backlight** off or give it a steady, warm color.
 
 ## Ambient Geiger
 
@@ -63,7 +64,8 @@ A tube is brighter at once and settles in 0.35 seconds. Every moment has the sam
 there are sometimes three in a row and then nothing for long. The chance comes from the noise of the chip, see
 [Where the random numbers come from](clock-faces.md#where-the-random-numbers-come-from). The clock doesn't measure any radiation.
 
-**Ambient Geiger Rate** is how many clicks per minute there are on average, from 1 to 600. A tube needs room for the flash: above about
+**Ambient Geiger Rate** is how many clicks per minute there are on average, from 1 to 600. The default is 60, about one per second, so that you
+see at once what it does. For a click now and then set it to 10 or 20. A tube needs room for the flash: above about
 80 % of "Tubes" it gets darker instead.
 
 ![Single tubes flash at random times](../images/ambient-geiger.svg)

@@ -8,7 +8,7 @@
 
 #include "effects.h"
 
-// Light that never stops moving: candles and a Geiger counter. Both are made of the noise of the chip. No hardware access, so that it can be tested on the PC. The reasons for the model: docs/development/effects.md.
+// What is made of the noise of the chip: candles, a Geiger counter and random digits. No hardware access, so that it can be tested on the PC. The reasons for the model: docs/development/effects.md.
 namespace esphome::nixie_tubes {
 
 /// Random numbers with 32 bits
@@ -45,7 +45,8 @@ class StepClock {
 };
 
 /// Every tube is a candle, and all six stand next to each other in the same room. A flame burns steadily in still air. A draft runs
-/// over all of them: each one ducks, trembles and rises again. Now and then one of them trembles alone.
+/// over all of them: each one ducks, wavers and rises again. Now and then one of them wavers alone. Everything is slow and soft: the
+/// neon follows at once, so what is a lively flame on a wick looks like a bad contact in a tube.
 class Candles {
  public:
   /// The light comes and goes softly
@@ -57,19 +58,24 @@ class Candles {
     for (uint32_t steps = this->clock_.take(now); steps > 0 && this->is_visible_(); steps--)
       this->step_(random.next());
   }
-  /// The light of a tube compared to its normal one, from DARKEST to 1
-  float get_level(uint8_t tube) const { return 1.0f - this->mix_ * (1.0f - this->lights_[tube]); }
+  /// The light of a tube compared to its normal one, `lit_us`: from DARKEST to 1. Near the shortest pulse that lights a digit evenly
+  /// the flames move less, so that they never get below it.
+  float get_level(uint8_t tube, float lit_us) const {
+    const float room = std::clamp((1.0f - MIN_LIT_US / std::max(lit_us, 1.0f)) / (1.0f - DARKEST), 0.0f, 1.0f);
+    return 1.0f - this->mix_ * room * (1.0f - this->flames_[tube].light);
+  }
 
  protected:
   struct Flame {
     /// Slowly up and down
     float drift;
-    /// It trembles: a swing that noise pushes, so no two are the same. About -2 to 2.
+    /// It wavers: a swing that noise pushes, so no two are the same. About -2 to 2.
     float swing, speed;
     /// How far the air pushes it down
     float duck;
-    /// It trembles without a draft, from 0 to 1
+    /// It wavers without a draft, from 0 to 1
     float restless;
+    float light{CALM};
   };
 
   bool is_visible_() const { return this->on_ || this->mix_ > 0.0f; }
@@ -91,8 +97,8 @@ class Candles {
       this->wind_ -= this->wind_ * GUST_FALL;
       if (is_likely_(noise, this->draft_ * MAX_GUSTS)) {
         const uint32_t kind = scramble(noise);
-        this->gust_steps_ = 10 + kind % 40;
-        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * (0.5f + 0.5f * this->draft_);
+        this->gust_steps_ = 30 + kind % 50;
+        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * (0.6f + 0.4f * this->draft_);
         // not while another one is still running over the flames: they would jump
         if (this->wind_ < STILL)
           this->from_right_ = kind >> 31;
@@ -105,17 +111,16 @@ class Candles {
     const uint32_t other = scramble(noise);
     flame.restless -= flame.restless * RESTLESS_FALL;
     if (is_likely_(other, RESTLESS))
-      flame.restless = 0.15f + 0.3f * part_(scramble(other));
+      flame.restless = 0.2f + 0.3f * part_(scramble(other));
     flame.drift += DRIFT_NOISE * normal_(noise) - flame.drift * DRIFT_FALL;
-    // each flame has its own pace, about 8 to 10 times per second
-    const float pace = 0.52f + 0.13f * (tube * 5 % TUBE_COUNT) / (TUBE_COUNT - 1);
-    flame.speed += 0.55f * normal_(noise >> 16) - pace * (flame.swing + 0.3f * flame.speed);
+    // each flame has its own pace, about 1.2 to 1.8 times per second
+    const float pace = 0.075f + 0.04f * (tube * 5 % TUBE_COUNT) / (TUBE_COUNT - 1);
+    flame.speed += 0.35f * normal_(noise >> 16) - pace * (flame.swing + 0.8f * flame.speed);
     flame.swing += pace * flame.speed;
     const float unrest = wind + flame.restless;
-    flame.duck += (0.4f * unrest - flame.duck) * DUCK_RISE;
-    // it collapses further than it grows
-    const float tremble = flame.swing - 0.2f * flame.swing * flame.swing;
-    this->lights_[tube] = std::clamp(CALM + flame.drift - flame.duck + (0.004f + 0.09f * unrest) * tremble, DARKEST, 1.0f);
+    flame.duck += (0.35f * unrest - flame.duck) * DUCK_RISE;
+    const float light = CALM + flame.drift - flame.duck + (0.01f + 0.08f * unrest) * flame.swing;
+    flame.light += (std::clamp(light, DARKEST, 1.0f) - flame.light) * SOFTNESS;
   }
   /// The chance is per step
   static bool is_likely_(uint32_t noise, float chance) { return (noise >> 8) < chance * (1U << 24); }
@@ -126,22 +131,24 @@ class Candles {
 
   // everything per step of 10 ms
   static constexpr float MIX_STEP = 0.01f;
-  /// With 100 % draft: every 2 s
-  static constexpr float MAX_GUSTS = 0.005f;
-  static constexpr float GUST_RISE = 0.12f;
-  static constexpr float GUST_FALL = 0.015f;
+  /// With 100 % draft: every 2.5 s
+  static constexpr float MAX_GUSTS = 0.004f;
+  static constexpr float GUST_RISE = 0.05f;
+  static constexpr float GUST_FALL = 0.01f;
   static constexpr float STILL = 0.05f;
   /// For each flame: about every 20 s
   static constexpr float RESTLESS = 0.0005f;
-  static constexpr float RESTLESS_FALL = 0.012f;
-  static constexpr float DRIFT_NOISE = 0.005f;
-  static constexpr float DRIFT_FALL = 0.008f;
-  static constexpr float DUCK_RISE = 0.2f;
+  static constexpr float RESTLESS_FALL = 0.006f;
+  static constexpr float DRIFT_NOISE = 0.0045f;
+  static constexpr float DRIFT_FALL = 0.005f;
+  static constexpr float DUCK_RISE = 0.08f;
+  /// Takes away everything that is fast enough to look like a flicker
+  static constexpr float SOFTNESS = 0.1f;
   /// From one flame to the next
-  static constexpr uint32_t DELAY_STEPS = 6;
+  static constexpr uint32_t DELAY_STEPS = 10;
   /// The normal light. Never above 1, so that it looks the same at every brightness of the tubes.
   static constexpr float CALM = 0.86f;
-  static constexpr float DARKEST = 0.25f;
+  static constexpr float DARKEST = 0.3f;
 
   StepClock clock_;
   bool on_{false};
@@ -153,10 +160,9 @@ class Candles {
   uint32_t gust_steps_{0};
   bool from_right_{false};
   /// The last ones, at least as many as the last flame needs. A power of 2, so that the position can wrap around.
-  std::array<float, 32> winds_{};
+  std::array<float, 64> winds_{};
   uint32_t position_{0};
   std::array<Flame, TUBE_COUNT> flames_{};
-  std::array<float, TUBE_COUNT> lights_{CALM, CALM, CALM, CALM, CALM, CALM};
 };
 
 /// Flashes at random times on random tubes, like the clicks of a Geiger counter. Each step has the same chance, whatever was before:
@@ -208,8 +214,72 @@ class Geiger {
 
   StepClock clock_;
   bool on_{false};
-  uint16_t rate_{20};
+  uint16_t rate_{60};
   std::array<Flash, TUBE_COUNT> flashes_{};
+};
+
+/// Random digits for the noise face. Every tube has its own time and its own digit effect, so they never change in step.
+class NoiseDigits {
+ public:
+  const Digits &get_digits() const { return this->digits_; }
+  void set_speed(uint16_t percent) {
+    for (Animation &animation : this->animations_)
+      animation.set_speed(percent);
+  }
+  /// New digits on all tubes at once, while nobody sees them
+  void draw(uint32_t now, RandomNumbers &random) {
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
+      this->set_(tube, random.next() % 10, Effect::NONE, now, random);
+  }
+  /// They stay as they are, and the time until the next change starts again
+  void pause(uint32_t now) {
+    this->starts_.fill(now);
+    for (Animation &animation : this->animations_)
+      animation.finish();
+  }
+  /// Call it all the time while they are visible
+  void update(Effect effect, uint32_t now, RandomNumbers &random) {
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      if (now - this->starts_[tube] >= this->waits_[tube]) {
+        // always another one: a change that nobody sees would be a gap
+        this->set_(tube, (this->digits_[tube] + 1 + random.next() % 9) % 10, effect, now, random);
+      }
+    }
+  }
+  void get_picture(uint32_t now, Digits &digits, Fading &fading) {
+    for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
+      digits[tube] = this->animations_[tube].update(now)[tube];
+      const Fading own = this->animations_[tube].get_fading(now);
+      fading.levels[tube] = own.levels[tube];
+      fading.shares[tube] = own.shares[tube];
+      fading.old_digits[tube] = own.old_digits[tube];
+      fading.glow[tube] = own.glow[tube];
+    }
+  }
+  bool is_running() const {
+    return std::any_of(this->animations_.begin(), this->animations_.end(), [](const Animation &animation) { return animation.is_running(); });
+  }
+
+ protected:
+  void set_(uint8_t tube, uint8_t digit, Effect effect, uint32_t now, RandomNumbers &random) {
+    this->digits_[tube] = digit;
+    // the others stay dark in it, so the effect is only on this one
+    Digits target = all_tubes(BLANK);
+    target[tube] = digit;
+    Animation &animation = this->animations_[tube];
+    this->starts_[tube] = now;
+    // from the end of the effect on, so that every digit can be seen
+    this->waits_[tube] = animation.get_duration_to(target, effect) + MIN_WAIT_MS + random.next() % (MAX_WAIT_MS - MIN_WAIT_MS + 1);
+    animation.show(target, effect, false, now);
+  }
+
+  static constexpr uint32_t MIN_WAIT_MS = 200;
+  static constexpr uint32_t MAX_WAIT_MS = 1400;
+
+  Digits digits_{};
+  std::array<Animation, TUBE_COUNT> animations_{};
+  std::array<uint32_t, TUBE_COUNT> starts_{};
+  std::array<uint32_t, TUBE_COUNT> waits_{};
 };
 
 }  // namespace esphome::nixie_tubes

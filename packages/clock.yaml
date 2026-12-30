@@ -788,7 +788,7 @@ number:
     max_value: 600
     step: 1
     mode: box
-    initial_value: 20
+    initial_value: 60
     restore_value: true
     optimistic: true
     on_value:

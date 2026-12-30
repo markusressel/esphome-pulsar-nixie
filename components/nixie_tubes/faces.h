@@ -24,7 +24,7 @@ enum class Face : uint8_t {
   UNIX,          // the last six digits of the Unix time
   BINARY,        // hours, minutes and seconds take turns
   COUNT_UP,      // since a date
-  NOISE,         // a random number
+  NOISE,         // random digits
 };
 
 struct Moment {
@@ -34,8 +34,8 @@ struct Moment {
   uint32_t milliseconds;
   /// Unix time
   uint32_t timestamp;
-  /// A random number that stays the same for the whole second
-  uint32_t noise{0};
+  /// The random digits, see NoiseDigits
+  Digits noise{};
 };
 
 struct FacePicture {
@@ -129,7 +129,9 @@ inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target,
     case Face::COUNT_UP:
       return count_up_face(moment, count_up_start, out);
     case Face::NOISE:
-      out.digits = number_digits(moment.noise % 1000000, 6);
+      out.digits = moment.noise;
+      // each tube has its own one
+      out.with_effect = false;
       return true;
     default:
       return false;

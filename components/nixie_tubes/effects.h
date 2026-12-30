@@ -309,9 +309,8 @@ struct Fading {
   /// The part of the light that the new digit gets. The old digit gets the rest, so the tube is not darker.
   std::array<float, TUBE_COUNT> shares{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   Digits old_digits{all_tubes(BLANK)};
-  /// These tubes are brighter than the others, as much as `glow` says: from 1 to 0
-  std::array<bool, TUBE_COUNT> glowing{};
-  float glow{0.0f};
+  /// How much brighter than normal each tube is, from 1 to 0
+  std::array<float, TUBE_COUNT> glow{};
 };
 
 inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
@@ -353,10 +352,8 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
         break;
       case Effect::GLOW:
         // a digit that disappears has nothing to glow
-        if (to[i] <= 9) {
-          out.glowing[i] = true;
-          out.glow = (1.0f - progress) * (1.0f - progress);
-        }
+        if (to[i] <= 9)
+          out.glow[i] = (1.0f - progress) * (1.0f - progress);
         break;
       default:
         break;
@@ -385,7 +382,7 @@ inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits,
     fading.levels[i] = effect_levels.levels[i] * (from_picture ? picture_fading.levels[tube] : 1.0f);
     fading.shares[i] = from_picture ? picture_fading.shares[tube] : 1.0f;
     fading.old_digits[i] = picture_fading.old_digits[tube];
-    fading.glowing[i] = from_picture && picture_fading.glowing[tube];
+    fading.glow[i] = from_picture ? picture_fading.glow[tube] : 0.0f;
   }
   return false;
 }

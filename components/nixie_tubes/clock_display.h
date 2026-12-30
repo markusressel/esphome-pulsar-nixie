@@ -53,9 +53,9 @@ class ClockDisplay {
     if (!new_second && digits == this->time_)
       return;
     if (new_second) {
-      // the next one is already known, because a digit effect can start before the change
-      this->noise_ = this->second_ == UNKNOWN ? this->random_.next() : this->next_noise_;
-      this->next_noise_ = this->random_.next();
+      // so that it comes with other digits each time
+      if (!this->is_noise_shown_())
+        this->noise_.draw(now, this->random_);
       this->second_ = second;
       this->second_start_ = now;
     }
@@ -296,7 +296,10 @@ class ClockDisplay {
   void set_sleep_digit_fade(bool fade) { this->sleep_digit_fade_ = fade; }
   /// In percent of the normal speed: the wake-up and sleep animations, and the effects while the clock runs
   void set_switch_speed(uint16_t percent) { this->switch_speed_.set_percent(percent); }
-  void set_effect_speed(uint16_t percent) { this->animation_.set_speed(percent); }
+  void set_effect_speed(uint16_t percent) {
+    this->animation_.set_speed(percent);
+    this->noise_.set_speed(percent);
+  }
   /// Makes a tube darker than the others, from 0 to 1. Evens out differences between the tubes.
   void set_tube_scale(uint8_t tube, float scale) {
     if (tube < TUBE_COUNT)
@@ -433,6 +436,14 @@ class ClockDisplay {
     }
     Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
     Fading fading = this->animation_.get_fading(now);
+    if (this->is_noise_shown_() && !rolling && !this->animation_.is_running()) {
+      this->noise_.update(this->digit_effect_, now, this->random_);
+      this->noise_.get_picture(now, picture.digits, fading);
+      // where an effect of the whole display starts from
+      this->show_(this->noise_.get_digits(), Effect::NONE, false, now);
+    } else {
+      this->noise_.pause(now);
+    }
     if (effect_over_picture(this->effect_over_time_, this->animation_.get_position(this->effect_over_time_start_, now),
                             picture.digits, fading, scramble(this->effect_over_time_start_)))
       this->effect_over_time_ = Effect::NONE;
@@ -471,10 +482,10 @@ class ClockDisplay {
     const float glow_gain = std::min(GLOW_GAIN, room);
     this->update_ambient_(picture.digits, room, now);
     for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-      const float gain = fading.glowing[i] ? glow_gain : 1.0f;
-      const float ambient = this->ambient_.get_level(i, now) * this->geiger_.get_level(i, now) * this->get_candle_level_(i);
+      const float ambient = this->ambient_.get_level(i, now) * this->geiger_.get_level(i, now) *
+                            this->get_candle_level_(i, light.lit_us * this->tube_scales_[i]);
       const uint16_t tube_us =
-          scaled_lit_time(light.lit_us, this->tube_scales_[i] * std::max(1.0f + fading.glow * (gain - 1.0f), ambient));
+          scaled_lit_time(light.lit_us, this->tube_scales_[i] * std::max(1.0f + fading.glow[i] * (glow_gain - 1.0f), ambient));
       const uint16_t dimmed_us = dimmed_lit_time(tube_us, ambient, this->fade_min_us_);
       const uint16_t faded_us = fade_lit_time(dimmed_us, light.level * fading.levels[i], this->fade_min_us_);
       picture.lit_us[i] = crossfade_lit_time(faded_us, fading.shares[i], this->fade_min_us_);
@@ -497,13 +508,14 @@ class ClockDisplay {
     const float level = light * this->get_appear_level_(start, TUBE_COUNT + dot, now);
     // squared like the fade of the tubes
     // a dot gets the light of the two candles next to it
-    const float candles = (this->get_candle_level_(2 * dot + 1) + this->get_candle_level_(2 * dot + 2)) / 2;
+    const uint16_t lit_us = this->get_light_(now).lit_us;
+    const float candles = (this->get_candle_level_(2 * dot + 1, lit_us) + this->get_candle_level_(2 * dot + 2, lit_us)) / 2;
     return level * level * candles * this->dots_scale_ * this->get_lit_time_(now) / SLOT_US;
   }
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
   bool is_animating() const {
-    return this->animation_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_ ||
+    return this->animation_.is_running() || this->noise_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_ ||
            this->ambient_.is_running() || (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
   }
 
@@ -549,8 +561,10 @@ class ClockDisplay {
   void update_geiger_(const std::array<bool, TUBE_COUNT> &lit, float room, uint32_t now) {
     this->geiger_.update(lit, room, now, this->random_);
   }
-  /// All tubes have the same light in the calibration
-  float get_candle_level_(uint8_t tube) const { return this->calibrating_ ? 1.0f : this->candles_.get_level(tube); }
+  /// All tubes have the same light in the calibration. `lit_us` is the light without the candle.
+  float get_candle_level_(uint8_t tube, float lit_us) const {
+    return this->calibrating_ ? 1.0f : this->candles_.get_level(tube, lit_us);
+  }
   /// The wake animation without its fade of the brightness, when the time comes back after a state
   void bring_time_in_(bool after_hint, uint32_t now) {
     if (!this->awake_ || this->wake_animation_ == SwitchAnimation::NONE)
@@ -687,7 +701,7 @@ class ClockDisplay {
       next = this->get_time_digits_(hour, minute, second);
       return true;
     }
-    const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1, this->next_noise_};
+    const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1};
     if (!face.with_effect)
       return false;
     // always there: a face with an effect doesn't end with the next second
@@ -732,8 +746,15 @@ class ClockDisplay {
       return false;
     Moment moment = this->moment_;
     moment.milliseconds = now - this->second_start_;
-    moment.noise = this->noise_;
+    moment.noise = this->noise_.get_digits();
     return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
+  }
+  bool is_noise_shown_() const {
+    if (this->second_ == UNKNOWN)
+      return false;
+    if (this->value_ == Value::FACE)
+      return this->shown_face_ == Face::NOISE;
+    return this->value_ == Value::NONE && !this->timer_active_ && this->face_ == Face::NOISE;
   }
   /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
   bool get_shown_face_(uint32_t now, FacePicture &out) const {
@@ -1001,9 +1022,7 @@ class ClockDisplay {
   Candles candles_;
   Geiger geiger_;
   RandomNumbers random_;
-  /// Of this second and the next one, for the noise face
-  uint32_t noise_{0};
-  uint32_t next_noise_{0};
+  NoiseDigits noise_;
   Protection protection_;
   bool automatic_cleaning_{false};
   float cleaning_threshold_{24.0f};

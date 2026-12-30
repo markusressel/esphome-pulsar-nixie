@@ -109,23 +109,22 @@ TEST(Effect, DigitsAreDarkerWhileTheyFlip) {
 TEST(Effect, NewDigitsGlow) {
   EXPECT_EQ(play(Effect::GLOW, false).pictures, (std::vector<Digits>{TO}));
   const Fading fading = effect_fading(Effect::GLOW, false, FROM, TO, 200);
-  EXPECT_EQ(fading.glowing, (std::array<bool, TUBE_COUNT>{false, false, false, false, true, true}));
-  EXPECT_EQ(fading.glow, 0.25f);
+  EXPECT_EQ(fading.glow, (std::array<float, TUBE_COUNT>{0.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.25f}));
   // nothing appears
-  EXPECT_EQ(effect_fading(Effect::GLOW, false, FROM, {1, 2, 3, 4, 5, _}, 0).glow, 0.0f);
+  EXPECT_EQ(effect_fading(Effect::GLOW, false, FROM, {1, 2, 3, 4, 5, _}, 0).glow[5], 0.0f);
 }
 
 TEST(EffectOverPicture, MovesThePictureWithItsOwnEffect) {
   Digits digits = TO;
   Fading fading = effect_fading(Effect::CROSSFADE, false, FROM, TO, 100);
   fading.levels[5] = 0.5f;
-  fading.glowing[4] = true;
+  fading.glow[4] = 0.5f;
   EXPECT_FALSE(effect_over_picture(Effect::SHIFT_LEFT, 50, digits, fading));
   EXPECT_EQ(digits, (Digits{2, 3, 4, 6, 7, _}));
   EXPECT_EQ(fading.old_digits[4], 6);
   EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 0.25f, 0.25f, 1}));
   EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.5f, 1}));
-  EXPECT_EQ(fading.glowing, (std::array<bool, TUBE_COUNT>{false, false, false, true, false, false}));
+  EXPECT_EQ(fading.glow, (std::array<float, TUBE_COUNT>{0.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f}));
 }
 
 TEST(EffectOverPicture, ReplacesOrDarkensDigits) {

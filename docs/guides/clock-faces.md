@@ -14,7 +14,7 @@ The clock can show more than the time:
 | Unix time | The last six digits of the seconds since 1970 | |
 | Binary | Hours, minutes and seconds in binary, for 2 seconds each | `010010` for the hours |
 | Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
-| Noise | Six random digits, new ones every second | |
+| Noise | Six random digits, each tube changes on its own | |
 
 **Clock Face Dots** on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:
 
@@ -61,10 +61,11 @@ As the permanent face it only uses the digits 0 and 1, which wears the tubes une
 
 ## Noise
 
-A new random number from 000000 to 999999 every second, with the **Digit Effect**. It uses all digits equally often, so it is the
-opposite of "Binary" for the [wear](tube-lifetime.md).
+Every tube gets a new random digit at its own random times, 0.2 to 1.4 seconds after the last one has settled. So there is always something
+moving, but never all of it together. Each change comes with the **Digit Effect**. The face uses all digits equally often, so it is the opposite of
+"Binary" for the [wear](tube-lifetime.md).
 
-![Six new random digits every second](../images/clock-face-noise.svg)
+![Random digits that change one by one](../images/clock-face-noise.svg)
 
 For dice or lottery numbers use the action [`show_random`](show-values.md#random-numbers).
 
