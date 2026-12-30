@@ -159,6 +159,7 @@ class RandomClock {
       case 37:
         display.set_candles(this->below_(3) > 0);
         display.set_candles_draft(this->below_(101));
+        display.set_candles_intensity(this->below_(101));
         break;
       case 38:
         display.set_geiger(this->below_(3) > 0);

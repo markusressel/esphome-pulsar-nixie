@@ -27,10 +27,11 @@ TEST(StepClock, CountsStepsHoweverOftenItIsAsked) {
 }
 
 /// The levels of all candles every 10 ms, after they have come
-static std::vector<Levels> burn(uint16_t draft, uint32_t duration) {
+static std::vector<Levels> burn(uint16_t draft, uint32_t duration, uint16_t intensity = 50) {
   RandomNumbers random;
   Candles candles;
   candles.set_draft(draft);
+  candles.set_intensity(intensity);
   candles.set_on(true);
   std::vector<Levels> out;
   for (uint32_t t = 0; t < duration + 2000; t += 10) {
@@ -39,7 +40,7 @@ static std::vector<Levels> burn(uint16_t draft, uint32_t duration) {
       continue;
     out.emplace_back();
     for (uint8_t tube = 0; tube < TUBE_COUNT; tube++)
-      out.back()[tube] = candles.get_level(tube, SLOT_US);
+      out.back()[tube] = candles.get_level(tube, SLOT_US, MIN_FADE_US);
   }
   return out;
 }
@@ -52,7 +53,7 @@ static float get_unrest(const std::vector<Levels> &levels, uint8_t tube) {
       low = std::min(low, levels[i][tube]);
       high = std::max(high, levels[i][tube]);
     }
-    restless += high - low > 0.12f;
+    restless += high - low > 0.25f;
   }
   return restless * 100.0f / levels.size();
 }
@@ -62,22 +63,22 @@ TEST(Candles, AreSteadyInStillAirAndRestlessInADraft) {
   for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
     EXPECT_LT(get_unrest(still, tube), 0.08f);
     EXPECT_NEAR(get_unrest(normal, tube), 0.12f, 0.05f);
-    EXPECT_NEAR(get_unrest(windy, tube), 0.43f, 0.1f);
+    EXPECT_NEAR(get_unrest(windy, tube), 0.28f, 0.08f);
   }
   // more than 100 % is the same
   EXPECT_EQ(burn(100, 1000), burn(500, 1000));
 }
 
 TEST(Candles, StayInTheirRangeWithoutJumps) {
-  for (const auto &[draft, mean] : {std::pair<uint16_t, double>{0, 0.85}, {25, 0.83}, {100, 0.76}}) {
+  for (const auto &[draft, mean] : {std::pair<uint16_t, double>{0, 0.755}, {25, 0.71}, {100, 0.615}}) {
     double sum = 0;
     const auto levels = burn(draft, 10 * MINUTE);
     for (size_t i = 0; i < levels.size(); i++) {
       for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-        ASSERT_GE(levels[i][tube], 0.299f);
+        ASSERT_GE(levels[i][tube], 0.079f);
         ASSERT_LE(levels[i][tube], 1.0f);
         if (i > 0) {
-          ASSERT_NEAR(levels[i][tube], levels[i - 1][tube], 0.03f);
+          ASSERT_NEAR(levels[i][tube], levels[i - 1][tube], 0.04f);
         }
         sum += levels[i][tube];
       }
@@ -97,26 +98,47 @@ TEST(Candles, NeverFlicker) {
         average += levels[j][2] / 11;
       sum += (levels[i][2] - average) * (levels[i][2] - average);
     }
-    EXPECT_LT(std::sqrt(sum / levels.size()), 0.002) << draft;
+    EXPECT_LT(std::sqrt(sum / levels.size()), 0.004) << draft;
   }
 }
 
-TEST(Candles, NeverGetBelowTheShortestEvenPulse) {
+TEST(Candles, MoveFurtherWithMoreIntensity) {
+  auto get_range = [](uint16_t draft, uint16_t intensity) {
+    std::vector<float> levels;
+    for (const Levels &all : burn(draft, 10 * MINUTE, intensity))
+      levels.push_back(all[0]);
+    std::sort(levels.begin(), levels.end());
+    return levels[levels.size() * 98 / 100] - levels[levels.size() * 2 / 100];
+  };
+  for (const uint16_t draft : {25, 100}) {
+    EXPECT_EQ(get_range(draft, 0), 0.0f);
+    EXPECT_LT(get_range(draft, 20), 0.45f);
+    EXPECT_GT(get_range(draft, 50), 0.45f);
+    EXPECT_GT(get_range(draft, 100), get_range(draft, 50) + 0.05f);
+  }
+  // more than 100 % is the same
+  EXPECT_EQ(burn(25, 1000, 100), burn(25, 1000, 500));
+}
+
+TEST(Candles, NeverGetBelowTheShortestPulse) {
   RandomNumbers random;
   Candles candles;
   candles.set_draft(100);
+  candles.set_intensity(100);
   candles.set_on(true);
   float darkest = 1.0f;
   for (uint32_t t = 0; t < MINUTE; t += 10) {
     candles.update(START + t, random);
-    for (const float lit_us : {101.0f, 150.0f, 300.0f, 1000.0f})
-      ASSERT_GE(candles.get_level(0, lit_us) * lit_us, MIN_LIT_US - 0.1f);
-    for (const float lit_us : {0.0f, 30.0f, 100.0f})
-      ASSERT_EQ(candles.get_level(0, lit_us), 1.0f);
-    darkest = std::min(darkest, candles.get_level(0, 200));
+    for (const uint16_t min_us : {30, 100}) {
+      for (const float lit_us : {101.0f, 150.0f, 300.0f, 1000.0f})
+        ASSERT_GE(candles.get_level(0, lit_us, min_us) * lit_us, min_us - 0.1f);
+      for (const float lit_us : {0.0f, 20.0f, 30.0f})
+        ASSERT_EQ(candles.get_level(0, lit_us, min_us), 1.0f);
+    }
+    darkest = std::min(darkest, candles.get_level(0, MIN_LIT_US, MIN_FADE_US));
   }
-  // but they still move
-  EXPECT_LT(darkest, 0.75f);
+  // they still move at the lowest brightness
+  EXPECT_LT(darkest, 0.5f);
 }
 
 /// How much two flames do the same, from -1 to 1. The second one `delay` steps later.
@@ -152,22 +174,22 @@ TEST(Candles, ComeAndGoSoftly) {
   auto run = [&](uint32_t duration) {
     float biggest = 0;
     for (uint32_t t = 0; t < duration; t += 10) {
-      const float before = candles.get_level(3, SLOT_US);
+      const float before = candles.get_level(3, SLOT_US, MIN_FADE_US);
       candles.update(now += 10, random);
-      biggest = std::max(biggest, std::abs(candles.get_level(3, SLOT_US) - before));
+      biggest = std::max(biggest, std::abs(candles.get_level(3, SLOT_US, MIN_FADE_US) - before));
     }
     return biggest;
   };
   candles.set_draft(0);
   run(1000);
-  EXPECT_EQ(candles.get_level(3, SLOT_US), 1.0f);
+  EXPECT_EQ(candles.get_level(3, SLOT_US, MIN_FADE_US), 1.0f);
   EXPECT_EQ(draws, 0);
   candles.set_on(true);
   EXPECT_LT(run(1000), 0.1f);
-  EXPECT_LT(candles.get_level(3, SLOT_US), 1.0f);
+  EXPECT_LT(candles.get_level(3, SLOT_US, MIN_FADE_US), 1.0f);
   candles.set_on(false);
   EXPECT_LT(run(1010), 0.1f);
-  EXPECT_EQ(candles.get_level(3, SLOT_US), 1.0f);
+  EXPECT_EQ(candles.get_level(3, SLOT_US, MIN_FADE_US), 1.0f);
   const uint32_t before = draws;
   run(1000);
   EXPECT_EQ(draws, before);
@@ -388,6 +410,31 @@ TEST(NoiseFace, WaitsWhileItIsNotVisible) {
   uint32_t together = 0;
   for (const uint32_t count : count_changes(clock, 3000, together))
     EXPECT_GE(count, 1);
+}
+
+TEST(NoiseFace, WaitsForTheAnimationsOfAllTubes) {
+  LoopClock clock(12 * 3600);
+  clock.display.set_digit_effect(Effect::NONE);
+  clock.display.set_face(Face::NOISE, clock.now);
+  clock.run(3000);
+  // the tubes have to know where they stop
+  clock.display.set_wake_animation(SwitchAnimation::SLOT_MACHINE);
+  clock.display.set_awake(false, clock.now);
+  clock.run(3000);
+  clock.display.set_awake(true, clock.now);
+  clock.run(switch_duration(SwitchAnimation::SLOT_MACHINE) - 10);
+  uint32_t together = 0;
+  count_changes(clock, 1000, together);
+  EXPECT_LT(together, 4);
+  // back from the time, with an effect of the whole display
+  clock.display.set_display_effect(Effect::SHIFT_LEFT);
+  clock.display.set_face(Face::TIME, clock.now);
+  clock.run(2000);
+  clock.display.set_face(Face::NOISE, clock.now);
+  clock.run(650);
+  together = 0;
+  count_changes(clock, 1000, together);
+  EXPECT_LT(together, 4);
 }
 
 TEST(NoiseFace, UsesAllDigitsAndTheRandomSource) {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -51,17 +52,19 @@ class Candles {
  public:
   /// The light comes and goes softly
   void set_on(bool on) { this->on_ = on; }
-  /// How restless the air is, from 0 to 100 %
+  /// How far the light moves, from 0 (not at all) to 100 %
+  void set_intensity(uint16_t percent) { this->contrast_ = std::min<uint16_t>(percent, 100) / 100.0f * MAX_CONTRAST; }
+  /// How often a draft comes, from 0 to 100 %
   void set_draft(uint16_t percent) { this->draft_ = std::min<uint16_t>(percent, 100) / 100.0f; }
   /// Call it all the time
   void update(uint32_t now, RandomNumbers &random) {
     for (uint32_t steps = this->clock_.take(now); steps > 0 && this->is_visible_(); steps--)
       this->step_(random.next());
   }
-  /// The light of a tube compared to its normal one, `lit_us`: from DARKEST to 1. Near the shortest pulse that lights a digit evenly
-  /// the flames move less, so that they never get below it.
-  float get_level(uint8_t tube, float lit_us) const {
-    const float room = std::clamp((1.0f - MIN_LIT_US / std::max(lit_us, 1.0f)) / (1.0f - DARKEST), 0.0f, 1.0f);
+  /// The light of a tube compared to its normal one, `lit_us`: from DARKEST to 1. On a dark display the flames move less, so that they
+  /// never get below the shortest pulse, `min_us`.
+  float get_level(uint8_t tube, float lit_us, uint16_t min_us) const {
+    const float room = std::clamp((1.0f - min_us / std::max(lit_us, 1.0f)) / (1.0f - DARKEST), 0.0f, 1.0f);
     return 1.0f - this->mix_ * room * (1.0f - this->flames_[tube].light);
   }
 
@@ -75,7 +78,7 @@ class Candles {
     float duck;
     /// It wavers without a draft, from 0 to 1
     float restless;
-    float light{CALM};
+    float light{1.0f};
   };
 
   bool is_visible_() const { return this->on_ || this->mix_ > 0.0f; }
@@ -98,7 +101,7 @@ class Candles {
       if (is_likely_(noise, this->draft_ * MAX_GUSTS)) {
         const uint32_t kind = scramble(noise);
         this->gust_steps_ = 30 + kind % 50;
-        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * (0.6f + 0.4f * this->draft_);
+        this->gust_ = (0.35f + 0.65f * part_(kind >> 8)) * GUST_STRENGTH;
         // not while another one is still running over the flames: they would jump
         if (this->wind_ < STILL)
           this->from_right_ = kind >> 31;
@@ -120,7 +123,9 @@ class Candles {
     const float unrest = wind + flame.restless;
     flame.duck += (0.35f * unrest - flame.duck) * DUCK_RISE;
     const float light = CALM + flame.drift - flame.duck + (0.01f + 0.08f * unrest) * flame.swing;
-    flame.light += (std::clamp(light, DARKEST, 1.0f) - flame.light) * SOFTNESS;
+    // The power stretches the dark part more than the bright one, about like the eye sees it. A sum would cut off the dips.
+    const float stretched = std::pow(std::clamp(light / BRIGHT, 0.01f, 1.0f), this->contrast_);
+    flame.light += (std::max(stretched, DARKEST) - flame.light) * SOFTNESS;
   }
   /// The chance is per step
   static bool is_likely_(uint32_t noise, float chance) { return (noise >> 8) < chance * (1U << 24); }
@@ -146,13 +151,17 @@ class Candles {
   static constexpr float SOFTNESS = 0.1f;
   /// From one flame to the next
   static constexpr uint32_t DELAY_STEPS = 10;
-  /// The normal light. Never above 1, so that it looks the same at every brightness of the tubes.
+  static constexpr float GUST_STRENGTH = 0.85f;
+  /// A steady flame, and the brightest one. Never above the normal light, so that it looks the same at every brightness of the tubes.
   static constexpr float CALM = 0.86f;
-  static constexpr float DARKEST = 0.3f;
+  static constexpr float BRIGHT = 0.95f;
+  static constexpr float DARKEST = 0.08f;
+  static constexpr float MAX_CONTRAST = 5.0f;
 
   StepClock clock_;
   bool on_{false};
   float draft_{0.25f};
+  float contrast_{0.5f * MAX_CONTRAST};
   /// How much of the candles is visible, from 0 to 1
   float mix_{0.0f};
   float wind_{0.0f};

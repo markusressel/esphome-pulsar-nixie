@@ -326,6 +326,7 @@ class ClockDisplay {
 
   /// Light that moves all the time, see noise.h
   void set_candles(bool on) { this->candles_.set_on(on); }
+  void set_candles_intensity(uint16_t percent) { this->candles_.set_intensity(percent); }
   void set_candles_draft(uint16_t percent) { this->candles_.set_draft(percent); }
   void set_geiger(bool on) { this->geiger_.set_on(on); }
   void set_geiger_rate(uint16_t per_minute) { this->geiger_.set_rate(per_minute); }
@@ -563,7 +564,7 @@ class ClockDisplay {
   }
   /// All tubes have the same light in the calibration. `lit_us` is the light without the candle.
   float get_candle_level_(uint8_t tube, float lit_us) const {
-    return this->calibrating_ ? 1.0f : this->candles_.get_level(tube, lit_us);
+    return this->calibrating_ ? 1.0f : this->candles_.get_level(tube, lit_us, this->fade_min_us_);
   }
   /// The wake animation without its fade of the brightness, when the time comes back after a state
   void bring_time_in_(bool after_hint, uint32_t now) {

@@ -7,8 +7,8 @@
 namespace esphome::nixie_tubes {
 
 /// How many options there are, so that no test leaves out a new one
-constexpr int EFFECT_COUNT = static_cast<int>(Effect::RUBBER_BAND) + 1;
-constexpr int SWITCH_ANIMATION_COUNT = static_cast<int>(SwitchAnimation::GLINTS) + 1;
+constexpr int EFFECT_COUNT = static_cast<int>(Effect::FLIP_STAGGERED) + 1;
+constexpr int SWITCH_ANIMATION_COUNT = static_cast<int>(SwitchAnimation::FLIP_STAGGERED) + 1;
 constexpr int FACE_COUNT = static_cast<int>(Face::NOISE) + 1;
 constexpr int DOTS_MODE_COUNT = static_cast<int>(DotsMode::BLIP) + 1;
 

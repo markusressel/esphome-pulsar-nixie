@@ -58,8 +58,8 @@ the entities.
   its switch is off. 60, 35 and 80 % by default.
 - **Ambient Wave Interval**, **Ambient Glints Interval**, **Ambient Glitch Interval**: how often each of them comes, on average. 30, 30 and
   180 seconds by default. There are always at least 5 seconds of rest between two of them.
-- **Ambient Candle**: every tube burns like a candle. Off by default. **Ambient Candle Draft**: how often and how strongly a draft disturbs
-  the flames, 25 % by default. See [Ambient Candle](../guides/ambient-effects.md#ambient-candle).
+- **Ambient Candle**: every tube burns like a candle. Off by default. **Ambient Candle Intensity**: how far the light moves, 50 % by default.
+  **Ambient Candle Draft**: how often a draft disturbs the flames, 25 % by default. See [Ambient Candle](../guides/ambient-effects.md#ambient-candle).
 - **Ambient Geiger**: single tubes flash at random like the clicks of a Geiger counter. Off by default. **Ambient Geiger Rate**: how many per
   minute on average, 60 by default. See [Ambient Geiger](../guides/ambient-effects.md#ambient-geiger).
 

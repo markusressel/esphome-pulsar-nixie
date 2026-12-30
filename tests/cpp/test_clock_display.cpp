@@ -101,7 +101,8 @@ TEST(ClockDisplay, TheEffectEndsWhenTheSecondChanges) {
   };
   // 12:59:59 to 13:00:00 changes five digits
   for (const Case &c : {Case{Effect::FLIP_ALL, 100, 500}, Case{Effect::FLIP_SEQUENCE, 100, 500}, Case{Effect::FLIP_SEQUENCE, 200, 750},
-                        Case{Effect::FADE, 100, 600}, Case{Effect::CROSSFADE, 100, 600}, Case{Effect::FLIP_ALL, 50, 0}}) {
+                        Case{Effect::FADE, 100, 600}, Case{Effect::CROSSFADE, 100, 600}, Case{Effect::FLIP_ALL, 50, 0},
+                        Case{Effect::FLIP_STAGGERED, 100, 480}}) {
     ClockDisplay display = awake_display();
     display.set_effect_speed(c.speed);
     display.set_time(12, 59, 59, 1000);
@@ -749,7 +750,8 @@ TEST(ClockDisplay, DotsTakePartInTheAnimations) {
                         Case{SwitchAnimation::ONE_BY_ONE, 300, 750}, Case{SwitchAnimation::CENTER, 300, 300},
                         Case{SwitchAnimation::COUNT, 0, 0}, Case{SwitchAnimation::SLIDE, 600, 300},
                         Case{SwitchAnimation::FLIP_SEQUENCE, 0, 0}, Case{SwitchAnimation::ONE_BY_ONE_FLIP, 200, 500},
-                        Case{SwitchAnimation::CENTER_FLIP, 100, 100}, Case{SwitchAnimation::SLOT_MACHINE, 0, 0}}) {
+                        Case{SwitchAnimation::CENTER_FLIP, 100, 100}, Case{SwitchAnimation::SLOT_MACHINE, 0, 0},
+                        Case{SwitchAnimation::FLIP_STAGGERED, 0, 0}}) {
     ClockDisplay display;
     display.set_wake_animation(c.animation);
     display.set_sleep_animation(c.animation);

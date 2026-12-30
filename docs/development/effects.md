@@ -92,7 +92,8 @@ second, which a test checks.
 | A draft makes a flame duck and waver together, and it calms down slowly | Both have the same cause |
 | The wavering is a damped swing pushed by noise, with another pace for each tube | A sine or a table repeats itself, and equal paces would beat |
 | The light goes through a low-pass filter at the end | No corner where a draft begins or a limit is reached |
-| Never below the shortest pulse that lights a digit evenly | It lasts, unlike a fade. Below it the digits flicker by themselves. |
+| The intensity is a power of the light, not a factor | It makes the dips deeper without cutting them off, and hardly changes the brightest moments |
+| Never below **Fade Minimum Pulse** | With 100 µs as the limit, the candle would hardly be visible on a dark display |
 | Never brighter than normal | So it looks the same at every brightness, also without room for more light |
 | The dots burn as well | A steady dot between two flames gives it away |
 | It goes on during the nixie effects and values | The light would jump each time |

@@ -24,7 +24,8 @@ static void set_format(LoopClock &clock, const Format &format) {
 }
 
 constexpr Effect DIGIT_EFFECTS[] = {Effect::NONE,      Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE,
-                                    Effect::CROSSFADE, Effect::GLOW,     Effect::CATHODE_ORDER, Effect::ODOMETER};
+                                    Effect::CROSSFADE, Effect::GLOW,     Effect::CATHODE_ORDER, Effect::ODOMETER,
+                                    Effect::FLIP_STAGGERED};
 
 /// The parameter is the speed in percent
 class DigitEffect : public ::testing::TestWithParam<int> {};
@@ -221,7 +222,8 @@ class SwitchOption : public ::testing::TestWithParam<int> {
   Speed speed_;
 };
 INSTANTIATE_TEST_SUITE_P(Speeds, SwitchOption, ::testing::Values(25, 50, 75, 100, 200), speed_name);
-constexpr SwitchAnimation NEW_ANIMATIONS[] = {SwitchAnimation::DECODE, SwitchAnimation::CATHODE_ORDER, SwitchAnimation::GLINTS};
+constexpr SwitchAnimation NEW_ANIMATIONS[] = {SwitchAnimation::DECODE, SwitchAnimation::CATHODE_ORDER, SwitchAnimation::GLINTS,
+                                              SwitchAnimation::FLIP_STAGGERED};
 
 static LoopClock switching_clock(SwitchAnimation animation, uint32_t start, uint32_t speed) {
   LoopClock clock(at(12, 59, 58), start);
@@ -489,7 +491,7 @@ TEST(DotsFade, IsAsLongAsTheNewDigitComesIn) {
   };
   for (const Case &c : {Case{Effect::NONE, 100, 100}, Case{Effect::GLOW, 100, 100}, Case{Effect::FLIP_SEQUENCE, 100, 200},
                         Case{Effect::FLIP_ALL, 500, 1000}, Case{Effect::FADE, 200, 400}, Case{Effect::CROSSFADE, 200, 400},
-                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 200, 400}}) {
+                        Case{Effect::CATHODE_ORDER, 150, 300}, Case{Effect::ODOMETER, 200, 400}, Case{Effect::FLIP_STAGGERED, 200, 400}}) {
     for (const bool slow : {false, true}) {
       for (const uint32_t percent : {50, 100}) {
         SCOPED_TRACE(testing::Message() << static_cast<int>(c.effect) << " " << slow << " " << percent);

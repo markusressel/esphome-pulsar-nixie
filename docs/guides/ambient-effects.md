@@ -50,13 +50,17 @@ Six candles stand next to each other in the same room. In still air a flame burn
 comes, it runs over them from one side to the other: each flame ducks, wavers for a few seconds, and rises again. Now and then a single one
 wavers alone. The dots follow the candles next to them. All of it is slow and soft: a fast flicker looks like a bad contact in a nixie tube.
 
-**Ambient Candle Draft** is how restless the air is: at 0 % there are no drafts, at 25 % (the default) one about every 10 seconds, and at
-100 % about every 3 seconds, and stronger.
+**Ambient Candle Intensity** is how far the light moves, 50 % by default. At 20 % it is easy to miss, at 100 % a draft nearly blows the flames
+out, and at 0 % nothing moves.
+
+**Ambient Candle Draft** is how often a draft comes: never at 0 %, about every 10 seconds at 25 % (the default), and about every 3 seconds at
+100 %.
 
 ![The tubes burn steadily, then a draft runs over them and they duck and waver](../images/ambient-candle.svg)
 
-The tubes are a bit darker with it, about 85 % of their light. On a very dark display the flames move less, and at the lowest brightness not at
-all: with even less light the digits would not be lit evenly. For the look, switch the **Backlight** off or give it a steady, warm color.
+The tubes are darker with it: on average they have about 70 % of their light at 50 % intensity, and about half of it at 100 %. On a very dark display
+the flames move a bit less, because no digit gets less light than **Fade Minimum Pulse** allows. If the digits look uneven in a draft then, set
+that to a longer pulse. For the look, switch the **Backlight** off or give it a steady, warm color.
 
 ## Ambient Geiger
 
@@ -100,7 +104,7 @@ The candle and the Geiger counter have their own settings instead, see above.
 | A calm look | Only the wave | It is soft, and you know what comes |
 | An old, tired look | Glints and glitch, with the wake animation "Flicker" | All of them look like old neon tubes |
 | A sparkling look | Glints, with the wake and sleep animation "Glints" | The same flashes when the tubes go on and off |
-| Candlelight | Only the candle, with a draft of 10 to 30 % | The other effects are too fast for a flame |
+| Candlelight | Only the candle, with a draft of 10 to 30 % and an intensity of 30 to 60 % | The other effects are too fast for a flame |
 | In a bedroom | All off | A tube that gets brighter in the dark is hard to ignore |
 
 These are suggestions from the code of the firmware.

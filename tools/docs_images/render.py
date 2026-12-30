@@ -10,13 +10,13 @@ HERE = Path(__file__).parent
 COMPONENT = HERE.parents[1] / "components" / "nixie_tubes"
 # in the order of SwitchAnimation, without NONE
 NAMES = ["roll", "one-by-one", "center", "count", "slide", "flip-in-sequence", "one-by-one-flipping", "center-flipping", "flicker",
-         "slot-machine", "decode", "cathode-order", "glints"]
+         "slot-machine", "decode", "cathode-order", "glints", "flip-staggered"]
 # what the whole clock shows, and the time in ms that a viewer without animations shows
 SCENES = {
     "state-boot": 850, "state-connecting": 700, "state-pending": 750,
-    "digit-effect-flip-all": 2750, "digit-effect-flip-in-sequence": 2750, "digit-effect-fade": 2700, "digit-effect-crossfade": 2800,
+    "digit-effect-flip-all": 2750, "digit-effect-flip-in-sequence": 2750, "digit-effect-flip-staggered": 2700, "digit-effect-fade": 2700, "digit-effect-crossfade": 2800,
     "digit-effect-glow": 3000, "digit-effect-cathode-order": 2870, "digit-effect-odometer": 2700,
-    "nixie-effect-shift-left": 1250, "nixie-effect-shift-right": 1250, "nixie-effect-flip-all": 1250, "nixie-effect-flip-in-sequence": 1250,
+    "nixie-effect-shift-left": 1250, "nixie-effect-shift-right": 1250, "nixie-effect-flip-all": 1250, "nixie-effect-flip-in-sequence": 1250, "nixie-effect-flip-staggered": 1250,
     "nixie-effect-fade": 1100, "nixie-effect-crossfade": 1200, "nixie-effect-decode": 1600, "nixie-effect-rubber-band": 1220,
     "ambient-wave": 1000, "ambient-wave-from-center": 1000, "ambient-glints": 820, "ambient-glitch": 540, "ambient-candle": 1000, "ambient-geiger": 1000,
     "clock-face-noise": 500, "dots-pendulum": 1100,

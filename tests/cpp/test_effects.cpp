@@ -69,6 +69,23 @@ TEST(Effect, FlipInSequence) {
   EXPECT_EQ(play(Effect::FLIP_SEQUENCE, true).duration, 600);
 }
 
+TEST(Effect, FlipStaggeredOverlaps) {
+  auto frame = [](bool every_tube, uint32_t elapsed) {
+    Digits out;
+    effect_frame(Effect::FLIP_STAGGERED, every_tube, FROM, TO, elapsed, out);
+    return out;
+  };
+  // the next one starts 80 ms later, and each one takes 200 ms
+  EXPECT_EQ(frame(false, 0), (Digits{1, 2, 3, 4, 0, 6}));
+  EXPECT_EQ(frame(false, 79), (Digits{1, 2, 3, 4, 3, 6}));
+  EXPECT_EQ(frame(false, 80), (Digits{1, 2, 3, 4, 4, 0}));
+  EXPECT_EQ(frame(false, 200), (Digits{1, 2, 3, 4, 6, 6}));
+  EXPECT_EQ(frame(true, 199), (Digits{9, 5, 1, 4, 5, 6}));
+  EXPECT_EQ(play(Effect::FLIP_STAGGERED, false).duration, 280);
+  EXPECT_EQ(play(Effect::FLIP_STAGGERED, true).duration, 600);
+  EXPECT_EQ(changed_digits_duration(Effect::FLIP_STAGGERED, FROM, FROM), 0);
+}
+
 TEST(Effect, FadeShowsTheOldDigitsAndThenTheNewOnes) {
   const Pictures fade = play(Effect::FADE, false), crossfade = play(Effect::CROSSFADE, false);
   EXPECT_EQ(fade.duration, 400);
@@ -103,6 +120,7 @@ TEST(Effect, DigitsAreDarkerWhileTheyFlip) {
   EXPECT_EQ(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 500).levels, Fading{}.levels);
   EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, false, FROM, TO, 150).levels, (Levels{1, 1, 1, 1, 1, F}));
   EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, true, FROM, TO, 150).levels, (Levels{1, F, 1, 1, 1, 1}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_STAGGERED, true, FROM, TO, 200).levels, (Levels{1, F, F, 1, 1, 1}));
   EXPECT_EQ(effect_fading(Effect::SHIFT_LEFT, true, FROM, TO, 150).levels, Fading{}.levels);
 }
 
@@ -422,6 +440,16 @@ TEST(SwitchAnimation, FlipSequence) {
   EXPECT_EQ(frame(899), (Digits{1, 2, 3, 4, 5, 9}));
 }
 
+TEST(SwitchAnimation, FlipStaggered) {
+  auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::FLIP_STAGGERED, FROM, elapsed); };
+  EXPECT_EQ(frame(299), FROM);
+  EXPECT_EQ(frame(300), (Digits{0, 2, 3, 4, 5, 6}));
+  EXPECT_EQ(frame(480), (Digits{9, 5, 1, 4, 5, 6}));
+  EXPECT_EQ(frame(500), (Digits{1, 6, 2, 4, 5, 6}));
+  EXPECT_EQ(frame(899), (Digits{1, 2, 3, 4, 5, 9}));
+  EXPECT_EQ(switch_duration(SwitchAnimation::FLIP_STAGGERED), 900);
+}
+
 TEST(SwitchAnimation, OneByOneFlip) {
   auto frame = [](uint32_t elapsed) { return switch_frame(SwitchAnimation::ONE_BY_ONE_FLIP, FROM, elapsed); };
   EXPECT_EQ(frame(0), (Digits{0, _, _, _, _, _}));
@@ -517,7 +545,7 @@ TEST(SwitchAnimation, DigitsFadeInWhenTheyAppear) {
   EXPECT_EQ(level(750, true), 0.5f);
   EXPECT_EQ(level(900, true), 1.0f);
   // all together
-  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE, SwitchAnimation::SLOT_MACHINE, SwitchAnimation::DECODE,
+  for (auto animation : {SwitchAnimation::COUNT, SwitchAnimation::FLIP_SEQUENCE, SwitchAnimation::FLIP_STAGGERED, SwitchAnimation::SLOT_MACHINE, SwitchAnimation::DECODE,
                          SwitchAnimation::CATHODE_ORDER}) {
     for (uint32_t tube = 0; tube < TUBE_COUNT; tube++)
       EXPECT_EQ(appear_level(animation, tube_start(animation, tube), 150, true), 0.5f);
