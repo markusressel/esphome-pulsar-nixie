@@ -1,6 +1,7 @@
 #include "nixie_tubes.h"
 
 #include <esp_attr.h>
+#include <esp_random.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -18,6 +19,8 @@ static void init_output(gpio_num_t pin) {
 }
 
 void NixieTubes::setup() {
+  // thermal noise and the jitter of the clocks. Really random while the Wi-Fi is on.
+  this->set_random_source(esp_random);
   for (auto pin : {this->data_, this->clock_, this->latch_})
     init_output(pin);
   this->show_(0);

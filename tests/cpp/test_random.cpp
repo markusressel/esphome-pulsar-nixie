@@ -68,8 +68,9 @@ class RandomClock {
     const uint32_t change = this->change_;
     while (this->change_ == change && !::testing::Test::HasFailure())
       this->run(1, false);
-    // a change is noticed up to 20 ms late, so the clock expects the next one up to 20 ms too late
-    this->run(20, false);
+    // A change is noticed up to 20 ms late, so the clock expects the next one up to 20 ms too late. A digit effect that is shorter than
+    // that and a loop can then only start with the change: it ends up to 40 ms and a loop after it.
+    this->run(60, false);
     const uint32_t s = this->second_of_day_;
     EXPECT_EQ(this->display_.get_picture(this->now_).digits, digit_pairs(s / 3600, s / 60 % 60, s % 60));
   }
@@ -109,15 +110,15 @@ class RandomClock {
   void do_something_() {
     const uint32_t now = this->now_;
     ClockDisplay &display = this->display_;
-    switch (this->below_(37)) {
+    switch (this->below_(40)) {
       case 0: display.start_timer(this->below_(20), now); break;
       case 1: display.stop_timer(now); break;
       case 2: display.show_text("LEET 42", this->below_(5000), now); break;
       case 3: display.show_text("", 0, now); break;
       case 4: display.show_values("date,binary,humidity,unix_time", this->below_(3000), now); break;
       case 5: display.show_values("", 0, now); break;
-      case 6: display.set_face(static_cast<Face>(this->below_(7)), this->now_); break;
-      case 7: display.set_extra_face(static_cast<Face>(this->below_(7))); break;
+      case 6: display.set_face(static_cast<Face>(this->below_(FACE_COUNT)), this->now_); break;
+      case 7: display.set_extra_face(static_cast<Face>(this->below_(FACE_COUNT))); break;
       case 8: display.set_digit_effect(this->random_digit_effect_()); break;
       case 9: display.set_display_effect(static_cast<Effect>(this->below_(EFFECT_COUNT))); break;
       case 10: display.set_effect_speed(10 + this->below_(400)); break;
@@ -155,6 +156,17 @@ class RandomClock {
         display.set_face_dots_mode(mode == 0 ? std::nullopt : std::optional(static_cast<DotsMode>(mode - 1)));
         break;
       }
+      case 37:
+        display.set_candles(this->below_(3) > 0);
+        display.set_candles_draft(this->below_(101));
+        display.set_candles_intensity(this->below_(101));
+        break;
+      case 38:
+        display.set_geiger(this->below_(3) > 0);
+        display.set_geiger_rate(1 + this->below_(600));
+        display.set_geiger_intensity(this->below_(101));
+        break;
+      case 39: display.show_random(this->below_(10), this->below_(2000), this->below_(3000), now); break;
       case 35: display.set_dots_fade_length(this->below_(1001)); break;
       case 33: display.set_ambient_interval(static_cast<AmbientEffect>(this->below_(3)), 20 + this->below_(100), now); break;
       case 32: display.set_ambient(static_cast<AmbientEffect>(this->below_(3)), this->below_(2), now); break;

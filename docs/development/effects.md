@@ -9,9 +9,10 @@ The reasons behind the effects that the original firmware doesn't have. How they
 |---|---|
 | [`effects.h`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/components/nixie_tubes/effects.h) | The pictures of all effects and animations, from the time since their start. Nothing in there remembers anything, except `Animation`. |
 | [`ambient.h`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/components/nixie_tubes/ambient.h) | When an ambient effect plays, and how much light each tube gets then |
+| [`noise.h`](https://github.com/markusressel/esphome-pulsar-nixie/blob/main/components/nixie_tubes/noise.h) | The candles, the Geiger counter and the digits of the noise face |
 | `clock_display.h` | Decides what plays when, and puts everything together in `get_picture()` |
 | `packages/clock.yaml` | The options. **Digit Effect** and **Nixie Effect** have a table from the option to the enum, as each has only some of the effects. New options go to the end. |
-| `tests/cpp/test_effects.cpp`, `test_new_options.cpp`, `test_ambient.cpp` | The pictures, their timing in the order of the real loop, and the rules below |
+| `tests/cpp/test_effects.cpp`, `test_new_options.cpp`, `test_ambient.cpp`, `test_noise.cpp` | The pictures, their timing in the order of the real loop, and the rules below |
 
 ## The order of the digits in the tube
 
@@ -72,6 +73,47 @@ The wear is counted from the finished picture, so it is right without knowing ab
 | The random times come from the time and a counter | No start time gets older than some hours, so the wrap-around of the milliseconds after 49.7 days doesn't matter |
 | The main loop only runs faster while one plays, and they never count as busy | They must not delay a restart |
 
+## Candle and Geiger counter
+
+Their light is multiplied with the one of the other ambient effects, at the same place in `get_picture()`.
+
+A light that flickers at random all the time looks like a cheap LED candle. A [single candle burns steadily][candle] in still air. Flames that
+do oscillate, bundles of three and more candles, do it about 10 to 12 times per second. We found no measurement of a single candle in a
+draft: the shape and strength of its disturbance below are chosen by eye from the simulated curves.
+
+The first version trembled 8 to 10 times per second in a draft. On the tubes that looked like a fault, not like a flame: the eye is most
+sensitive to a flicker at about this pace, and neon follows every step at once. So the light now has nothing faster than about 2 swings per
+second, which a test checks.
+
+| Rule | Why |
+|---|---|
+| Mostly steady, with a slow drift | That is what a candle in a room does. The flicker is the exception. |
+| One draft for the whole row of tubes and dots | They stand in the same room. Independent flames look like separate lamps. |
+| It comes from the left, the right, the front, or spreads from one place, 0.08 to 0.25 s later from one place to the next | With a random direction and speed no two are the same. In this time a neighbor starts to duck before the first one is up again, so the movement is visible and has no steps. |
+| The next draft starts when the last one is over on all of them | Two at once would hide the direction |
+| A draft makes a flame duck and waver together, and it calms down slowly | Both have the same cause |
+| The wavering is a damped swing pushed by noise, with another pace for each tube | A sine or a table repeats itself, and equal paces would beat |
+| The light goes through a low-pass filter at the end | No corner where a draft begins or a limit is reached |
+| The intensity is a power of the light, not a factor | It makes the dips deeper without cutting them off, and hardly changes the brightest moments |
+| Never below **Fade Minimum Pulse** | With 100 µs as the limit, the candle would hardly be visible on a dark display |
+| Never brighter than normal | So it looks the same at every brightness, also without room for more light |
+| The dots are candles of their own in the row | A steady dot between two flames gives it away |
+| It goes on during the nixie effects and values | The light would jump each time |
+| Steps of 10 ms, one random number each | The result doesn't depend on the main loop, and reading the random number generator more often than it allows means waiting |
+| The main loop doesn't run faster for them | The default of 16 ms is enough for such slow changes, and they never end |
+| The Geiger counter has the same chance in every step | So it has no memory, like the decay. A random wait between two limits looks regular. |
+
+## Noise face
+
+Every tube has its own `Animation` in `NoiseDigits`, so each digit plays its effect alone, and they can overlap. `Animation` of the clock only gets
+the result, without an effect.
+
+| Rule | Why |
+|---|---|
+| Each tube waits for a random time after its effect | With one change per second for all, the effect played on five or six tubes at once and skipped those that got the same digit again |
+| Always another digit | A change to the same one looks like a gap |
+| It waits during an effect of the whole display and while it isn't visible | All tubes would change at once afterwards |
+
 ## What only a clock can show
 
 The tests run on the PC, and nobody has measured these effects on tubes:
@@ -79,8 +121,10 @@ The tests run on the PC, and nobody has measured these effects on tubes:
 - whether single digits are still readable when they are lit for 40 or 50 ms, in "Odometer", "Cathode order", "Decode" and "Rubber band"
 - whether the order of the digits looks like a movement through the tube
 - how strong the wave and the glints look, above all at a low brightness
+- whether the slow candle convinces on the tubes, and how much draft suits it
 - whether the pendulum looks soft: the dots get a new brightness every 20 ms
 
+[candle]: https://www.nature.com/articles/s41598-020-78229-x
 [theledroom]: https://theledroom.wordpress.com/2017/02/11/el_nixie-tube/
 [swissnixie]: https://www.swissnixie.com/index.php?tubeID=IN16
 [issues]: https://github.com/markusressel/esphome-pulsar-nixie/issues

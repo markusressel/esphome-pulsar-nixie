@@ -36,11 +36,15 @@ enum class Effect : uint8_t {
   ODOMETER,       // a digit that carries spins once through all digits, the others blend like in CROSSFADE
   DECODE,         // every tube shows random digits, and they lock in one after the other in a random order
   RUBBER_BAND,    // the digits leave to the right and come back from the left, one after the other
+  FLIP_STAGGERED,  // like FLIP_SEQUENCE, but the next digit starts before the last one is done
 };
 
 constexpr uint32_t SHIFT_STEP_MS = 100;
 constexpr uint32_t FLIP_ALL_STEP_MS = 50;
 constexpr uint32_t FLIP_SEQUENCE_STEP_MS = 10;
+/// Slower than in sequence, so that two or three digits flip at once, and six take as long
+constexpr uint32_t FLIP_STAGGERED_STEP_MS = 20;
+constexpr uint32_t FLIP_STAGGERED_DELAY_MS = 80;
 constexpr uint32_t FADE_MS = 400;
 constexpr uint32_t GLOW_MS = 400;
 constexpr uint32_t CATHODE_STEP_MS = 50;
@@ -102,6 +106,20 @@ constexpr uint8_t decode_digit(uint32_t seed, uint32_t tube, uint32_t elapsed) {
   return light_seed(seed + step, tube) % 5 * 2 + (step + tube) % 2;
 }
 
+/// The flips from one tube to the next: how long each digit is lit, and when the next tube starts
+struct FlipTiming {
+  uint32_t step_ms, delay_ms;
+  constexpr uint32_t get_tube_duration() const { return 10 * this->step_ms; }
+  constexpr uint32_t get_duration(uint32_t tubes) const { return tubes == 0 ? 0 : (tubes - 1) * this->delay_ms + this->get_tube_duration(); }
+  /// The digit of the tube at `position` among those that flip: 0 to 9, below 0 before its flip, and above 9 after it
+  constexpr int get_digit(uint32_t position, uint32_t elapsed) const {
+    const uint32_t start = position * this->delay_ms;
+    return elapsed < start ? -1 : static_cast<int>(std::min<uint32_t>((elapsed - start) / this->step_ms, 10));
+  }
+};
+constexpr FlipTiming IN_SEQUENCE{FLIP_SEQUENCE_STEP_MS, 10 * FLIP_SEQUENCE_STEP_MS};
+constexpr FlipTiming STAGGERED{FLIP_STAGGERED_STEP_MS, FLIP_STAGGERED_DELAY_MS};
+
 /// How long an effect takes on all tubes. CATHODE_ORDER and ODOMETER: at most, see changed_digits_duration().
 constexpr uint32_t effect_duration(Effect effect) {
   switch (effect) {
@@ -111,7 +129,9 @@ constexpr uint32_t effect_duration(Effect effect) {
     case Effect::FLIP_ALL:
       return 10 * FLIP_ALL_STEP_MS;
     case Effect::FLIP_SEQUENCE:
-      return TUBE_COUNT * 10 * FLIP_SEQUENCE_STEP_MS;
+      return IN_SEQUENCE.get_duration(TUBE_COUNT);
+    case Effect::FLIP_STAGGERED:
+      return STAGGERED.get_duration(TUBE_COUNT);
     case Effect::FADE:
     case Effect::CROSSFADE:
       return FADE_MS;
@@ -134,7 +154,9 @@ constexpr uint32_t effect_duration(Effect effect) {
 constexpr uint32_t new_digit_duration(Effect effect) {
   switch (effect) {
     case Effect::FLIP_SEQUENCE:
-      return 10 * FLIP_SEQUENCE_STEP_MS;
+      return IN_SEQUENCE.get_tube_duration();
+    case Effect::FLIP_STAGGERED:
+      return STAGGERED.get_tube_duration();
     case Effect::CATHODE_ORDER:
       // about the average of the seconds: it depends on the digits, from 0 to 300 ms
       return 3 * CATHODE_STEP_MS;
@@ -156,7 +178,9 @@ constexpr uint32_t changed_digits_duration(Effect effect, const Digits &from, co
   for (uint8_t i = 0; i < TUBE_COUNT; i++)
     changed += from[i] != to[i];
   if (effect == Effect::FLIP_SEQUENCE)
-    return changed * 10 * FLIP_SEQUENCE_STEP_MS;
+    return IN_SEQUENCE.get_duration(changed);
+  if (effect == Effect::FLIP_STAGGERED)
+    return STAGGERED.get_duration(changed);
   if (changed == 0)
     return 0;
   if (effect == Effect::CATHODE_ORDER) {
@@ -210,18 +234,20 @@ inline bool effect_frame(Effect effect, bool every_tube, const Digits &from, con
         out[i] = every_tube || from[i] != to[i] ? digit : to[i];
       return false;
     }
-    case Effect::FLIP_SEQUENCE: {
-      const uint32_t step = elapsed / FLIP_SEQUENCE_STEP_MS;
+    case Effect::FLIP_SEQUENCE:
+    case Effect::FLIP_STAGGERED: {
+      const FlipTiming &timing = effect == Effect::FLIP_SEQUENCE ? IN_SEQUENCE : STAGGERED;
       uint32_t position = 0;  // of the tube among those that flip
       for (uint8_t i = 0; i < TUBE_COUNT; i++) {
         if (!every_tube && from[i] == to[i]) {
           out[i] = to[i];
           continue;
         }
-        out[i] = step / 10 > position ? to[i] : step / 10 == position ? step % 10 : from[i];
+        const int digit = timing.get_digit(position, elapsed);
+        out[i] = digit > 9 ? to[i] : digit < 0 ? from[i] : digit;
         position++;
       }
-      if (step / 10 >= position)
+      if (elapsed >= timing.get_duration(position))
         break;
       return false;
     }
@@ -309,9 +335,8 @@ struct Fading {
   /// The part of the light that the new digit gets. The old digit gets the rest, so the tube is not darker.
   std::array<float, TUBE_COUNT> shares{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   Digits old_digits{all_tubes(BLANK)};
-  /// These tubes are brighter than the others, as much as `glow` says: from 1 to 0
-  std::array<bool, TUBE_COUNT> glowing{};
-  float glow{0.0f};
+  /// How much brighter than normal each tube is, from 1 to 0
+  std::array<float, TUBE_COUNT> glow{};
 };
 
 inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
@@ -330,10 +355,13 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
         out.levels[i] = FLIP_LEVEL;
         break;
       case Effect::FLIP_SEQUENCE:
-        if (elapsed / (10 * FLIP_SEQUENCE_STEP_MS) == position)
+      case Effect::FLIP_STAGGERED: {
+        const int digit = (effect == Effect::FLIP_SEQUENCE ? IN_SEQUENCE : STAGGERED).get_digit(position, elapsed);
+        if (digit >= 0 && digit <= 9)
           out.levels[i] = FLIP_LEVEL;
         position++;
         break;
+      }
       case Effect::FADE:
         out.levels[i] = progress < 0.5f ? 1.0f - 2.0f * progress : 2.0f * progress - 1.0f;
         break;
@@ -353,10 +381,8 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
         break;
       case Effect::GLOW:
         // a digit that disappears has nothing to glow
-        if (to[i] <= 9) {
-          out.glowing[i] = true;
-          out.glow = (1.0f - progress) * (1.0f - progress);
-        }
+        if (to[i] <= 9)
+          out.glow[i] = (1.0f - progress) * (1.0f - progress);
         break;
       default:
         break;
@@ -385,7 +411,7 @@ inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits,
     fading.levels[i] = effect_levels.levels[i] * (from_picture ? picture_fading.levels[tube] : 1.0f);
     fading.shares[i] = from_picture ? picture_fading.shares[tube] : 1.0f;
     fading.old_digits[i] = picture_fading.old_digits[tube];
-    fading.glowing[i] = from_picture && picture_fading.glowing[tube];
+    fading.glow[i] = from_picture ? picture_fading.glow[tube] : 0.0f;
   }
   return false;
 }
@@ -475,6 +501,7 @@ enum class SwitchAnimation : uint8_t {
   DECODE,           // like Effect::DECODE
   CATHODE_ORDER,    // every tube goes through the digits from the back of the tube to its own, see CATHODE_STACK
   GLINTS,           // the tubes and dots flash one after the other in no order, sink to a dim glow, and get bright together
+  FLIP_STAGGERED,   // like Effect::FLIP_STAGGERED, all tubes are lit before
 };
 
 /// One dot between tubes 2 and 3, and one between tubes 4 and 5
@@ -518,7 +545,7 @@ constexpr uint32_t reel_steps_left(uint32_t left) {
   return steps + (left + REEL_STEP_MS - 1) / REEL_STEP_MS;
 }
 
-/// How long a digit or dot takes to appear. In COUNT, FLIP_SEQUENCE, SLOT_MACHINE, DECODE and CATHODE_ORDER all of them
+/// How long a digit or dot takes to appear. In COUNT, the flips of all tubes, SLOT_MACHINE, DECODE and CATHODE_ORDER all of them
 /// appear together at the start.
 constexpr uint32_t appear_duration(SwitchAnimation animation) {
   switch (animation) {
@@ -529,6 +556,7 @@ constexpr uint32_t appear_duration(SwitchAnimation animation) {
     case SwitchAnimation::CENTER:
     case SwitchAnimation::COUNT:
     case SwitchAnimation::FLIP_SEQUENCE:
+    case SwitchAnimation::FLIP_STAGGERED:
     case SwitchAnimation::SLOT_MACHINE:
     case SwitchAnimation::DECODE:
     case SwitchAnimation::CATHODE_ORDER:
@@ -559,7 +587,9 @@ constexpr uint32_t switch_duration(SwitchAnimation animation) {
     case SwitchAnimation::SLIDE:
       return TUBE_COUNT * appear_duration(animation);
     case SwitchAnimation::FLIP_SEQUENCE:
-      return appear_duration(animation) + TUBE_COUNT * FLIP_TUBE_MS;
+      return appear_duration(animation) + effect_duration(Effect::FLIP_SEQUENCE);
+    case SwitchAnimation::FLIP_STAGGERED:
+      return appear_duration(animation) + effect_duration(Effect::FLIP_STAGGERED);
     case SwitchAnimation::FLICKER:
       return FLICKER_DELAY_MS + appear_duration(animation);
     case SwitchAnimation::SLOT_MACHINE:
@@ -706,6 +736,12 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
       case SwitchAnimation::SLIDE:
         out[i] = digits[(elapsed - start) / appear_duration(animation)];
         break;
+      case SwitchAnimation::FLIP_STAGGERED: {
+        const int digit = elapsed < appear_duration(animation) ? -1 : STAGGERED.get_digit(i, elapsed - appear_duration(animation));
+        if (digit >= 0 && digit <= 9)
+          out[i] = digit;
+        break;
+      }
       case SwitchAnimation::FLIP_SEQUENCE:
       case SwitchAnimation::ONE_BY_ONE_FLIP:
       case SwitchAnimation::CENTER_FLIP: {

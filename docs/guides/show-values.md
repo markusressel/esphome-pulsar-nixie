@@ -14,7 +14,7 @@ data:
 |---|---|
 | `date` | The date |
 | `temperature`, `pressure`, `humidity` | The values of the sensor in the clock |
-| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary`, `count_up` | A clock face |
+| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary`, `count_up`, `noise` | A clock face |
 
 - `values` takes up to ten names, separated by commas. They come one after the other.
 - `seconds` is how long each of them stays, from 1 to 86400.
@@ -36,6 +36,26 @@ These settings also choose the format. While they are "Off", the action uses DD.
 - Home Assistant shows an error, and nothing changes, if a name is wrong or the clock can't show one of the values, e.g. a temperature
   below 0, a countdown that is over or a count up that hasn't started.
 - For anything else, e.g. the outdoor temperature, use [`show_text`](show-text.md).
+
+## Random numbers
+
+The action `esphome.nixiepixel_show_random` draws a number and shows it. The digits roll first and lock in one after the other. A die:
+
+```yaml
+action: esphome.nixiepixel_show_random
+data:
+  min: 1
+  max: 6
+  seconds: 10
+response_variable: die
+```
+
+- `min` and `max` can be 0 to 999999, and both can come up. All numbers are equally likely.
+- `seconds` is how long it stays after the digits have locked in, up to 86400. With 0 it stays until the next text, like
+  [a text](show-text.md#how-long).
+- The answer has the number, here as `die.number`. `response_variable` is optional.
+
+It is [real noise](clock-faces.md#where-the-random-numbers-come-from), not a formula.
 
 ## Example
 

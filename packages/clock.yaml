@@ -105,8 +105,30 @@ api:
               - api.respond:
                   success: false
                   error_message: >-
-                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary and count_up,
+                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary, count_up and noise,
                     separated by commas, and 1 to 86400 seconds. Each value has to be known, and a temperature can't be below 0.
+    # Dice, lottery numbers and so on, see docs/guides/show-values.md. Answers with the number.
+    - action: show_random
+      variables:
+        min: int
+        max: int
+        seconds: int
+      then:
+        - lambda: |-
+            id(random_number) = -1;
+            if (seconds >= 0 && seconds <= 86400)
+              id(random_number) = id(tubes).show_random(min, max, seconds * 1000, millis()).value_or(-1);
+        - if:
+            condition:
+              lambda: return id(random_number) >= 0;
+            then:
+              - api.respond:
+                  data: |-
+                    root["number"] = id(random_number);
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Not possible: use a min and max from 0 to 999999, min not above max, and 0 to 86400 seconds"
     - action: start_timer
       variables:
         seconds: int
@@ -187,6 +209,10 @@ globals:
   - id: address_end
     type: int16_t
     initial_value: nixie_tubes::NO_ADDRESS
+  # The answer of the action show_random, or -1
+  - id: random_number
+    type: int32_t
+    initial_value: "-1"
   - id: home_assistant_was_connected
     type: bool
     restore_value: true
@@ -395,6 +421,29 @@ switch:
       - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLITCH, true, millis());
     turn_off_action:
       - lambda: id(tubes).set_ambient(nixie_tubes::AmbientEffect::GLITCH, false, millis());
+  # These two never stop, so they are off at first
+  - platform: template
+    name: Ambient Candle
+    device_id: effects_device
+    icon: mdi:candle
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_candles(true);
+    turn_off_action:
+      - lambda: id(tubes).set_candles(false);
+  - platform: template
+    name: Ambient Geiger
+    device_id: effects_device
+    icon: mdi:radioactive
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_geiger(true);
+    turn_off_action:
+      - lambda: id(tubes).set_geiger(false);
   # Lights the tubes with full brightness, also when the light "Tubes" is off. Switches itself off after the period.
   - platform: template
     name: Clean Digits Now
@@ -713,6 +762,67 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_ambient_interval(nixie_tubes::AmbientEffect::GLITCH, x, millis());
+  # How far the light of the candles moves
+  - platform: template
+    name: Ambient Candle Intensity
+    device_id: effects_device
+    icon: mdi:candle
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_candles_intensity(x);
+  # How often a draft comes to the candles
+  - platform: template
+    name: Ambient Candle Draft
+    device_id: effects_device
+    icon: mdi:weather-windy
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 25
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_candles_draft(x);
+  # On average, on all tubes together
+  - platform: template
+    name: Ambient Geiger Rate
+    device_id: effects_device
+    icon: mdi:radioactive
+    entity_category: config
+    unit_of_measurement: 1/min
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 60
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_geiger_rate(x);
+  # How bright the flashes are
+  - platform: template
+    name: Ambient Geiger Intensity
+    device_id: effects_device
+    icon: mdi:radioactive
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 100
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_geiger_intensity(x);
   - platform: template
     name: Dots Blink Duration
     device_id: effects_device
@@ -826,7 +936,7 @@ select:
     device_id: effects_device
     icon: mdi:numeric
     entity_category: config
-    options: ["None", Flip all, Flip in sequence, Fade, Crossfade, Glow, Cathode order, Odometer]
+    options: ["None", Flip all, Flip in sequence, Fade, Crossfade, Glow, Cathode order, Odometer, Flip staggered]
     initial_option: Flip in sequence
     restore_value: true
     optimistic: true
@@ -834,14 +944,14 @@ select:
       - lambda: |-
           using nixie_tubes::Effect;
           static const Effect EFFECTS[] = {Effect::NONE, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE, Effect::FADE, Effect::CROSSFADE,
-                                           Effect::GLOW, Effect::CATHODE_ORDER, Effect::ODOMETER};
+                                           Effect::GLOW, Effect::CATHODE_ORDER, Effect::ODOMETER, Effect::FLIP_STAGGERED};
           id(tubes).set_digit_effect(EFFECTS[i]);
   - platform: template
     name: Nixie Effect
     device_id: effects_device
     icon: mdi:animation-play
     entity_category: config
-    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade, Decode, Rubber band]
+    options: ["None", Shift left, Shift right, Flip all, Flip in sequence, Fade, Crossfade, Decode, Rubber band, Flip staggered]
     initial_option: "None"
     restore_value: true
     optimistic: true
@@ -849,7 +959,7 @@ select:
       - lambda: |-
           using nixie_tubes::Effect;
           static const Effect EFFECTS[] = {Effect::NONE, Effect::SHIFT_LEFT, Effect::SHIFT_RIGHT, Effect::FLIP_ALL, Effect::FLIP_SEQUENCE,
-                                           Effect::FADE, Effect::CROSSFADE, Effect::DECODE, Effect::RUBBER_BAND};
+                                           Effect::FADE, Effect::CROSSFADE, Effect::DECODE, Effect::RUBBER_BAND, Effect::FLIP_STAGGERED};
           id(tubes).set_display_effect(EFFECTS[i]);
   - platform: template
     # for the nixie effect, the date, the temperature, the pressure and the humidity
@@ -898,7 +1008,7 @@ select:
     name: Clock Face
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise]
     initial_option: Time
     restore_value: true
     optimistic: true
@@ -910,7 +1020,7 @@ select:
     device_id: values_device
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up]
+    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise]
     initial_option: "Off"
     restore_value: true
     optimistic: true
@@ -1010,7 +1120,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-up
     entity_category: config
-    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker, Slot machine, Decode, Cathode order, Glints]
+    options: ["None", Roll, One by one, From the center, Count up, Slide in, Flip in sequence, "One by one, flipping", "From the center, flipping", Flicker, Slot machine, Decode, Cathode order, Glints, Flip staggered]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true
@@ -1021,7 +1131,7 @@ select:
     device_id: effects_device
     icon: mdi:weather-sunset-down
     entity_category: config
-    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker, Slot machine, Decode, Cathode order, Glints]
+    options: ["None", Roll, One by one, To the center, Count down, Slide out, Flip in sequence, "One by one, flipping", "To the center, flipping", Flicker, Slot machine, Decode, Cathode order, Glints, Flip staggered]
     initial_option: "One by one, flipping"
     restore_value: true
     optimistic: true

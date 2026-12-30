@@ -22,7 +22,7 @@ Two kinds of fades can be switched on and off, and combined:
 
 - **Wake Fade** and **Sleep Fade** fade the brightness of the whole display meanwhile, with every animation. Without them and
   without an animation the tubes switch at once.
-- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence",
+- **Wake Digit Fade** and **Sleep Digit Fade** fade each digit and dot when it appears or disappears. In "Count up", "Flip in sequence", "Flip staggered",
   "Slot machine", "Decode" and "Cathode order" all of them do that together. "None" doesn't change with them.
 
 Which of them suit which animation: [Suggested fades](#suggested-fades).
@@ -65,6 +65,12 @@ The digits come in from the right. As a sleep animation it is called "Slide out"
 All tubes light up, and then one after the other runs through 0-9.
 
 ![Animation "Flip in sequence"](../images/animation-flip-in-sequence.svg)
+
+### Flip staggered
+
+Like "Flip in sequence", but each tube takes 0.2 seconds, and the next one starts 0.08 seconds after it. So two or three of them flip at once.
+
+![Animation "Flip staggered"](../images/animation-flip-staggered.svg)
 
 ### One by one, flipping
 
@@ -138,7 +144,7 @@ in the first 0.4 seconds the tubes get less than a fifth of their light at 100 %
 | None | On | No effect | It is the only fade there is |
 | Roll | On or off | On | The digits roll longer than most of the fade takes. Off shows the start, too. |
 | One by one, From the center, Slide in | Off | On | The first tubes would appear almost in the dark. Each digit still comes softly. |
-| Count up, Flip in sequence | Off | On | All tubes light up together within 0.3 seconds, instead of being dark for the first digits |
+| Count up, Flip in sequence, Flip staggered | Off | On | All tubes light up together within 0.3 seconds, instead of being dark for the first digits |
 | One by one, flipping; From the center, flipping | Off | On, or off for clearer flips | The digit fade takes as long as the flip of the tube, so the flip starts dark |
 | Slot machine | Off | On | Wake Fade would hide the fast start, and the first three tubes stop before it ends. With it off, you see the whole animation. |
 | Decode | Off | On | Wake Fade would hide the random digits: the last tube locks in before it ends |
@@ -164,6 +170,11 @@ are there when the second changes and the dots light up. The pictures go from 9:
 **Flip in sequence**, the default, runs through 0-9 on one after the other, for 0.1 seconds each.
 
 ![Digit effect "Flip in sequence"](../images/digit-effect-flip-in-sequence.svg)
+
+**Flip staggered** does the same, but the digits overlap: each one takes 0.2 seconds, and the next one starts 0.08 seconds after it. In most
+seconds only one digit changes, so there it looks like a slower "Flip in sequence". You see the overlap from two digits on.
+
+![Digit effect "Flip staggered"](../images/digit-effect-flip-staggered.svg)
 
 **Fade**: the old digit fades out, then the new one fades in. It takes 0.4 seconds.
 
@@ -203,11 +214,13 @@ clock face. If the time or the clock face stays on the tubes, the digits go on c
 
 ![Nixie effect "Shift right"](../images/nixie-effect-shift-right.svg)
 
-**Flip all** and **Flip in sequence** do the same as the digit effects, on every tube. They take 0.5 and 0.6 seconds.
+**Flip all**, **Flip in sequence** and **Flip staggered** do the same as the digit effects, on every tube. They take 0.5, 0.6 and 0.6 seconds.
 
 ![Nixie effect "Flip all"](../images/nixie-effect-flip-all.svg)
 
 ![Nixie effect "Flip in sequence"](../images/nixie-effect-flip-in-sequence.svg)
+
+![Nixie effect "Flip staggered"](../images/nixie-effect-flip-staggered.svg)
 
 **Fade**: all digits fade out and in again, for 0.4 seconds.
 
@@ -232,7 +245,7 @@ tubes are dark they come in from the left and close up again. It takes 0.84 seco
 A tube can't get darker than with the shortest pulse that lights it. In a fade that is **Fade Minimum Pulse** (on the device "NixiePixel
 Brightness"). With a very dark display the fades are therefore less visible.
 
-At 100 % speed, the flips and shifts have the timings of the original firmware.
+At 100 % speed, the flips and shifts have the timings of the original firmware, except "Flip staggered", which it doesn't have.
 
 ### Suggested settings
 
@@ -254,8 +267,8 @@ the code of the firmware:
 
 - **Animation Speed**, from 25 to 200 %: the wake and sleep animations. At 50 % they take twice as long. **Wake Fade** keeps its own length:
   1 second, or the `transition` of the action `light.turn_on`. **Sleep Fade** is always as long as the animation.
-- **Effect Speed**, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence"
-  and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
+- **Effect Speed**, from 50 to 200 %: the digit effect and the nixie effect. For the flips, 100 % means 10 ms for each digit "in sequence",
+  20 ms "staggered" and 50 ms with "Flip all". A slow digit effect on many digits may not end within the second. It then jumps to its end.
   The slowest speed for "Odometer" is an example: at 50 % it doesn't fit when four or more digits carry, like at a full hour.
 
 100 % is a good start for both. Suggestions for other values:
@@ -263,7 +276,7 @@ the code of the firmware:
 - To keep **Wake Fade** and still see more of the animation, set **Animation Speed** to 50 %. Most animations then go on for at least
   0.6 seconds after the fade. "From the center, flipping" is too short for that.
 - For more suspense with "Slot machine", try 75 %: it then takes 2 seconds, and you see more of the slowdown.
-- With "Flip in sequence" as the digit effect, keep **Effect Speed** at 60 % or more: even six digits are then done within the second.
+- With "Flip in sequence" or "Flip staggered" as the digit effect, keep **Effect Speed** at 60 % or more: even six digits are then done within the second.
 - With "Flip all" and the seconds on the tubes, try 200 %. The last digit flips for half of every second at 100 %, for a quarter at 200 %,
   and without a pause at 50 %.
 
@@ -292,6 +305,7 @@ the code of the firmware:
 | Digit Effect | A fade at 100 % |
 |---|---|
 | Flip in sequence | 0.1 seconds, like one digit. If more digits change, they start before the dots. |
+| Flip staggered | 0.2 seconds, like one digit |
 | Flip all | 0.5 seconds |
 | Fade, Crossfade, Odometer | 0.2 seconds: the second half, in which the new digit is brighter than the old one |
 | Cathode order | 0.15 seconds, about the average of the last digit |
