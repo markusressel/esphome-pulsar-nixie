@@ -656,6 +656,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Noise
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Noise">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-random-numbers-come-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where the random numbers come from
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1446,6 +1474,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Noise
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Noise">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-random-numbers-come-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where the random numbers come from
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1599,6 +1655,11 @@
 <td>The time since a date of your choice</td>
 <td><code>42.18.00</code> 42 days after a midnight</td>
 </tr>
+<tr>
+<td>Noise</td>
+<td>Six random digits, each tube changes on its own</td>
+<td></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Clock Face Dots</strong> on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:</p>
@@ -1648,6 +1709,15 @@ stand for 32, 16, 8, 4, 2 and 1.</p>
 through 2 to 9, and "Cathode order" through 3, 7 and 9, which are no binary digits.</p>
 <p>As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
 <a href="../digit-cleaning/">Digit cleaning</a>.</p>
+<h2 id="noise">Noise<a class="headerlink" href="#noise" title="Permanent link">&para;</a></h2>
+<p>Every tube gets a new random digit at its own random times, 0.2 to 1.4 seconds after the last one has settled. So there is always something
+moving, but never all of it together. Each change comes with the <strong>Digit Effect</strong>. The face uses all digits equally often, so it is the opposite of
+"Binary" for the <a href="../tube-lifetime/">wear</a>.</p>
+<p><img alt="Random digits that change one by one" src="../../images/clock-face-noise.svg" /></p>
+<p>For dice or lottery numbers use the action <a href="../show-values/#random-numbers"><code>show_random</code></a>.</p>
+<h3 id="where-the-random-numbers-come-from">Where the random numbers come from<a class="headerlink" href="#where-the-random-numbers-come-from" title="Permanent link">&para;</a></h3>
+<p>From the hardware random number generator of the ESP32-C3. It collects the thermal noise of the chip and the jitter between its clocks.
+<a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/random.html">Espressif</a> calls its numbers truly random while the Wi-Fi is on. Use them for games, not for passwords: they are shown on a clock.</p>
 
 
 

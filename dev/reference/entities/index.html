@@ -1693,12 +1693,16 @@ the entities.</p>
   with pictures: <a href="../../guides/animations/#nixie-effects">Nixie effects</a>.
   What goes well with the effects: <a href="../../guides/animations/#suggested-settings">Suggested settings</a>.</li>
 <li><strong>Ambient Wave</strong>, <strong>Ambient Glints</strong>, <strong>Ambient Glitch</strong>: now and then a wave runs over the tubes, some of them sparkle, or two or
-  three flicker. Only the brightness changes, never the digits. All on by default, see <a href="../../guides/ambient-effects/">Ambient effects</a>.</li>
+  three flicker. Only the brightness changes, never the digits. On by default, see <a href="../../guides/ambient-effects/">Ambient effects</a>.</li>
 <li><strong>Ambient Wave Direction</strong>: "Left to right" (the default), "Right to left", "From the center" or "To the center".</li>
 <li><strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong>, <strong>Ambient Glitch Speed</strong>: how fast each of them plays. A new speed plays it once, even if
   its switch is off. 60, 35 and 80 % by default.</li>
 <li><strong>Ambient Wave Interval</strong>, <strong>Ambient Glints Interval</strong>, <strong>Ambient Glitch Interval</strong>: how often each of them comes, on average. 30, 30 and
   180 seconds by default. There are always at least 5 seconds of rest between two of them.</li>
+<li><strong>Ambient Candle</strong>: every tube burns like a candle. Off by default. <strong>Ambient Candle Intensity</strong>: how far the light moves, 80 % by default.
+  <strong>Ambient Candle Draft</strong>: how often a draft disturbs the flames, 25 % by default. See <a href="../../guides/ambient-effects/#ambient-candle">Ambient Candle</a>.</li>
+<li><strong>Ambient Geiger</strong>: single tubes flash at random like the clicks of a Geiger counter. Off by default. <strong>Ambient Geiger Rate</strong>: how many per
+  minute on average, 60 by default. <strong>Ambient Geiger Intensity</strong>: how bright the flashes are, 100 % by default. See <a href="../../guides/ambient-effects/#ambient-geiger">Ambient Geiger</a>.</li>
 </ul>
 <h2 id="nixiepixel-values">NixiePixel Values<a class="headerlink" href="#nixiepixel-values" title="Permanent link">&para;</a></h2>
 <p>What the clock shows now and then instead of the time, see
@@ -1765,6 +1769,8 @@ the entities.</p>
 <li><strong><code>esphome.nixiepixel_show_text</code></strong>: uses the clock as a display, see <a href="../../guides/show-text/">Show a text</a>.</li>
 <li><strong><code>esphome.nixiepixel_show_value</code></strong>: shows the date, a value of the sensor or a clock face once, see
   <a href="../../guides/show-values/">Show values on cue</a>.</li>
+<li><strong><code>esphome.nixiepixel_show_random</code></strong>: draws a random number, for dice or a lottery, see
+  <a href="../../guides/show-values/#random-numbers">Random numbers</a>.</li>
 <li><strong><code>esphome.nixiepixel_start_timer</code></strong>: starts the timer with a duration in seconds, see <a href="../../guides/timer/">Timer</a>.</li>
 <li><strong><code>esphome.nixiepixel_start_digit_cleaning</code></strong>: cleans a digit, a tube or all of them, see
   <a href="../../guides/digit-cleaning/#clean-the-digits-by-hand">Digit cleaning</a>.</li>

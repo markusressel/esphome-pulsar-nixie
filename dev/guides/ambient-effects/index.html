@@ -630,6 +630,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ambient-candle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ambient Candle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ambient-geiger" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ambient Geiger
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#speed" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1502,6 +1524,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ambient-candle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ambient Candle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ambient-geiger" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ambient Geiger
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#speed" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1666,8 +1710,8 @@
 <h1 id="ambient-effects">Ambient effects<a class="headerlink" href="#ambient-effects" title="Permanent link">&para;</a></h1>
 <p>Now and then something happens to the light of the tubes: a wave, a sparkle, or a flicker. The digits stay the same, so you can always
 read the time.</p>
-<p>There is a switch for each of them on the device "NixiePixel Effects". All are on at first, and you can combine them as you like. A
-switch shows its effect as soon as you turn it on, so you see at once what it does.</p>
+<p>There is a switch for each of them on the device "NixiePixel Effects". The first three are on at first, and you can combine them as you like.
+These show their effect as soon as you turn them on, so you see at once what it does.</p>
 <table>
 <thead>
 <tr>
@@ -1692,6 +1736,16 @@ switch shows its effect as soon as you turn it on, so you see at once what it do
 <td>2 or 3 tubes flicker like from a bad contact, staggered at random. 0.9 to 2.6 seconds.</td>
 <td>About every 3 minutes</td>
 </tr>
+<tr>
+<td><strong>Ambient Candle</strong></td>
+<td>Every tube and dot burns like a candle, and drafts run over the row. See <a href="#ambient-candle">Ambient Candle</a>.</td>
+<td>All the time, off at first</td>
+</tr>
+<tr>
+<td><strong>Ambient Geiger</strong></td>
+<td>Single tubes flash like the clicks of a Geiger counter. See <a href="#ambient-geiger">Ambient Geiger</a>.</td>
+<td>All the time, 60 times per minute at random, off at first</td>
+</tr>
 </tbody>
 </table>
 <p>These are the lengths at the default speeds. The times and the tubes are random. <strong>Ambient Wave Speed</strong>, <strong>Ambient Glints Speed</strong> and <strong>Ambient Glitch Speed</strong> set how fast each of
@@ -1711,8 +1765,36 @@ order. Without room for more light, the tubes go down to 30 % instead.</p>
 <p>A tube goes on and off for 0.5 to 0.9 seconds. Another one begins 0.2 to 0.6 seconds after it, and sometimes a third one. So they often
 overlap, and it is different every time. A tube shows the right digit or nothing, never a wrong digit.</p>
 <p><img alt="Some tubes flicker, one shortly after the other" src="../../images/ambient-glitch.svg" /></p>
+<h2 id="ambient-candle">Ambient Candle<a class="headerlink" href="#ambient-candle" title="Permanent link">&para;</a></h2>
+<p>The tubes and the dots are a row of eight candles in the same room. In still air a flame burns steadily, and its light only drifts slowly. When
+a draft comes, each flame ducks, wavers for a few seconds, and rises again. Now and then a single one wavers alone. All of it is slow and
+soft: a fast flicker looks like a bad contact in a nixie tube.</p>
+<p>Every draft is different. It comes from one of these, each as often as the others:</p>
+<ul>
+<li>from the left or from the right: it gets to one flame after the other, in 0.6 to 1.8 seconds, and is a bit weaker at the end</li>
+<li>from the front: all flames duck at the same time</li>
+<li>at one place, in the middle or anywhere else: it spreads from there to both sides like a curtain, and gets weaker on its way</li>
+</ul>
+<p><strong>Ambient Candle Intensity</strong> is how far the light moves, 80 % by default. At 20 % it is easy to miss, at 100 % a draft nearly blows the flames
+out, and at 0 % nothing moves.</p>
+<p><strong>Ambient Candle Draft</strong> is how often a draft comes: never at 0 %, about every 10 seconds at 25 % (the default), and about every 4 seconds at
+100 %.</p>
+<p><img alt="A draft runs over the tubes and dots from the left, and a later one from the front makes all of them duck at the same time" src="../../images/ambient-candle.svg" /></p>
+<p>The tubes are darker with it: on average they have about 70 % of their light at 50 % intensity, 60 % at 80 %, and about half of it at 100 %. On a very dark display
+the flames move a bit less, because no digit gets less light than <strong>Fade Minimum Pulse</strong> allows. If the digits look uneven in a draft then, set
+that to a longer pulse. For the look, switch the <strong>Backlight</strong> off or give it a steady, warm color.</p>
+<h2 id="ambient-geiger">Ambient Geiger<a class="headerlink" href="#ambient-geiger" title="Permanent link">&para;</a></h2>
+<p>A tube is brighter at once and settles in 0.35 seconds. Every moment has the same chance of a click, like in radioactive decay, so
+there are sometimes three in a row and then nothing for long. The chance comes from the noise of the chip, see
+<a href="../clock-faces/#where-the-random-numbers-come-from">Where the random numbers come from</a>. The clock doesn't measure any radiation.</p>
+<p><strong>Ambient Geiger Rate</strong> is how many clicks per minute there are on average, from 1 to 600. The default is 60, about one per second, so that you
+see at once what it does. For a click now and then set it to 10 or 20. A tube needs room for the flash: above about
+80 % of "Tubes" it gets darker instead.</p>
+<p><strong>Ambient Geiger Intensity</strong> is how bright the flashes are. At 100 %, the default, a tube gets up to twice as bright. Lower values tone
+it down, and at 0 % you see nothing.</p>
+<p><img alt="Single tubes flash at random times" src="../../images/ambient-geiger.svg" /></p>
 <h2 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h2>
-<p>There is a speed for each effect, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 35 % for
+<p>There is a speed for the wave, the glints and the glitch, from 25 to 200 %. At 50 % it takes twice as long as at 100 %. The defaults are 60 % for the wave, 35 % for
 the glints and 80 % for the glitch. The times under each effect above, and the pictures, are those at 100 %. The speed doesn't change how
 often it comes.</p>
 <p>A new speed plays the effect once right away, even if its switch is off. So you can try out what you like. During one of the
@@ -1723,6 +1805,7 @@ to once an hour. It is an average: with 30 seconds, the next one comes after 15 
 the glints, and 180 seconds for the glitch. A new interval doesn't play the effect.</p>
 <p>After each effect there are at least 5 seconds of rest, whichever one comes next. An effect that is due meanwhile waits, and the one that
 has waited the longest comes first. So with short intervals for all three they come a bit less often than you set, but none is left out.</p>
+<p>The candle and the Geiger counter have their own settings instead, see above.</p>
 <h2 id="suggested-settings">Suggested settings<a class="headerlink" href="#suggested-settings" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1764,6 +1847,11 @@ has waited the longest comes first. So with short intervals for all three they c
 <td>The same flashes when the tubes go on and off</td>
 </tr>
 <tr>
+<td>Candlelight</td>
+<td>Only the candle, with a draft of 10 to 30 % and an intensity of 50 to 80 %</td>
+<td>The other effects are too fast for a flame</td>
+</tr>
+<tr>
 <td>In a bedroom</td>
 <td>All off</td>
 <td>A tube that gets brighter in the dark is hard to ignore</td>
@@ -1782,14 +1870,17 @@ effect goes on meanwhile, and the dots stay as they are.</p>
 <li>during a <a href="../digit-cleaning/">digit cleaning</a> and <strong>Calibration</strong></li>
 <li>while the clock shows its <a href="../status/">state</a></li>
 </ul>
+<p>The candle goes on in all of them, except during a digit cleaning and <strong>Calibration</strong>: a flame that stops looks wrong. The Geiger counter waits
+like the others, and also while one of them plays.</p>
 <p>What would have come in such a time is left out, and the next one comes after a new random time. So nothing piles up: after a night
 with dark tubes, or a restart, the first one comes after some seconds or minutes. If you turn a switch on or change a speed in such a
 time, it doesn't show its effect at once either.</p>
-<p>Only one plays at a time, with a <a href="#interval">rest</a> after it and after everything in the list above. What you want to see now, with a switch
+<p>Only one of the wave, the glints and the glitch plays at a time, with a <a href="#interval">rest</a> after it and after everything in the list above. What you want to see now, with a switch
 or a new speed, comes without the rest. They have their own <a href="#speed">speeds</a>: <strong>Effect Speed</strong> and <strong>Animation Speed</strong> don't change them.</p>
 <h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
 <ul>
-<li>They hardly matter for the <a href="../tube-lifetime/">wear</a>: together they change it by less than 1 %. The wear sensors count the light as it
+<li>The wave, the glints and the glitch hardly matter for the <a href="../tube-lifetime/">wear</a>: together they change it by less than 1 %. The candle
+  makes it a bit less. The wear sensors count the light as it
   really is.</li>
 <li>The switches, speeds and intervals keep their state over restarts and updates.</li>
 <li>A tube flickers although <strong>Ambient Glitch</strong> and <strong>Ambient Glints</strong> are off? See
