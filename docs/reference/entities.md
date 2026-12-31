@@ -12,9 +12,8 @@ the entities.
 - **Leading Zero**: whether the hours before 10 start with a 0. "Automatic" (the default) shows it with 24 h (09:05) and leaves it out with 12 h
   (9:05). "Show" and "Hide" are for both. Only the time changes, not the clock faces, the values or the timer.
 - **Time Format**: with or without the seconds.
-- **Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md).
-- **Countdown To**, **Countdown Date**: New Year or your own date, for the clock face "Countdown".
-- **Count Up Since**: when the clock face "Count up" started, e.g. your last cigarette.
+- **Main Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md). Their settings are on
+  [NixiePixel Clock Faces](#nixiepixel-clock-faces).
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Hour Beep Duration**, **Hour Beep Pitch**, **Hour Beep Volume**: 50 ms, 1200 Hz and 25 % by default, a short and quiet tick.
   The original firmware beeps with 500 ms, 3000 Hz and 100 %. A new value plays the beep once, but only if **Hour Beep** is on. The alarm of
@@ -40,7 +39,6 @@ the entities.
   Which fades suit which animation: [Suggested fades](../guides/animations.md#suggested-fades).
 - **Dots Blink**, **Dots Blink Duration**: when the dots light up while the time is shown, and for how long. "Pendulum" swings the light
   from one to the other, "Blip" lights up both for a moment.
-- **Clock Face Dots**: the same for the [clock faces](../guides/clock-faces.md). "Automatic" by default: each face has its own dots.
 - **Dots Fade In**, **Dots Fade Out**, **Dots Fade Length**: whether the blinking dots get bright and dark softly, and how long
   that takes compared to a new digit.
   See [Time and dots](../guides/animations.md#time-and-dots).
@@ -63,15 +61,27 @@ the entities.
 - **Ambient Geiger**: single tubes flash at random like the clicks of a Geiger counter. Off by default. **Ambient Geiger Rate**: how many per
   minute on average, 60 by default. **Ambient Geiger Intensity**: how bright the flashes are, 100 % by default. See [Ambient Geiger](../guides/ambient-effects.md#ambient-geiger).
 
-## NixiePixel Values
+## NixiePixel Clock Faces
 
-What the clock shows now and then instead of the time, see
-[Date, temperature, pressure and humidity](../guides/animations.md#date-temperature-pressure-and-humidity).
+The [clock faces](../guides/clock-faces.md) that come now and then, and the settings of all faces. **Main Clock Face** on "NixiePixel" chooses the
+one that is there all the time.
 
-- **Show Every**: how often the values below come, and the **Nixie Effect**, also without a value.
-- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: each for 2 seconds. They
-  come and go with the nixie effect.
-- **Show Extra Face**: a [clock face](../guides/clock-faces.md) after them, for 6 seconds.
+- **Show Countdown**, **Show Percent of the Day**, **Show Seconds Left Today**, **Show Unix Time**, **Show Binary**, **Show Count Up**,
+  **Show Noise**, **Show Number**, **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity**: the faces that
+  [take turns](../guides/clock-faces.md#taking-turns). All off by default.
+- **Show Every**: how often it is their turn. The **Nixie Effect** also plays then, with or without a face.
+- **Show at Second**: in which second of the minute that is, 15 by default.
+- **Faces per Turn**: how many of them come one after the other, 1 by default.
+- **Countdown Duration**, **Percent of the Day Duration**, **Seconds Left Today Duration**, **Unix Time Duration**, **Binary Duration**,
+  **Count Up Duration**, **Noise Duration**, **Number Duration**: how long each of them stays then, 6 seconds by default.
+- **Date Duration**, **Temperature Duration**, **Pressure Duration**, **Humidity Duration**: the same, 2 seconds by default.
+- **Date Format**, **Temperature Unit**, **Pressure Unit**: DD.MM.YY, °C and mbar by default.
+- **Clock Face Dots**: when the dots light up on the faces. "Automatic" by default: each face has its own dots. The other options are those of
+  **Dots Blink**.
+- **Countdown To**, **Countdown Date**: New Year or your own date, for the face "Countdown".
+- **Count Up Since**: when the face "Count up" started, e.g. your last cigarette.
+- **Number**, **Number Left Dot**, **Number Right Dot**: what the face "Number" shows, from 0 to 999999, and its dots. See
+  [Number](../guides/clock-faces.md#number).
 
 ## NixiePixel Timer
 

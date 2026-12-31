@@ -110,10 +110,17 @@ TEST(Timer, UsesTheEffects) {
   display.set_digit_effect(Effect::FLIP_ALL);
   display.start_timer(10, 0);
   EXPECT_EQ(display.get_picture(200).digits, all_tubes(4));
-  EXPECT_EQ(display.get_picture(500).digits, (Digits{0, 0, 0, 0, 1, 0}));
-  EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 0}));
-  EXPECT_EQ(display.get_picture(1200).digits, (Digits{0, 0, 0, 0, 4, 4}));
-  EXPECT_EQ(display.get_picture(1500).digits, (Digits{0, 0, 0, 0, 0, 9}));
+  auto run = [&display](uint32_t from, uint32_t to) {
+    for (uint32_t now = from; now < to; now += 10)
+      display.get_picture(now);
+    return display.get_picture(to).digits;
+  };
+  EXPECT_EQ(run(210, 490), all_tubes(9));
+  // the first second of the timer goes on right after it
+  EXPECT_EQ(run(500, 700), (Digits{0, 0, 0, 0, 4, 4}));
+  EXPECT_EQ(run(710, 1000), (Digits{0, 0, 0, 0, 0, 9}));
+  EXPECT_EQ(run(1010, 1700), (Digits{0, 0, 0, 0, 0, 4}));
+  EXPECT_EQ(run(1710, 2000), (Digits{0, 0, 0, 0, 0, 8}));
 }
 
 TEST(Timer, TheEffectEndsWhenTheSecondChanges) {
@@ -178,7 +185,7 @@ TEST(Timer, ATextShowsUpInBetween) {
 
 TEST(Timer, TheValuesWaitAndItDoesNotNeedTheTime) {
   ClockDisplay display = clock_with_time();
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(50.0f);
   display.start_timer(60, 0);
   display.set_time(12, 35, 0, 4000);
@@ -215,8 +222,9 @@ TEST(HourFormat, TwelveHours) {
 TEST(Date, ComesBeforeTheOtherValuesWithSteadyDots) {
   ClockDisplay display = clock_with_time();
   display.set_date(24, 12, 2026);
-  display.set_date_format(DateFormat::DAY_FIRST);
-  display.set_show_humidity(true);
+  display.set_faces_per_turn(2);
+  display.set_extra_face(Face::DATE, true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(50.0f);
   display.set_time(12, 34, 59, 0);
   EXPECT_EQ(display.get_picture(0).digits, (Digits{1, 2, 3, 4, 5, 9}));
@@ -236,7 +244,7 @@ TEST(Date, ComesBeforeTheOtherValuesWithSteadyDots) {
 
 TEST(Date, IsLeftOutWhileItIsUnknown) {
   ClockDisplay display = clock_with_time();
-  display.set_date_format(DateFormat::DAY_FIRST);
+  display.set_extra_face(Face::DATE, true);
   display.set_time(12, 35, 0, 1000);
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 2, 3, 5, 0, 0}));
   display.set_date(24, 12, 2026);
@@ -256,12 +264,13 @@ TEST(Temperature, IsShownInTheMiddleBeforeThePressure) {
                         Case{TemperatureUnit::CELSIUS, -0.4f, {_, _, 0, 0, _, _}}, Case{TemperatureUnit::FAHRENHEIT, 21.6f, {_, _, 7, 1, _, _}},
                         Case{TemperatureUnit::FAHRENHEIT, 40.0f, {_, 1, 0, 4, _, _}}, Case{TemperatureUnit::FAHRENHEIT, -10.0f, {_, _, 1, 4, _, _}},
                         // left out
-                        Case{TemperatureUnit::CELSIUS, -3.0f, PRESSURE}, Case{TemperatureUnit::CELSIUS, NAN, PRESSURE},
-                        Case{TemperatureUnit::OFF, 21.6f, PRESSURE}}) {
+                        Case{TemperatureUnit::CELSIUS, -3.0f, PRESSURE}, Case{TemperatureUnit::CELSIUS, NAN, PRESSURE}}) {
     ClockDisplay display = clock_with_time();
     display.set_temperature_unit(c.unit);
+    display.set_faces_per_turn(2);
+    display.set_extra_face(Face::TEMPERATURE, true);
+    display.set_extra_face(Face::PRESSURE, true);
     display.set_temperature(c.celsius);
-    display.set_pressure_unit(PressureUnit::MBAR);
     display.set_pressure(1013.0f);
     display.set_time(12, 35, 0, 1000);
     EXPECT_EQ(display.get_picture(1000).digits, c.digits) << c.celsius;

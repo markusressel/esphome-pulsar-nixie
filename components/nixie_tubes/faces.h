@@ -25,6 +25,21 @@ enum class Face : uint8_t {
   BINARY,        // hours, minutes and seconds take turns
   COUNT_UP,      // since a date
   NOISE,         // random digits
+  NUMBER,        // one that somebody sets
+  // these are not from get_face() either, and only change now and then
+  DATE,
+  TEMPERATURE,
+  PRESSURE,
+  HUMIDITY,
+};
+constexpr uint8_t FACE_COUNT = static_cast<uint8_t>(Face::HUMIDITY) + 1;
+/// How long a face stays when it takes its turn, if nobody chooses something else. 6 s are enough for all parts of the binary time.
+constexpr uint32_t default_face_duration(uint8_t face) { return face >= static_cast<uint8_t>(Face::DATE) ? 2000 : 6000; }
+
+/// What NUMBER shows
+struct ChosenNumber {
+  uint32_t value{0};
+  std::array<bool, DOT_COUNT> dots{};
 };
 
 struct Moment {
@@ -36,6 +51,7 @@ struct Moment {
   uint32_t timestamp;
   /// The random digits, see NoiseDigits
   Digits noise{};
+  ChosenNumber number{};
 };
 
 struct FacePicture {
@@ -43,6 +59,8 @@ struct FacePicture {
   std::array<bool, DOT_COUNT> dots{};
   /// Whether the digit effect fits. Otherwise the digits change too fast for it.
   bool with_effect{true};
+  /// It doesn't change with the seconds, so the digit effect has as much time as it needs
+  bool steady{false};
   /// The zeros at the end of the countdown
   bool blinking{false};
 };
@@ -103,6 +121,15 @@ inline FacePicture binary_face(const Moment &moment) {
   return out;
 }
 
+/// Without zeros in front, except after a dot that is lit and right before it: 0.05
+constexpr FacePicture number_face(const ChosenNumber &number) {
+  FacePicture out;
+  out.digits = number_digits(number.value, number.dots[0] ? 5 : number.dots[1] ? 3 : 1);
+  out.dots = number.dots;
+  out.steady = true;
+  return out;
+}
+
 /// Returns false if there is nothing to show: for the normal time, after the end of the countdown, and before the start of
 /// the count up.
 inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target, uint32_t count_up_start, FacePicture &out) {
@@ -132,6 +159,9 @@ inline bool get_face(Face face, const Moment &moment, uint32_t countdown_target,
       out.digits = moment.noise;
       // each tube has its own one
       out.with_effect = false;
+      return true;
+    case Face::NUMBER:
+      out = number_face(moment.number);
       return true;
     default:
       return false;

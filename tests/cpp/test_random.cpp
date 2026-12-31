@@ -55,11 +55,17 @@ class RandomClock {
     this->display_.set_show_seconds(true);
     this->display_.set_effect_speed(70 + this->below_(100));
     this->display_.set_switch_speed(100);
+    // a turn that is running ends after its current face
+    for (int face = 0; face < FACE_COUNT; face++) {
+      this->display_.set_extra_face(static_cast<Face>(face), false);
+      this->display_.set_extra_face_duration(static_cast<Face>(face), 6);
+    }
     this->display_.set_brightness(1.0f);
     this->display_.set_awake(true, this->now_);
     this->inputs_ = {.wifi = true, .address = 42, .set_up = true};
     // every 30 minutes at :30
     this->display_.set_display_interval(6);
+    this->display_.set_display_second(30);
     this->second_of_day_ = 12 * 3600 + 5 * 60;
     this->tick_();
   }
@@ -118,7 +124,7 @@ class RandomClock {
       case 4: display.show_values("date,binary,humidity,unix_time", this->below_(3000), now); break;
       case 5: display.show_values("", 0, now); break;
       case 6: display.set_face(static_cast<Face>(this->below_(FACE_COUNT)), this->now_); break;
-      case 7: display.set_extra_face(static_cast<Face>(this->below_(FACE_COUNT))); break;
+      case 7: display.set_extra_face(static_cast<Face>(this->below_(FACE_COUNT)), this->below_(3) > 0); break;
       case 8: display.set_digit_effect(this->random_digit_effect_()); break;
       case 9: display.set_display_effect(static_cast<Effect>(this->below_(EFFECT_COUNT))); break;
       case 10: display.set_effect_speed(10 + this->below_(400)); break;
@@ -129,7 +135,13 @@ class RandomClock {
       case 15: display.set_sleep_animation(static_cast<SwitchAnimation>(this->below_(SWITCH_ANIMATION_COUNT))); break;
       case 16: display.start_protection(this->below_(7), this->below_(11), this->below_(5000), now); break;
       case 17: display.set_calibrating(this->below_(2)); break;
-      case 18: display.set_show_humidity(this->below_(2)); break;
+      case 18:
+        display.set_faces_per_turn(1 + this->below_(FACE_COUNT));
+        display.set_display_second(this->below_(60));
+        display.set_date_format(static_cast<DateFormat>(this->below_(2)));
+        display.set_temperature_unit(static_cast<TemperatureUnit>(this->below_(2)));
+        display.set_pressure_unit(static_cast<PressureUnit>(this->below_(3)));
+        break;
       case 19: display.set_dots_mode(static_cast<DotsMode>(this->below_(DOTS_MODE_COUNT))); break;
       case 20:
         display.set_show_seconds(this->below_(2));
@@ -165,6 +177,9 @@ class RandomClock {
         display.set_geiger(this->below_(3) > 0);
         display.set_geiger_rate(1 + this->below_(600));
         display.set_geiger_intensity(this->below_(101));
+        display.set_extra_face_duration(static_cast<Face>(this->below_(FACE_COUNT)), 1 + this->below_(60));
+        display.set_number(this->below_(1000000));
+        display.set_number_dot(this->below_(DOT_COUNT), this->below_(2) > 0);
         break;
       case 39: display.show_random(this->below_(10), this->below_(2000), this->below_(3000), now); break;
       case 35: display.set_dots_fade_length(this->below_(1001)); break;

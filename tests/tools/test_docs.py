@@ -24,7 +24,7 @@ def test_all_actions_are_in_the_reference():
 
 def test_all_values_on_cue_are_documented():
     header = (ROOT / "components" / "nixie_tubes" / "values.h").read_text()
-    names = re.findall(r'\{"(\w+)", \{Value::', header)
+    names = re.findall(r'\{"(\w+)", Face::', header)
     assert len(names) >= 10
     guide = (ROOT / "docs" / "guides" / "show-values.md").read_text()
     assert [name for name in names if f"`{name}`" not in guide] == []
@@ -35,9 +35,11 @@ def test_all_values_on_cue_are_documented():
 
 def test_all_faces_are_documented():
     guide = (ROOT / "docs" / "guides" / "clock-faces.md").read_text()
-    options = re.findall(r'options: \[(?:Time|"Off"), (Countdown, .+)\]', CONFIG)
-    assert len(options) == 2 and options[0] == options[1]
-    assert [face for face in options[0].split(", ") if f"| {face} |" not in guide] == []
+    faces = get_options("Main Clock Face")[1:]
+    assert [face for face in faces if f"| {face} |" not in guide] == []
+    # each one has a switch, in the same order
+    switches = re.findall(r"name: Show (.+)\n(?:    .*\n)*?.*set_extra_face\(", CONFIG)
+    assert [name.lower() for name in switches] == [face.lower() for face in faces]
 
 
 def test_no_accidental_emojis():

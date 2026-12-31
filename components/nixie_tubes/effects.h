@@ -339,7 +339,13 @@ struct Fading {
   std::array<float, TUBE_COUNT> glow{};
 };
 
-inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, const Digits &to, uint32_t elapsed) {
+/// From 1 to 0
+constexpr float glow_level(uint32_t elapsed) {
+  const float left = 1.0f - static_cast<float>(elapsed) / GLOW_MS;
+  return left * left;
+}
+/// Only the tubes that change take part
+inline Fading effect_fading(Effect effect, const Digits &from, const Digits &to, uint32_t elapsed) {
   Fading out;
   const uint32_t duration = effect == Effect::ODOMETER ? changed_digits_duration(effect, from, to) : effect_duration(effect);
   if (elapsed >= duration)
@@ -347,8 +353,7 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
   const float progress = static_cast<float>(elapsed) / duration;
   uint32_t position = 0;  // of the tube among those that flip
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-    const bool changes = from[i] != to[i];
-    if (!every_tube && !changes)
+    if (from[i] == to[i])
       continue;
     switch (effect) {
       case Effect::FLIP_ALL:
@@ -366,14 +371,12 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
         out.levels[i] = progress < 0.5f ? 1.0f - 2.0f * progress : 2.0f * progress - 1.0f;
         break;
       case Effect::CROSSFADE:
-        if (changes) {
-          out.shares[i] = progress;
-          out.old_digits[i] = from[i];
-        }
+        out.shares[i] = progress;
+        out.old_digits[i] = from[i];
         break;
       case Effect::ODOMETER:
         // ends together with the last one that spins
-        if (changes && !odometer_spins(from[i], to[i])) {
+        if (!odometer_spins(from[i], to[i])) {
           const uint32_t start = duration - FADE_MS;
           out.shares[i] = elapsed < start ? 0.0f : static_cast<float>(elapsed - start) / FADE_MS;
           out.old_digits[i] = from[i];
@@ -382,7 +385,7 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
       case Effect::GLOW:
         // a digit that disappears has nothing to glow
         if (to[i] <= 9)
-          out.glow[i] = (1.0f - progress) * (1.0f - progress);
+          out.glow[i] = glow_level(elapsed);
         break;
       default:
         break;
@@ -391,29 +394,107 @@ inline Fading effect_fading(Effect effect, bool every_tube, const Digits &from, 
   return out;
 }
 
-/// Plays an effect of the whole display over a picture that comes back at the end, and that can change meanwhile with its own
-/// effect. Returns true when it is over.
-inline bool effect_over_picture(Effect effect, uint32_t elapsed, Digits &digits, Fading &fading, uint32_t seed = 0) {
-  // not digits, but which tube of the picture is there
-  constexpr uint8_t FIRST = 16;
-  constexpr Digits TUBES{FIRST, FIRST + 1, FIRST + 2, FIRST + 3, FIRST + 4, FIRST + 5};
+/// What is on the tubes, with the brightness of the digits
+struct TubePicture {
+  Digits digits{all_tubes(BLANK)};
+  Fading fading;
+  /// The brighter one of two digits that blend
+  uint8_t get_main_digit(uint8_t tube) const { return this->fading.shares[tube] < 0.5f ? this->fading.old_digits[tube] : this->digits[tube]; }
+};
+
+/// The effects of the whole display get these instead of digits: which tube of which picture is there, the old or the new one
+constexpr uint8_t FIRST_OLD_TUBE = 16;
+constexpr uint8_t FIRST_NEW_TUBE = FIRST_OLD_TUBE + TUBE_COUNT;
+constexpr Digits tubes_from(uint8_t first) {
+  return {first, static_cast<uint8_t>(first + 1), static_cast<uint8_t>(first + 2), static_cast<uint8_t>(first + 3),
+          static_cast<uint8_t>(first + 4), static_cast<uint8_t>(first + 5)};
+}
+constexpr Digits OLD_TUBES = tubes_from(FIRST_OLD_TUBE);
+constexpr Digits NEW_TUBES = tubes_from(FIRST_NEW_TUBE);
+
+/// The frame of an effect of the whole display, with OLD_TUBES, NEW_TUBES, digits of the effect and BLANK. Returns true when it is over.
+/// CATHODE_ORDER and ODOMETER depend on the digits, so they can't play on the whole display.
+inline bool transition_frame(Effect effect, uint32_t elapsed, uint32_t seed, Digits &out) {
+  if (effect == Effect::CATHODE_ORDER || effect == Effect::ODOMETER)
+    effect = Effect::NONE;
+  return effect_frame(effect, true, OLD_TUBES, NEW_TUBES, elapsed, out, seed);
+}
+
+/// Goes from the old picture to the new one. Both can change meanwhile with their own effects: each tube shows the old one until the
+/// effect gets there, and the new one after it. Returns true when it is over (the picture is the new one then).
+inline bool transition_picture(Effect effect, uint32_t elapsed, uint32_t seed, const TubePicture &old_picture,
+                               const TubePicture &new_picture, TubePicture &out) {
+  out = new_picture;
   Digits frame;
-  if (effect_frame(effect, true, TUBES, TUBES, elapsed, frame, seed))
+  if (transition_frame(effect, elapsed, seed, frame))
     return true;
-  const Fading effect_levels = effect_fading(effect, true, TUBES, TUBES, elapsed);
-  const Digits picture = digits;
-  const Fading picture_fading = fading;
+  const Fading fading = effect_fading(effect, OLD_TUBES, NEW_TUBES, elapsed);
   for (uint8_t i = 0; i < TUBE_COUNT; i++) {
-    // DECODE leaves dark tubes alone
-    const bool from_picture = frame[i] >= FIRST || (effect == Effect::DECODE && picture[i] == BLANK);
-    const uint8_t tube = frame[i] >= FIRST ? frame[i] - FIRST : i;
-    digits[i] = from_picture ? picture[tube] : frame[i];
-    fading.levels[i] = effect_levels.levels[i] * (from_picture ? picture_fading.levels[tube] : 1.0f);
-    fading.shares[i] = from_picture ? picture_fading.shares[tube] : 1.0f;
-    fading.old_digits[i] = picture_fading.old_digits[tube];
-    fading.glow[i] = from_picture ? picture_fading.glow[tube] : 0.0f;
+    if (effect == Effect::CROSSFADE) {
+      // a tube can only blend two digits, so the darker ones of their own effects are left out
+      const uint8_t old_digit = old_picture.get_main_digit(i), new_digit = new_picture.get_main_digit(i);
+      if (old_digit == new_digit)
+        continue;
+      const float share = fading.shares[i];
+      out.digits[i] = new_digit;
+      out.fading.old_digits[i] = old_digit;
+      out.fading.shares[i] = share;
+      out.fading.levels[i] = old_picture.fading.levels[i] * (1.0f - share) + new_picture.fading.levels[i] * share;
+      out.fading.glow[i] = old_picture.fading.glow[i] * (1.0f - share) + new_picture.fading.glow[i] * share;
+      continue;
+    }
+    // DECODE leaves tubes alone that are dark in both
+    if (effect == Effect::DECODE && old_picture.digits[i] == BLANK && new_picture.digits[i] == BLANK)
+      continue;
+    if (frame[i] < FIRST_OLD_TUBE) {
+      out.digits[i] = frame[i];
+      out.fading.levels[i] = fading.levels[i];
+      out.fading.shares[i] = 1.0f;
+      out.fading.glow[i] = 0.0f;
+      continue;
+    }
+    const bool is_old = frame[i] < FIRST_NEW_TUBE;
+    const TubePicture &picture = is_old ? old_picture : new_picture;
+    const uint8_t tube = frame[i] - (is_old ? FIRST_OLD_TUBE : FIRST_NEW_TUBE);
+    out.digits[i] = picture.digits[tube];
+    out.fading.levels[i] = fading.levels[i] * picture.fading.levels[tube];
+    out.fading.shares[i] = picture.fading.shares[tube];
+    out.fading.old_digits[i] = picture.fading.old_digits[tube];
+    out.fading.glow[i] = picture.fading.glow[tube];
+    if (effect == Effect::GLOW && out.digits[i] <= 9)
+      out.fading.glow[i] = std::max(out.fading.glow[i], glow_level(elapsed));
   }
   return false;
+}
+
+/// What a dot shows during an effect of the whole display: how much of the light of `dot` in the old and in the new picture
+struct DotTransition {
+  uint8_t dot;
+  float old_level, new_level;
+};
+/// Dot 0 is between tubes 1 and 2, dot 1 between tubes 3 and 4 (from 0). It belongs to them: it moves with the digits, or changes when the
+/// effect has passed both.
+inline DotTransition transition_dot(Effect effect, uint32_t elapsed, uint32_t seed, uint8_t dot) {
+  Digits frame;
+  if (transition_frame(effect, elapsed, seed, frame))
+    return {dot, 0.0f, 1.0f};
+  const uint8_t left = frame[2 * dot + 1], right = frame[2 * dot + 2];
+  if (effect == Effect::SHIFT_LEFT || effect == Effect::SHIFT_RIGHT || effect == Effect::RUBBER_BAND) {
+    for (const uint8_t other : {0, 1}) {
+      const uint8_t tube = 2 * other + 1;
+      for (const uint8_t first : {FIRST_OLD_TUBE, FIRST_NEW_TUBE}) {
+        if (left == first + tube && right == first + tube + 1)
+          return {other, first == FIRST_OLD_TUBE ? 1.0f : 0.0f, first == FIRST_NEW_TUBE ? 1.0f : 0.0f};
+      }
+    }
+    return {dot, 0.0f, 0.0f};
+  }
+  const Fading fading = effect_fading(effect, OLD_TUBES, NEW_TUBES, elapsed);
+  if (effect == Effect::CROSSFADE)
+    return {dot, 1.0f - fading.shares[0], fading.shares[0]};
+  const float level = effect == Effect::FADE ? fading.levels[0] : 1.0f;
+  const bool is_new = left >= FIRST_NEW_TUBE && right >= FIRST_NEW_TUBE;
+  return {dot, is_new ? 0.0f : level, is_new ? level : 0.0f};
 }
 
 /// How fast effects and animations run, in percent of the normal speed. The functions for the pictures always get the normal time.
@@ -431,29 +512,28 @@ class Speed {
   uint16_t percent_{100};
 };
 
-/// Goes from one picture to the next with an effect.
+/// Goes from one picture to the next with an effect on the digits that change.
 class Animation {
  public:
-  /// Does nothing if this is already the target, unless the effect has to `repeat` it. A running effect jumps to its end.
-  void show(const Digits &target, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
-    if (target == this->to_ && !repeat)
+  /// Does nothing if this is already the target. A running effect jumps to its end.
+  void show(const Digits &target, Effect effect, uint32_t now) {
+    if (target == this->to_)
       return;
     this->from_ = this->to_;
     this->to_ = target;
     this->effect_ = effect;
-    this->every_tube_ = every_tube;
     this->start_ = now;
   }
   Digits update(uint32_t now) {
     Digits out;
-    if (effect_frame(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_), out,
+    if (effect_frame(this->effect_, false, this->from_, this->to_, this->speed_.to_normal(now - this->start_), out,
                      scramble(this->start_)))
       this->effect_ = Effect::NONE;
     return out;
   }
   /// The brightness of the digits of update()
   Fading get_fading(uint32_t now) const {
-    return effect_fading(this->effect_, this->every_tube_, this->from_, this->to_, this->speed_.to_normal(now - this->start_));
+    return effect_fading(this->effect_, this->from_, this->to_, this->speed_.to_normal(now - this->start_));
   }
   void set_speed(uint16_t percent) { this->speed_.set_percent(percent); }
   /// How long an effect that started at `start` has been running, at normal speed
@@ -466,10 +546,7 @@ class Animation {
   uint32_t get_duration_to(const Digits &target, Effect effect) const {
     return this->speed_.to_real(changed_digits_duration(effect, this->to_, target));
   }
-  /// An effect on all tubes, not only on the digits that change
-  bool is_whole_display_running(uint32_t now) const {
-    return this->every_tube_ && this->speed_.to_normal(now - this->start_) < effect_duration(this->effect_);
-  }
+  const Digits &get_target() const { return this->to_; }
   bool is_running() const { return this->effect_ != Effect::NONE; }
   /// Jumps to the end of the running effect
   void finish() { this->effect_ = Effect::NONE; }
@@ -479,7 +556,6 @@ class Animation {
   Digits to_{all_tubes(BLANK)};
   Speed speed_;
   Effect effect_{Effect::NONE};
-  bool every_tube_{false};
   uint32_t start_{0};
 };
 
@@ -766,12 +842,18 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
   return out;
 }
 
-/// When the whole display changes, for the effect and the values of the sensor: the option of "Show every" (30 s, 1, 2, 5, 10, 20, 30 min)
-constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second) {
+/// When the whole display changes, for the effect and the faces that take turns: the option of "Show Every" (30 s, 1, 2, 5, 10, 20, 30 min),
+/// and in which second of the minute. Every 30 s it is also 30 s before or after that.
+constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second, uint8_t at_second) {
   constexpr uint8_t MINUTES[] = {0, 1, 2, 5, 10, 20, 30};
   if (option == 0)
-    return second % 30 == 0;
-  return option < sizeof(MINUTES) && second == 30 && minute % MINUTES[option] == 0;
+    return second % 30 == at_second % 30;
+  return option < sizeof(MINUTES) && second == at_second && minute % MINUTES[option] == 0;
+}
+/// How many seconds there are at least until the next time, from 1 to 60
+constexpr uint32_t seconds_to_display_effect(uint8_t option, uint8_t second, uint8_t at_second) {
+  const uint32_t period = option == 0 ? 30 : 60;
+  return period - (second + 60 - at_second) % period;
 }
 
 /// The digit cleaning (against cathode poisoning): burns deposits off rarely used digits with full brightness, for a limited time.

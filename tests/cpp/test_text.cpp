@@ -98,7 +98,7 @@ TEST(ShowText, UsesTheEffects) {
 
 TEST(ShowText, GoesBeforeTheValuesAndDoesNotNeedTheTime) {
   ClockDisplay display = clock_with_time();
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(50.0f);
   display.set_time(12, 34, 30, 0);
   EXPECT_EQ(display.get_picture(0).digits, (Digits{_, _, _, _, 5, 0}));

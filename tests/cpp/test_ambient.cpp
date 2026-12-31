@@ -941,7 +941,7 @@ TEST(AmbientDisplay, AllOfThemComeWithEverythingElseOn) {
   display.set_brightness(0.25f);
   display.set_digit_effect(Effect::FLIP_SEQUENCE);
   display.set_display_effect(Effect::RUBBER_BAND);
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(34);
   for (const AmbientEffect effect : ALL_AMBIENT)
     display.set_ambient(effect, true, now);

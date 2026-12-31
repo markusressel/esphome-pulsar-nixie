@@ -767,7 +767,7 @@ TEST(Status, AHintIsLeftOutIfSomethingElseIsOnTheTubes) {
       {"value", 29,
        [](ClockDisplay &d, uint32_t) {
          d.set_display_interval(0);
-         d.set_extra_face(Face::BINARY);
+         d.set_extra_face(Face::BINARY, true);
          d.set_display_effect(Effect::FLIP_ALL);
          d.set_effect_speed(2);
        }},
@@ -832,11 +832,12 @@ TEST_P(StatusSchedule, HintsNeverHideWhatItShows) {
         display->set_temperature(21.0f);
         display->set_pressure(1013.0f);
         display->set_humidity(34.0f);
-        display->set_date_format(values & 1 ? DateFormat::DAY_FIRST : DateFormat::OFF);
-        display->set_temperature_unit(values & 2 ? TemperatureUnit::CELSIUS : TemperatureUnit::OFF);
-        display->set_pressure_unit(values & 4 ? PressureUnit::MBAR : PressureUnit::OFF);
-        display->set_show_humidity(values & 8);
-        display->set_extra_face(values & 16 ? Face::BINARY : Face::TIME);
+        display->set_faces_per_turn(5);
+        display->set_extra_face(Face::DATE, values & 1);
+        display->set_extra_face(Face::TEMPERATURE, values & 2);
+        display->set_extra_face(Face::PRESSURE, values & 4);
+        display->set_extra_face(Face::HUMIDITY, values & 8);
+        display->set_extra_face(Face::BINARY, values & 16);
       }
       int hints = 0;
       bool was_hint = false;
@@ -874,13 +875,20 @@ TEST(Status, TheTimeComesInAfterAHintIfThereIsTimeForIt) {
   clock.run_to(6 * MINUTE + 53 * SECOND + 2 * PASS);
   ASSERT_EQ(clock.display_.get_shown_state(), State::NONE);
   EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
+  // the same if the next nixie effect comes earlier than that
+  clock.display_.set_switch_speed(100);
+  clock.display_.set_display_interval(1);
+  clock.display_.set_display_second(56);
+  clock.run_to(7 * MINUTE + 53 * SECOND + 2 * PASS);
+  ASSERT_EQ(clock.display_.get_shown_state(), State::NONE);
+  EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
 }
 
 TEST(Status, FacesAndScheduledValuesGoOnUnderneath) {
   StatusClock clock(power_on(WIFI));
   clock.display_.set_face(Face::UNIX, clock.now());
   clock.display_.set_humidity(34.0f);
-  clock.display_.set_show_humidity(true);
+  clock.display_.set_extra_face(Face::HUMIDITY, true);
   clock.display_.set_display_interval(0);
   clock.run_to(5 * MINUTE + 30 * SECOND + 500);
   EXPECT_EQ(clock.display_.get_shown_state(), State::PENDING);

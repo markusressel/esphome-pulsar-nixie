@@ -120,7 +120,7 @@ These are suggestions from the code of the firmware.
 
 ## When they play
 
-They play over the time, the [clock faces](clock-faces.md), the values, a [text](show-text.md) and the [timer](timer.md). The digit
+They play over the time, the [clock faces](clock-faces.md), a [text](show-text.md) and the [timer](timer.md). The digit
 effect goes on meanwhile, and the dots stay as they are.
 
 They wait while there is something else to see, and one that is running ends then:

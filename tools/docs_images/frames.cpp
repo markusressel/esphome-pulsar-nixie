@@ -77,7 +77,7 @@ static void print_nixie_effect(const char *name, Effect effect) {
   // "Crossfade" needs something to blend into
   if (effect == Effect::CROSSFADE) {
     display.set_date(24, 12, 2026);
-    display.set_date_format(DateFormat::DAY_FIRST);
+    display.set_extra_face(Face::DATE, true);
   }
   // the effect comes at second 30
   print_time(name, display, 1.0f, 12 * 3600 + 34 * 60 + 29, 4000);

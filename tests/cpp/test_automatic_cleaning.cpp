@@ -129,7 +129,7 @@ TEST(AutomaticCleaning, DoesNotWaitForWhatStays) {
   // a value of the schedule
   display = automatic_display();
   display.set_date(24, 12, 2026);
-  display.set_date_format(DateFormat::DAY_FIRST);
+  display.set_extra_face(Face::DATE, true);
   display.set_time(12, 0, 30, READY);
   ASSERT_EQ(display.get_picture(READY).digits, (Digits{2, 4, 1, 2, 2, 6}));
   EXPECT_TRUE(starts(display, READY));

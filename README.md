@@ -65,7 +65,7 @@ support for it can be added here. [Add your board](docs/hardware/add-a-board.md)
 - **[Ambient effects](docs/guides/ambient-effects.md)**: now and then a wave of light, a sparkle or a flicker, or candlelight all the time, each with its own switch.
 - **A display for Home Assistant**: the action [`show_text`](docs/guides/show-text.md) shows any number, and
   [`show_value`](docs/guides/show-values.md) the date, a value of the sensor or a clock face on cue.
-- **[Clock faces](docs/guides/clock-faces.md)**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary, random numbers and more.
+- **[Clock faces](docs/guides/clock-faces.md)**: a countdown to New Year, the days since a date, the percent of the day, Unix time, binary, random digits, a number of your own and more.
 - **[Timer](docs/guides/timer.md)** with an alarm, the **date**, and 12 or 24 hours.
 - **[Tube care](docs/guides/digit-cleaning.md)**: estimates the wear of each tube, warns about neglected digits, and cleans them, also by
   itself.

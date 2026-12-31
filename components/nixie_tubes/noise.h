@@ -287,15 +287,17 @@ class NoiseDigits {
       }
     }
   }
-  void get_picture(uint32_t now, Digits &digits, Fading &fading) {
+  TubePicture get_picture(uint32_t now) {
+    TubePicture out;
     for (uint8_t tube = 0; tube < TUBE_COUNT; tube++) {
-      digits[tube] = this->animations_[tube].update(now)[tube];
+      out.digits[tube] = this->animations_[tube].update(now)[tube];
       const Fading own = this->animations_[tube].get_fading(now);
-      fading.levels[tube] = own.levels[tube];
-      fading.shares[tube] = own.shares[tube];
-      fading.old_digits[tube] = own.old_digits[tube];
-      fading.glow[tube] = own.glow[tube];
+      out.fading.levels[tube] = own.levels[tube];
+      out.fading.shares[tube] = own.shares[tube];
+      out.fading.old_digits[tube] = own.old_digits[tube];
+      out.fading.glow[tube] = own.glow[tube];
     }
+    return out;
   }
   bool is_running() const {
     return std::any_of(this->animations_.begin(), this->animations_.end(), [](const Animation &animation) { return animation.is_running(); });
@@ -311,7 +313,7 @@ class NoiseDigits {
     this->starts_[tube] = now;
     // from the end of the effect on, so that every digit can be seen
     this->waits_[tube] = animation.get_duration_to(target, effect) + MIN_WAIT_MS + random.next() % (MAX_WAIT_MS - MIN_WAIT_MS + 1);
-    animation.show(target, effect, false, now);
+    animation.show(target, effect, now);
   }
 
   static constexpr uint32_t MIN_WAIT_MS = 200;

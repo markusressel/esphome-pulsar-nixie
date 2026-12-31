@@ -204,7 +204,6 @@ TEST_P(NixieEffect, BringsValuesAndTheTimeAtAnyTime) {
         clock.run(20);
       }
       EXPECT_TRUE(clock.display.is_animating());
-      // Its target is fixed, like with the other effects: at the end it can be an old second. The next picture is right.
       clock.run(duration + 20);
       EXPECT_FALSE(clock.display.is_animating());
       EXPECT_EQ(clock.picture.digits, clock.get_time());
@@ -513,7 +512,7 @@ TEST(DotsFade, DoesNotStartTowardsAValue) {
     for (const DotsMode mode : {DotsMode::EVERY_2_SECONDS, DotsMode::PENDULUM}) {
       ClockDisplay display = blinking(mode, 1000, true, true, 400);
       display.set_display_interval(1);
-      display.set_temperature_unit(TemperatureUnit::CELSIUS);
+      display.set_extra_face(Face::TEMPERATURE, true);
       if (value)
         display.set_temperature(21.0f);
       display.set_time(12, 0, 29, 29000);
@@ -527,11 +526,26 @@ TEST(DotsFade, DoesNotStartTowardsAValue) {
   // a fade in the middle of that second is not affected
   ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, true, true, 200);
   display.set_display_interval(1);
-  display.set_temperature_unit(TemperatureUnit::CELSIUS);
+  display.set_extra_face(Face::TEMPERATURE, true);
   display.set_temperature(21.0f);
   display.set_time(12, 0, 29, 29000);
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 29400)), 0.5f);
   EXPECT_FLOAT_EQ(display.get_dot_level(0, 29900), 0.0f);
+}
+
+/// Every 5 minutes at second 0: what comes next depends on the next minute
+TEST(DotsFade, KnowsAValueThatComesWithTheNextMinute) {
+  for (const uint8_t minute : {4, 5, 59}) {
+    ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, 400);
+    display.set_display_interval(3);
+    display.set_display_second(0);
+    display.set_extra_face(Face::TEMPERATURE, true);
+    display.set_temperature(21.0f);
+    display.set_time(12, minute, 59, 59000);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 59800)), minute == 5 ? 0.5f : 0.0f) << int(minute);
+    display.set_time(minute == 59 ? 13 : 12, (minute + 1) % 60, 0, 60000);
+    EXPECT_EQ(display.get_picture(60000).digits[2] == 2, minute != 5) << int(minute);
+  }
 }
 
 TEST(DotsFade, StartsInTheSecondBefore) {
@@ -589,7 +603,7 @@ TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10401)), 0.5f);
 }
 
-constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP};
+constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP, Face::NUMBER, Face::DATE, Face::HUMIDITY};
 
 /// Shows a face in an even second that starts at 10000, with a countdown and a count up of a few hours
 ClockDisplay with_face(Face face) {
@@ -597,6 +611,9 @@ ClockDisplay with_face(Face face) {
   clock.display.set_face(face, clock.now);
   clock.display.set_countdown_target(1798010000);
   clock.display.set_count_up_start(1797990000);
+  clock.display.set_number_dot(1, true);
+  clock.display.set_date(24, 12, 2026);
+  clock.display.set_humidity(34);
   clock.display.set_time(12, 0, 10, 10000, 1798000000);
   return clock.display;
 }
