@@ -78,7 +78,11 @@ one that is there all the time.
 - **Date Format**, **Temperature Unit**, **Pressure Unit**: DD.MM.YY, °C and mbar by default.
 - **Clock Face Dots**: when the dots light up on the faces. "Automatic" by default: each face has its own dots. The other options are those of
   **Dots Blink**.
-- **Countdown To**, **Countdown Date**: New Year or your own date, for the face "Countdown".
+- **Countdown To**, **Countdown Date**: New Year or your own date, for the face "Countdown". See [Countdown](../guides/clock-faces.md#countdown).
+- **Countdown Hundredths**: from when on it shows hundredths of a second. "Last minute" by default. See
+  [The last minute](../guides/clock-faces.md#the-last-minute).
+- **Countdown End**: whether it counts up after zero and for how long, or blinking zeros. "Count up for 10 minutes" by default. See
+  [After zero](../guides/clock-faces.md#after-zero).
 - **Count Up Since**: when the face "Count up" started, e.g. your last cigarette.
 - **Number**, **Number Left Dot**, **Number Right Dot**: what the face "Number" shows, from 0 to 999999, and its dots. See
   [Number](../guides/clock-faces.md#number).

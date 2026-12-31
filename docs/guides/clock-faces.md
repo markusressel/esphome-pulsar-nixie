@@ -28,7 +28,7 @@ The settings of the faces are on the device "NixiePixel Clock Faces" as well. **
 - Every other option is one of [**Dots Blink**](animations.md#time-and-dots), and works on all faces, independently of the dots of the time.
   "Pendulum" or "Blip" show the seconds passing on "Seconds left today", for example. With "Binary" you then no longer see which unit it is.
 
-The zeros at the end of a countdown always blink together with their dots.
+If zeros blink at the end of a countdown, they always do it together with their dots.
 
 A [timer](timer.md) and a [text](show-text.md) go first.
 
@@ -65,11 +65,58 @@ An automation can also show them [on cue](show-values.md).
 
 | Time left | Tubes |
 |---|---|
+| 60 seconds or less | Minutes, seconds, hundredths of a second (**Countdown Hundredths**) |
 | Less than 100 hours | Hours, minutes, seconds |
 | Less than 100 days | Days, hours, minutes |
 | More | Days, without dots |
 
-At the end zeros blink for a minute. After your own date the clock shows the time again.
+To see New Year on the clock, choose "Countdown" as the **Main Clock Face** before midnight, and leave "Tubes" on. As a face that only
+[takes turns](#taking-turns), the countdown can miss the moment.
+
+### The last minute
+
+At 60 seconds the tubes change from `00.01.01` to `00.59.99`: the minutes, the seconds and the hundredths. The minutes and seconds keep the
+**Digit Effect**. The two tubes with the hundredths have none, because they change too fast. The last tube is only a blur.
+
+**Countdown Hundredths** chooses when they start: "Last minute" (the default), "Last 10 minutes", "Last hour" or "Off".
+
+### After zero
+
+**Countdown End** chooses what comes at zero:
+
+| Countdown End | Tubes |
+|---|---|
+| Count up for 10 minutes (the default), for 1 minute or for 1 hour | Go on without a stop and show how long ago it was: `00.00.00`, `00.00.01` and so on |
+| Blinking zeros | `00.00.00`, blinking for a minute |
+
+Counting up starts with the hundredths, for as long as they were there before zero, and then shows hours, minutes and seconds. An example with the
+defaults, at New Year:
+
+| Time | Tubes |
+|---|---|
+| 23:58:59 | `00.01.01` |
+| 23:59:00 | `00.59.99` |
+| 23:59:59 | `00.00.99` |
+| 00:00:00 | `00.00.00` |
+| 00:00:30 | `00.30.00` |
+| 00:01:00 | `00.01.00`, now hours, minutes and seconds |
+| 00:10:00 | The countdown to the next New Year |
+
+After your own date the clock shows the time again.
+
+### Nothing gets in the way
+
+From a minute before zero to a minute after it, the clock doesn't start anything by itself that would cover the countdown. This is only for the
+**Main Clock Face**:
+
+- No other face takes its turn, and a turn that is still running ends.
+- The **Nixie Effect** doesn't play.
+- The [automatic cleaning](digit-cleaning.md#automatic-cleaning) doesn't start, and stops if it is running.
+- The [states](status.md) aren't shown, e.g. a lost Wi-Fi.
+- The clock doesn't [restart by itself](troubleshooting.md#the-clock-restarts-now-and-then).
+
+What you or an automation start still goes first: a text, a timer, values on cue, or a digit cleaning by hand. The
+[ambient effects](ambient-effects.md) go on, because they only change the light. Your automations can also still switch the tubes off.
 
 ## Count up
 

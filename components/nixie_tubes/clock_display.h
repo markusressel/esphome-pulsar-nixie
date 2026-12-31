@@ -67,7 +67,7 @@ class ClockDisplay {
     // the time comes back by itself after the values and the timer
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
-    const bool due = new_second && display_effect_due(this->display_interval_, minute, second, this->display_second_);
+    const bool due = new_second && !this->is_finale_(timestamp) && display_effect_due(this->display_interval_, minute, second, this->display_second_);
     if (due) {
       this->turn_left_ = this->faces_per_turn_;
       this->turn_first_ = Face::TIME;
@@ -112,7 +112,14 @@ class ClockDisplay {
   /// How many of them come one after the other. Each one only once.
   void set_faces_per_turn(uint8_t count) { this->faces_per_turn_ = count; }
   /// Unix time
-  void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
+  void set_countdown_target(uint32_t timestamp) { this->countdown_.target = timestamp; }
+  /// See Countdown
+  void set_countdown_hundredths(uint32_t seconds) { this->countdown_.hundredths_s = seconds; }
+  void set_countdown_count_up(uint32_t seconds) { this->countdown_.count_up_s = seconds; }
+  /// Whether it isn't shown any more with this target, so that a yearly one can go on to the next year
+  bool is_countdown_over(uint32_t target, uint32_t timestamp) const {
+    return Countdown{target, 0, this->countdown_.count_up_s}.is_over(timestamp);
+  }
   void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
   /// Up to 999999
   void set_number(uint32_t value) { this->number_.value = value; }
@@ -415,10 +422,11 @@ class ClockDisplay {
       this->protection_.start(tube, digit, AUTOMATIC_CLEANING_MS, now, true);
   }
 
-  /// Something with an end is running that a restart would lose: the timer, a digit cleaning by hand, or what is shown on cue.
+  /// Something with an end is running that a restart would lose: the timer, a digit cleaning by hand, the end of the countdown, or what is
+  /// shown on cue.
   /// The clock repeats an automatic cleaning by itself.
   bool is_busy() const {
-    return this->is_showing_with_end_() || (this->is_protecting() && !this->protection_.is_automatic());
+    return this->is_showing_with_end_() || this->is_finale_(this->moment_.timestamp) || (this->is_protecting() && !this->protection_.is_automatic());
   }
 
   Picture get_picture(uint32_t now) {
@@ -448,6 +456,7 @@ class ClockDisplay {
     } else {
       this->noise_.pause(now);
     }
+    this->hundredths_shown_ = false;
     TubePicture tubes = this->get_layer_picture_(this->layer_, rolling, now);
     if (this->transition_ != Effect::NONE) {
       const TubePicture new_tubes = tubes;
@@ -520,7 +529,7 @@ class ClockDisplay {
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
   bool is_animating() const {
-    return this->layer_.animation.is_running() || this->noise_.is_running() || this->transition_ != Effect::NONE || this->switching_ ||
+    return this->hundredths_shown_ || this->layer_.animation.is_running() || this->noise_.is_running() || this->transition_ != Effect::NONE || this->switching_ ||
            this->ambient_.is_running() || (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
   }
 
@@ -550,7 +559,12 @@ class ClockDisplay {
   /// By something that somebody has started, by an automatic cleaning, or because the display of the state is off
   bool is_status_hidden_() const {
     return !this->status_display_ || this->timer_active_ || this->requested_ || this->value_ == Value::TEXT || this->calibrating_ ||
-           this->is_protecting();
+           this->is_protecting() || this->is_finale_(this->moment_.timestamp);
+  }
+  /// The last minute of the countdown and the first one after it, if it is the main face. Nothing covers it then that the clock starts by
+  /// itself: other faces, nixie effects, states, the automatic cleaning.
+  bool is_finale_(uint32_t timestamp) const {
+    return this->second_ != UNKNOWN && this->face_ == Face::COUNTDOWN && this->countdown_.is_finale(timestamp);
   }
   bool is_status_shown_() const { return this->get_shown_state() != State::NONE; }
   Occupied get_occupied_() const {
@@ -612,7 +626,8 @@ class ClockDisplay {
   }
   /// For the start of an automatic run, and all the time while it is running
   bool is_automatic_cleaning_allowed_() const {
-    return this->automatic_cleaning_ && !this->prevented_ && !this->calibrating_ && !this->is_showing_with_end_();
+    return this->automatic_cleaning_ && !this->prevented_ && !this->calibrating_ && !this->is_showing_with_end_() &&
+           !this->is_finale_(this->moment_.timestamp);
   }
   /// The rest between two runs is there for the time, so it doesn't matter while the tubes are off
   bool is_resting_() const {
@@ -641,6 +656,8 @@ class ClockDisplay {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
+    if (this->value_ == Value::FACE && !this->requested_ && this->is_finale_(this->moment_.timestamp))
+      return true;
     const uint32_t duration = this->requested_ ? this->request_duration_ : this->extra_face_durations_[static_cast<uint8_t>(this->shown_face_)];
     return this->value_ != Value::NONE && elapsed >= this->layer_.animation.get_duration(this->display_effect_) + duration;
   }
@@ -744,6 +761,13 @@ class ClockDisplay {
       // where a digit effect to something else starts from
       this->show_(layer, this->noise_.get_digits(), Effect::NONE, now);
     }
+    FacePicture face;
+    if (this->get_shown_face_(layer.source, now, face) && face.hundredths) {
+      this->hundredths_shown_ = true;
+      const Digits digits = digit_pairs(0, 0, *face.hundredths);
+      for (uint8_t i = 4; i < TUBE_COUNT; i++)
+        out.set_tube(i, digits[i]);
+    }
     return this->is_blinked_off_(layer.source, now) ? TubePicture{} : out;
   }
   /// The digits after the next change of the second, and when that is. Returns false if they are not known yet.
@@ -771,7 +795,7 @@ class ClockDisplay {
     if (!face.with_effect || face.steady)
       return false;
     // always there: a face with an effect doesn't end with the next second
-    get_face(source.face, moment, this->countdown_target_, this->count_up_start_, face);
+    get_face(source.face, moment, this->countdown_, this->count_up_start_, face);
     next = face.digits;
     return true;
   }
@@ -818,7 +842,7 @@ class ClockDisplay {
     moment.milliseconds = now - this->second_start_;
     moment.noise = this->noise_.get_digits();
     moment.number = this->number_;
-    return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
+    return get_face(face, moment, this->countdown_, this->count_up_start_, out);
   }
   /// The face that is there all the time. Without the time the tubes stay dark, also if it doesn't need it.
   bool get_main_face_(uint32_t now, FacePicture &out) const {
@@ -965,7 +989,8 @@ class ClockDisplay {
   /// Whether the next second brings a value instead of the time or the face
   bool is_value_next_(uint32_t now) const {
     const uint8_t second = (this->moment_.second + 1) % 60, minute = (this->moment_.minute + (second == 0 ? 1 : 0)) % 60;
-    return this->value_ == Value::NONE && display_effect_due(this->display_interval_, minute, second, this->display_second_) &&
+    return this->value_ == Value::NONE && !this->is_finale_(this->moment_.timestamp + 1) &&
+           display_effect_due(this->display_interval_, minute, second, this->display_second_) &&
            this->get_next_extra_face_(now) != Face::TIME;
   }
   /// Returns false if there is nothing to show.
@@ -988,8 +1013,8 @@ class ClockDisplay {
       }
       return false;
     }
-    // a text ends the turn
-    if (this->value_ == Value::TEXT || this->turn_left_ == 0)
+    // a text ends the turn, and the end of the countdown too
+    if (this->value_ == Value::TEXT || this->turn_left_ == 0 || this->is_finale_(this->moment_.timestamp))
       return false;
     const Face face = this->get_next_extra_face_(now);
     if (face == Face::TIME || face == this->turn_first_)
@@ -1187,7 +1212,9 @@ class ClockDisplay {
   /// Of this turn: how many can still come, and the first one. TIME before it.
   uint8_t turn_left_{0};
   Face turn_first_{Face::TIME};
-  uint32_t countdown_target_{0};
+  Countdown countdown_;
+  /// The picture has hundredths of a second
+  bool hundredths_shown_{false};
   uint32_t count_up_start_{0};
   ChosenNumber number_{};
   bool show_seconds_{true};

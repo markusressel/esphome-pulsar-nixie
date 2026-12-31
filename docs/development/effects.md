@@ -115,7 +115,18 @@ the result, without an effect.
 |---|---|
 | Each tube waits for a random time after its effect | With one change per second for all, the effect played on five or six tubes at once and skipped those that got the same digit again |
 | Always another digit | A change to the same one looks like a gap |
-| It waits during an effect of the whole display and while it isn't visible | All tubes would change at once afterwards |
+| It waits while it isn't visible | All tubes would change at once afterwards |
+
+## End of the countdown
+
+| Rule | Why |
+|---|---|
+| The hundredths are not in `digits` of `FacePicture`, but in `hundredths` | `digits` has what the last two tubes show at the start of the second. It is the same in every second, so the digit effect only plays on the other tubes. The hundredths replace the last two at the end. |
+| Before zero, the second that is shown is the one that is running out: 59.99 at 60 seconds | So it reaches 00.00 exactly at zero, and counting up goes on from there |
+| The hundredths wait if the next second is late | The interval that sees the change comes every 20 ms |
+| The main loop runs faster meanwhile, see `is_animating()` | With its normal 16 ms it would skip hundredths in a pattern that can be seen |
+| `is_finale_()` holds back what the clock starts by itself, from a minute before zero to a minute after it | With "Show at Second" 45, a face would cover the last seconds of the year, and a hint of the state starts at second 53 |
+| The target stays until `is_countdown_over()` | New Year would jump to the next year at zero |
 
 ## What only a clock can show
 

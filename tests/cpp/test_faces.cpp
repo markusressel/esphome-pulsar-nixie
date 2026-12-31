@@ -64,6 +64,45 @@ TEST(Face, CountdownBlinksForAMinuteAtTheEnd) {
   EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 1, 0, 0, NOW}, 0, 0, out));
 }
 
+/// The digits with the hundredths, as they are on the tubes
+static Digits with_hundredths(const FacePicture &face) {
+  Digits digits = face.digits;
+  if (face.hundredths) {
+    digits[4] = *face.hundredths / 10;
+    digits[5] = *face.hundredths % 10;
+  }
+  return digits;
+}
+
+TEST(Face, CountdownEndsWithHundredthsAndCountsUp) {
+  const Countdown countdown{NOW, 60, 600};
+  struct Case {
+    int left;
+    uint32_t milliseconds;
+    Digits digits;
+    bool hundredths;
+  };
+  for (const Case &c : {Case{61, 999, {0, 0, 0, 1, 0, 1}, false}, Case{60, 0, {0, 0, 5, 9, 9, 9}, true},
+                        Case{60, 10, {0, 0, 5, 9, 9, 8}, true}, Case{59, 0, {0, 0, 5, 8, 9, 9}, true}, Case{1, 500, {0, 0, 0, 0, 4, 9}, true},
+                        // the next second is late
+                        Case{1, 999, {0, 0, 0, 0, 0, 0}, true}, Case{1, 1030, {0, 0, 0, 0, 0, 0}, true},
+                        Case{0, 0, {0, 0, 0, 0, 0, 0}, true}, Case{0, 10, {0, 0, 0, 0, 0, 1}, true}, Case{-59, 999, {0, 0, 5, 9, 9, 9}, true},
+                        Case{-60, 0, {0, 0, 0, 1, 0, 0}, false}, Case{-599, 999, {0, 0, 0, 9, 5, 9}, false}}) {
+    FacePicture out;
+    ASSERT_TRUE(get_face(Face::COUNTDOWN, {0, 0, 0, c.milliseconds, NOW - c.left}, countdown, 0, out)) << c.left;
+    EXPECT_EQ(with_hundredths(out), c.digits) << c.left << " " << c.milliseconds;
+    EXPECT_EQ(out.hundredths.has_value(), c.hundredths);
+    EXPECT_EQ(out.dots, BOTH_DOTS);
+    EXPECT_TRUE(out.with_effect);
+    EXPECT_FALSE(out.blinking);
+  }
+  FacePicture out;
+  EXPECT_FALSE(get_face(Face::COUNTDOWN, {0, 0, 0, 0, NOW + 600}, countdown, 0, out));
+  // the longest one
+  ASSERT_TRUE(get_face(Face::COUNTDOWN, {0, 0, 0, 0, NOW - 3600}, {NOW, 3600, 0}, 0, out));
+  EXPECT_EQ(with_hundredths(out), (Digits{5, 9, 5, 9, 9, 9}));
+}
+
 TEST(Face, CountUpHasTheUnitsOfTheCountdown) {
   struct Case {
     uint32_t since;

@@ -33,7 +33,7 @@ off, so switch them off if a face should only come on cue.
 - The values come and go with the nixie effect.
 - The last action wins: values replace a [text](show-text.md), and a text replaces values. A running [timer](timer.md) goes on in the background.
 - Home Assistant shows an error, and nothing changes, if a name is wrong or the clock can't show one of the values, e.g. a temperature
-  below 0, a countdown that is over or a count up that hasn't started.
+  below 0, a countdown that is over (after the time in **Countdown End**) or a count up that hasn't started.
 - For anything else, e.g. the outdoor temperature, use [`show_text`](show-text.md).
 
 ## Random numbers

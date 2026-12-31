@@ -1395,6 +1395,33 @@ select:
     initial_option: New Year
     restore_value: true
     optimistic: true
+  # From when on, and just as long after the end if it counts up
+  - platform: template
+    name: Countdown Hundredths
+    device_id: faces_device
+    icon: mdi:timer-sand
+    entity_category: config
+    options: ["Off", Last minute, Last 10 minutes, Last hour]
+    initial_option: Last minute
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          static const uint32_t SECONDS[] = {0, 60, 600, 3600};
+          id(tubes).set_countdown_hundredths(SECONDS[i]);
+  - platform: template
+    name: Countdown End
+    device_id: faces_device
+    icon: mdi:party-popper
+    entity_category: config
+    options: [Blinking zeros, Count up for 1 minute, Count up for 10 minutes, Count up for 1 hour]
+    initial_option: Count up for 10 minutes
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          static const uint32_t SECONDS[] = {0, 60, 600, 3600};
+          id(tubes).set_countdown_count_up(SECONDS[i]);
   - platform: template
     name: Dots Blink
     device_id: effects_device
@@ -1614,12 +1641,14 @@ interval:
               last_second = now.second;
               ESPTime target = now;
               if (id(countdown_to).active_index() == 0) {
-                // in the first minute of the year the zeros of the last countdown blink
-                if (now.month != 1 || now.day_of_month != 1 || now.hour != 0 || now.minute != 0)
-                  target.year++;
                 target.month = target.day_of_month = 1;
                 target.hour = target.minute = target.second = 0;
                 target.recalc_timestamp_local();
+                // at the start of the year the last countdown still has its zeros or counts up
+                if (id(tubes).is_countdown_over(nixie_tubes::to_timestamp(target.timestamp), now.timestamp)) {
+                  target.year++;
+                  target.recalc_timestamp_local();
+                }
               } else {
                 target = id(countdown_date).state_as_esptime();
               }
