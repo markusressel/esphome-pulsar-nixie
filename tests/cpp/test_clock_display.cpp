@@ -149,19 +149,14 @@ TEST(ClockDisplay, AWrongGuessOfTheNextSecondIsCorrected) {
 }
 
 TEST(ClockDisplay, TheEffectComesAfterTheChangeIfItCannotComeBefore) {
-  enum { TOO_LONG, TOO_LATE, STILL_BUSY };
-  for (int reason : {TOO_LONG, TOO_LATE, STILL_BUSY}) {
+  enum { TOO_LONG, TOO_LATE };
+  for (int reason : {TOO_LONG, TOO_LATE}) {
     ClockDisplay display = awake_display();
     display.set_time(12, 0, 1, 1000);
     display.get_picture(1000);
     display.set_digit_effect(Effect::FLIP_ALL);
     if (reason == TOO_LONG)
       display.set_effect_speed(49);
-    if (reason == STILL_BUSY) {
-      display.set_display_effect(Effect::FLIP_SEQUENCE);
-      display.show_text("42", 0, 1100);
-      display.show_text("", 0, 1200);
-    }
     run(display, reason == TOO_LATE ? 1600 : 1200, 1990);
     EXPECT_FALSE(display.is_animating()) << reason;
     EXPECT_EQ(display.get_picture(1990).digits, (Digits{1, 2, 0, 0, 0, 1})) << reason;
@@ -189,17 +184,11 @@ TEST(ClockDisplay, ALateEffectDoesNotDelayAllLaterOnes) {
 }
 
 TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
-  enum { TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE };
-  for (int shown : {TEXT, WHOLE_DISPLAY, WITHOUT_SECONDS, FAST_FACE}) {
+  enum { TEXT, WITHOUT_SECONDS, FAST_FACE };
+  for (int shown : {TEXT, WITHOUT_SECONDS, FAST_FACE}) {
     ClockDisplay display = awake_display();
     display.set_digit_effect(Effect::FLIP_ALL);
     display.set_show_seconds(shown != WITHOUT_SECONDS);
-    if (shown == WHOLE_DISPLAY) {
-      // the humidity comes instead of the next second
-      display.set_display_effect(Effect::SHIFT_LEFT);
-      display.set_extra_face(Face::HUMIDITY, true);
-      display.set_humidity(34);
-    }
     if (shown == FAST_FACE)
       display.set_face(Face::PERCENT, 0);
     display.set_time(12, 0, 29, 1000);
@@ -270,7 +259,8 @@ TEST(ClockDisplay, TheEffectOfTheWholeDisplayPlaysToItsEnd) {
 
   // also when the timer starts
   display.start_timer(60, 3000);
-  EXPECT_EQ(run(display, 3000, 4190), (Digits{BLANK, 0, 0, 0, 1, 0}));
+  EXPECT_EQ(run(display, 3000, 3990), (Digits{1, BLANK, 0, 0, 0, 1}));
+  EXPECT_EQ(run(display, 4000, 4190), (Digits{BLANK, 0, 0, 0, 0, 5}));
   EXPECT_EQ(run(display, 4200, 4210), (Digits{0, 0, 0, 0, 5, 9}));
 }
 
@@ -1072,7 +1062,7 @@ TEST(ClockDisplay, ShowsValuesWithTheNixieEffect) {
   display.set_time(12, 34, 29, 0);
   display.get_picture(700);
   display.set_time(12, 34, 30, 1000);
-  EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 3, 4, 2, 9, _}));
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{2, 3, 4, 3, 0, _}));
   EXPECT_EQ(display.get_picture(1600).digits, (Digits{_, _, _, _, 5, 0}));
   EXPECT_EQ(display.get_picture(3599).digits, (Digits{_, _, _, _, 5, 0}));
   EXPECT_EQ(display.get_picture(3600).digits, (Digits{_, _, _, 5, 0, _}));

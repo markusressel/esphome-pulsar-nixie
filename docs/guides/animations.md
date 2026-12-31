@@ -206,7 +206,8 @@ countdown or the timer, the digits spin the other way.
 ### Nixie effects
 
 **Nixie Effect** plays on the whole display, as often as **Show Every** says, when a face takes its turn, and when you choose another
-clock face. If the time or the clock face stays on the tubes, the digits go on changing with the digit effect meanwhile.
+clock face. Nothing stands still meanwhile: each tube goes on with the old time or face until the effect gets there, and with the new one
+as soon as it has passed. The dots go with the tubes next to them.
 
 **Shift left** and **Shift right** shift the digits out and in again, with one dark tube in between. They take 0.6 seconds.
 

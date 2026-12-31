@@ -54,14 +54,16 @@ class ClockDisplay {
       return;
     if (new_second) {
       // so that it comes with other digits each time
-      if (!this->is_noise_shown_())
+      if (!this->is_noise_shown_(this->get_source_()) && !this->is_leaving_noise_())
         this->noise_.draw(now, this->random_);
       this->second_ = second;
       this->second_start_ = now;
     }
     this->time_ = digits;
-    if (new_second && !this->is_timer_shown_())
-      this->ahead_ = false;
+    if (new_second) {
+      for (Layer *layer : {&this->layer_, &this->old_layer_})
+        layer->ahead = layer->ahead && layer->source.timer;
+    }
     // the time comes back by itself after the values and the timer
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
@@ -72,23 +74,14 @@ class ClockDisplay {
       if (this->show_next_value_(now))
         return;
     }
-    const bool whole_display = due && this->display_effect_ != Effect::NONE;
     FacePicture face;
-    const bool is_face = this->get_main_face_(now, face);
-    // The same is on the tubes before and after it, so the digits can go on changing with their own effect. These two would end with
-    // digits of an old second otherwise, also without a digit effect.
-    const bool over_time = this->digit_effect_ != Effect::NONE || this->display_effect_ == Effect::DECODE ||
-                           this->display_effect_ == Effect::RUBBER_BAND;
-    if (whole_display && over_time) {
-      this->effect_over_time_ = this->display_effect_;
-      this->effect_over_time_start_ = now;
-    }
-    if (whole_display && !over_time) {
-      this->show_(is_face ? face.digits : digits, this->display_effect_, true, now, true);
-    } else if (!is_face && !this->animation_.is_whole_display_running(now) && !this->format_changed_ &&
-               !this->format_effect_) {
-      // does nothing if show_next_() was right. get_picture() updates the faces, and the time after a longer effect
-      this->show_(digits, this->get_late_effect_(digits), false, now);
+    // does nothing if show_next_() was right. get_picture() updates the faces.
+    if (!this->get_main_face_(now, face) && !this->format_changed_ && !this->format_effect_)
+      this->show_(this->layer_, digits, this->get_late_effect_(this->layer_, digits), now);
+    // the same before and after it
+    if (due && this->display_effect_ != Effect::NONE) {
+      this->layer_.source = this->get_source_();
+      this->start_transition_(this->display_effect_, now);
     }
   }
   /// The time is not known
@@ -100,8 +93,7 @@ class ClockDisplay {
     if (this->value_ == Value::TEXT || this->requested_ || this->timer_active_)
       return;
     this->value_ = Value::NONE;
-    this->effect_over_time_ = Effect::NONE;
-    this->show_(this->time_, Effect::NONE, false, now);
+    this->change_(this->time_, Effect::NONE, now);
   }
 
   /// What the clock shows instead of the time. It comes with the effect of the whole display, if there is one.
@@ -213,7 +205,11 @@ class ClockDisplay {
     this->value_start_ = now;
     this->text_duration_ = duration_ms;
     this->text_dots_ = parsed.dots;
-    this->show_(parsed.digits, update ? this->digit_effect_ : this->display_effect_, !update, now);
+    if (update) {
+      this->show_(this->layer_, parsed.digits, this->digit_effect_, now);
+    } else {
+      this->change_(parsed.digits, this->display_effect_, now);
+    }
     return true;
   }
 
@@ -232,9 +228,9 @@ class ClockDisplay {
     this->requested_ = false;
     this->value_ = Value::TEXT;
     this->value_start_ = now;
-    this->text_duration_ = duration_ms > 0 ? this->animation_.get_duration(Effect::DECODE) + duration_ms : 0;
+    this->text_duration_ = duration_ms > 0 ? this->layer_.animation.get_duration(Effect::DECODE) + duration_ms : 0;
     this->text_dots_ = {};
-    this->show_(number_digits(number, 1), Effect::DECODE, true, now, true);
+    this->change_(number_digits(number, 1), Effect::DECODE, now, true);
     return number;
   }
 
@@ -282,7 +278,7 @@ class ClockDisplay {
     const float left = this->get_switch_time_left_(now);
     // they are on while the tubes wake up, so also when that is interrupted
     FacePicture face;
-    const DotsMode mode = this->get_shown_face_(now, face) ? this->face_dots_mode_.value_or(this->dots_mode_) : this->dots_mode_;
+    const DotsMode mode = this->get_shown_face_(this->get_source_(), now, face) ? this->face_dots_mode_.value_or(this->dots_mode_) : this->dots_mode_;
     this->switch_dots_light_ = awake || left > 0.0f ? 1.0f : this->get_blink_light_(mode, 0, now);
     // "Flicker" is different every time, but not when it turns around
     if (left <= 0.0f)
@@ -307,7 +303,8 @@ class ClockDisplay {
   /// In percent of the normal speed: the wake-up and sleep animations, and the effects while the clock runs
   void set_switch_speed(uint16_t percent) { this->switch_speed_.set_percent(percent); }
   void set_effect_speed(uint16_t percent) {
-    this->animation_.set_speed(percent);
+    this->layer_.animation.set_speed(percent);
+    this->old_layer_.animation.set_speed(percent);
     this->noise_.set_speed(percent);
   }
   /// Makes a tube darker than the others, from 0 to 1. Evens out differences between the tubes.
@@ -364,7 +361,7 @@ class ClockDisplay {
   /// Call it all the time, after set_time() or clear(), also while the display of the state is off
   void update_status(const StatusInputs &inputs, uint32_t now) {
     const bool was_shown = this->is_status_shown_(), was_hint = this->status_.is_hint();
-    this->status_.update(inputs, this->second_, this->get_occupied_(now), now);
+    this->status_.update(inputs, this->second_, this->get_occupied_(), now);
     if (was_shown && !this->is_status_shown_())
       this->bring_time_in_(was_hint, now);
   }
@@ -427,42 +424,39 @@ class ClockDisplay {
   Picture get_picture(uint32_t now) {
     if (this->is_value_over_(now) && !this->show_next_value_(now))
       this->show_time_again_(now);
-    // set_time() does this for the time and the faces
-    if (this->is_timer_shown_() && now - this->ahead_start_ >= this->ahead_duration_)
-      this->ahead_ = false;
+    // also without an effect of the whole display, e.g. for another face
+    this->layer_.source = this->get_source_();
     // The tubes have to know where they stop. An effect would show them other digits, so there is none meanwhile.
     const SwitchAnimation animation = this->get_switch_animation_();
     const bool rolling = (animation == SwitchAnimation::SLOT_MACHINE || animation == SwitchAnimation::CATHODE_ORDER) &&
                          this->get_switch_time_left_(now) > 0.0f;
-    // the effect of the whole display plays to its end
-    if (!this->ahead_ && !this->animation_.is_whole_display_running(now)) {
+    if (rolling)
+      this->transition_ = Effect::NONE;
+    // set_time() does this for the time and the faces
+    for (Layer *layer : {&this->layer_, &this->old_layer_})
+      layer->ahead = layer->ahead && (!layer->source.timer || now - layer->ahead_start < layer->ahead_duration);
+    if (!this->layer_.ahead)
       this->show_format_(now);
-      if (!this->format_changed_ && !this->format_effect_) {
-        this->show_current_(now);
-        if (!rolling)
-          this->show_next_(now);
-      }
-    }
-    if (rolling) {
-      this->animation_.finish();
-      this->effect_over_time_ = Effect::NONE;
-    }
-    Picture picture{this->animation_.update(now), {}, TUBE_COUNT};
-    Fading fading = this->animation_.get_fading(now);
-    if (this->is_noise_shown_() && !rolling && !this->animation_.is_running()) {
+    if (!this->format_changed_ && !this->format_effect_)
+      this->update_layer_(this->layer_, rolling, now);
+    if (rolling)
+      this->layer_.animation.finish();
+    if (this->transition_ != Effect::NONE)
+      this->update_layer_(this->old_layer_, false, now);
+    if (!rolling && (this->is_noise_shown_(this->layer_.source) || this->is_leaving_noise_())) {
       this->noise_.update(this->digit_effect_, now, this->random_);
-      this->noise_.get_picture(now, picture.digits, fading);
-      // where an effect of the whole display starts from
-      this->show_(this->noise_.get_digits(), Effect::NONE, false, now);
     } else {
       this->noise_.pause(now);
     }
-    if (effect_over_picture(this->effect_over_time_, this->animation_.get_position(this->effect_over_time_start_, now),
-                            picture.digits, fading, scramble(this->effect_over_time_start_)))
-      this->effect_over_time_ = Effect::NONE;
-    const bool blinked_off = this->is_blinked_off_(now);
-    if (blinked_off)
-      picture.digits = all_tubes(BLANK);
+    TubePicture tubes = this->get_layer_picture_(this->layer_, rolling, now);
+    if (this->transition_ != Effect::NONE) {
+      const TubePicture new_tubes = tubes;
+      if (transition_picture(this->transition_, this->get_transition_position_(now), this->get_transition_seed_(),
+                             this->get_layer_picture_(this->old_layer_, false, now), new_tubes, tubes))
+        this->transition_ = Effect::NONE;
+    }
+    Picture picture{tubes.digits, {}, TUBE_COUNT};
+    Fading &fading = tubes.fading;
     this->update_automatic_cleaning_(now);
     this->candles_.update(now, this->random_);
     if (this->protection_.update(now)) {
@@ -482,7 +476,7 @@ class ClockDisplay {
     this->switching_ = this->get_switch_time_left_(now) > 0.0f;
     picture.digits = this->get_switch_frame_(picture.digits, now);
     // these pictures replace the digits of the effect
-    if (blinked_off || this->calibrating_ || (this->switching_ && !status))
+    if (this->calibrating_ || (this->switching_ && !status))
       fading = {};
     if (this->switching_) {
       for (uint8_t i = 0; i < TUBE_COUNT; i++)
@@ -526,22 +520,44 @@ class ClockDisplay {
   bool is_lit(uint32_t now) const { return this->is_protecting() || this->get_lit_time_(now) > 0; }
   /// The picture changes faster than the time
   bool is_animating() const {
-    return this->animation_.is_running() || this->noise_.is_running() || this->effect_over_time_ != Effect::NONE || this->switching_ ||
+    return this->layer_.animation.is_running() || this->noise_.is_running() || this->transition_ != Effect::NONE || this->switching_ ||
            this->ambient_.is_running() || (this->awake_ && this->is_status_shown_() && this->status_.is_moving());
   }
 
  protected:
+  /// Everything that decides which digits and dots are on the tubes, except for the settings and what the clock knows. With a copy of it,
+  /// something goes on that is already over: the running time, a timer that was stopped.
+  struct Source {
+    Value value{Value::NONE};
+    /// The one of the value, or else the main face
+    Face face{Face::TIME};
+    bool timer{false};
+    bool timer_ended{false};
+    uint32_t timer_start{0};
+    uint32_t timer_duration{0};
+    std::array<bool, DOT_COUNT> text_dots{};
+  };
+  /// What is on the tubes, with the digit effect on it
+  struct Layer {
+    Source source;
+    Animation animation;
+    /// The digits after the next change of the second are already there, or on their way with an effect: see show_next_()
+    bool ahead{false};
+    uint32_t ahead_start{0};
+    uint32_t ahead_duration{0};
+  };
+
   /// By something that somebody has started, by an automatic cleaning, or because the display of the state is off
   bool is_status_hidden_() const {
     return !this->status_display_ || this->timer_active_ || this->requested_ || this->value_ == Value::TEXT || this->calibrating_ ||
            this->is_protecting();
   }
   bool is_status_shown_() const { return this->get_shown_state() != State::NONE; }
-  Occupied get_occupied_(uint32_t now) const {
+  Occupied get_occupied_() const {
     if (this->is_status_hidden_())
       return Occupied::BY_OTHERS;
     const bool only_time = this->awake_ && !this->switching_ && this->value_ == Value::NONE &&
-                           this->effect_over_time_ == Effect::NONE && !this->animation_.is_whole_display_running(now);
+                           this->transition_ == Effect::NONE;
     return only_time ? Occupied::NO : Occupied::BY_CLOCK;
   }
   /// `room` is how many times brighter a tube can get
@@ -554,10 +570,10 @@ class ClockDisplay {
     std::transform(digits.begin(), digits.end(), lit.begin(), [](uint8_t digit) { return digit <= 9; });
     FacePicture face;
     const bool blinking =
-        this->is_timer_shown_() ? this->timer_ended_ && this->timer_blink_ : this->get_shown_face_(now, face) && face.blinking;
+        this->is_timer_shown_() ? this->timer_ended_ && this->timer_blink_ : this->get_shown_face_(this->layer_.source, now, face) && face.blinking;
     // only over a steady picture. An effect on the digits that change goes together with it.
     if (!this->awake_ || this->switching_ || this->lit_us_ == 0 || this->lit_us_ != this->target_lit_us_ || this->calibrating_ ||
-        this->is_status_shown_() || this->effect_over_time_ != Effect::NONE || this->animation_.is_whole_display_running(now) || blinking ||
+        this->is_status_shown_() || this->transition_ != Effect::NONE || blinking ||
         std::find(lit.begin(), lit.end(), true) == lit.end()) {
       this->ambient_.pause(now);
       lit = {};
@@ -626,7 +642,7 @@ class ClockDisplay {
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
     const uint32_t duration = this->requested_ ? this->request_duration_ : this->extra_face_durations_[static_cast<uint8_t>(this->shown_face_)];
-    return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + duration;
+    return this->value_ != Value::NONE && elapsed >= this->layer_.animation.get_duration(this->display_effect_) + duration;
   }
   Digits get_time_digits_(uint8_t hour, uint8_t minute, uint8_t second) const {
     if (this->twelve_hours_)
@@ -640,21 +656,43 @@ class ClockDisplay {
     return digits;
   }
   bool is_timer_shown_() const { return this->timer_active_ && this->value_ == Value::NONE; }
-  /// All changes of the digits go through here: what show_next_() has prepared is void then.
-  void show_(const Digits &digits, Effect effect, bool every_tube, uint32_t now, bool repeat = false) {
-    this->ahead_ = this->format_effect_ = false;
-    // something else comes
-    if (every_tube)
-      this->effect_over_time_ = Effect::NONE;
-    this->animation_.show(digits, effect, every_tube, now, repeat);
+  Source get_source_() const {
+    return {this->value_,       this->value_ == Value::FACE ? this->shown_face_ : this->face_, this->is_timer_shown_(), this->timer_ended_,
+            this->timer_start_, this->timer_duration_,
+            this->text_dots_};
   }
+  /// All changes of the digits go through here: what show_next_() has prepared is void then.
+  static void show_(Layer &layer, const Digits &digits, Effect effect, uint32_t now) {
+    layer.ahead = false;
+    layer.animation.show(digits, effect, now);
+  }
+  /// Something else comes, with an effect of the whole display. Nothing plays if it has the same digits, unless the effect has to `repeat`
+  /// them. It replaces an effect that is still running.
+  void change_(const Digits &digits, Effect effect, uint32_t now, bool repeat = false) {
+    this->format_effect_ = false;
+    if (effect == Effect::NONE) {
+      this->transition_ = Effect::NONE;
+    } else if (repeat || digits != this->layer_.animation.get_target()) {
+      this->start_transition_(effect, now);
+    }
+    this->layer_.source = this->get_source_();
+    this->show_(this->layer_, digits, Effect::NONE, now);
+  }
+  /// What is on the tubes goes on until the effect replaces it, tube by tube
+  void start_transition_(Effect effect, uint32_t now) {
+    this->old_layer_ = this->layer_;
+    this->transition_ = effect;
+    this->transition_start_ = now;
+  }
+  uint32_t get_transition_position_(uint32_t now) const { return this->layer_.animation.get_position(this->transition_start_, now); }
+  uint32_t get_transition_seed_() const { return scramble(this->transition_start_); }
   /// The digit effect if it starts after the change of the second. If it would still run when the next one has to start, all
   /// later ones would be late as well: none then, so that the next one is in time.
-  Effect get_late_effect_(const Digits &digits) const {
+  Effect get_late_effect_(const Layer &layer, const Digits &digits) const {
     // always starts with the change
     if (this->digit_effect_ == Effect::GLOW)
       return Effect::GLOW;
-    const uint32_t duration = this->animation_.get_duration_to(digits, this->digit_effect_);
+    const uint32_t duration = layer.animation.get_duration_to(digits, this->digit_effect_);
     return duration > 500 && duration <= 1000 ? Effect::NONE : this->digit_effect_;
   }
   void update_format_() {
@@ -666,53 +704,66 @@ class ClockDisplay {
   }
   /// Another format of the time comes with the whole digit effect. The next second waits for its end.
   void show_format_(uint32_t now) {
-    if (this->animation_.is_running())
+    if (this->layer_.animation.is_running())
       return;
     this->format_effect_ = false;
     FacePicture face;
-    if (this->format_changed_ && this->value_ == Value::NONE && !this->timer_active_ && !this->get_shown_face_(now, face)) {
-      this->show_(this->time_, this->digit_effect_, false, now);
-      this->format_effect_ = this->animation_.is_running();
+    if (this->format_changed_ && this->value_ == Value::NONE && !this->timer_active_ && !this->get_main_face_(now, face)) {
+      this->show_(this->layer_, this->time_, this->digit_effect_, now);
+      this->format_effect_ = this->layer_.animation.is_running();
     }
     this->format_changed_ = false;
   }
+  void update_layer_(Layer &layer, bool rolling, uint32_t now) {
+    if (layer.ahead)
+      return;
+    this->show_current_(layer, now);
+    if (!rolling)
+      this->show_next_(layer, now);
+  }
   /// What changes with the seconds: the timer, a face or the time
-  void show_current_(uint32_t now) {
+  void show_current_(Layer &layer, uint32_t now) {
     FacePicture face;
-    if (this->is_timer_shown_()) {
-      const Digits digits = this->get_timer_digits_(now);
-      this->show_(digits, this->get_late_effect_(digits), false, now);
-    } else if (this->get_shown_face_(now, face)) {
+    if (layer.source.timer) {
+      const Digits digits = this->get_timer_digits_(layer.source, now);
+      this->show_(layer, digits, this->get_late_effect_(layer, digits), now);
+    } else if (this->get_shown_face_(layer.source, now, face)) {
       // a face doesn't interrupt an effect: some change faster than it ends
-      if (!this->animation_.is_running()) {
-        const Effect effect = face.steady ? this->digit_effect_ : this->get_late_effect_(face.digits);
-        this->show_(face.digits, face.with_effect ? effect : Effect::NONE, false, now);
+      if (!layer.animation.is_running()) {
+        const Effect effect = face.steady ? this->digit_effect_ : this->get_late_effect_(layer, face.digits);
+        this->show_(layer, face.digits, face.with_effect ? effect : Effect::NONE, now);
       }
-    } else if (this->value_ == Value::NONE) {
-      this->show_(this->time_, this->get_late_effect_(this->time_), false, now);
+    } else if (layer.source.value == Value::NONE) {
+      this->show_(layer, this->time_, this->get_late_effect_(layer, this->time_), now);
     }
   }
+  TubePicture get_layer_picture_(Layer &layer, bool rolling, uint32_t now) {
+    TubePicture out{layer.animation.update(now), layer.animation.get_fading(now)};
+    if (this->is_noise_shown_(layer.source) && !rolling) {
+      out = this->noise_.get_picture(now);
+      // where a digit effect to something else starts from
+      this->show_(layer, this->noise_.get_digits(), Effect::NONE, now);
+    }
+    return this->is_blinked_off_(layer.source, now) ? TubePicture{} : out;
+  }
   /// The digits after the next change of the second, and when that is. Returns false if they are not known yet.
-  bool get_next_(uint32_t now, Digits &next, uint32_t &change) const {
-    if (this->is_timer_shown_()) {
-      const uint32_t elapsed = now - this->timer_start_;
-      if (this->timer_ended_ || elapsed >= this->timer_duration_)
+  bool get_next_(const Source &source, uint32_t now, Digits &next, uint32_t &change) const {
+    if (source.timer) {
+      const uint32_t elapsed = now - source.timer_start;
+      if (source.timer_ended || elapsed >= source.timer_duration)
         return false;
       change = now + 1000 - elapsed % 1000;
-      next = this->get_timer_digits_(change);
+      next = this->get_timer_digits_(source, change);
       return true;
     }
-    if (this->second_ == UNKNOWN || this->value_ == Value::TEXT)
+    if (this->second_ == UNKNOWN || source.value == Value::TEXT)
       return false;
     const uint32_t second_of_day =
         (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
     const uint8_t hour = second_of_day / 3600, minute = second_of_day / 60 % 60, second = second_of_day % 60;
-    // the effect of the whole display brings a value instead
-    if (this->display_effect_ != Effect::NONE && this->is_value_next_(now))
-      return false;
     change = this->second_start_ + 1000;
     FacePicture face;
-    if (!this->get_shown_face_(now, face)) {
+    if (!this->get_shown_face_(source, now, face)) {
       next = this->get_time_digits_(hour, minute, second);
       return true;
     }
@@ -720,40 +771,39 @@ class ClockDisplay {
     if (!face.with_effect || face.steady)
       return false;
     // always there: a face with an effect doesn't end with the next second
-    get_face(this->value_ == Value::FACE ? this->shown_face_ : this->face_, moment, this->countdown_target_,
-             this->count_up_start_, face);
+    get_face(source.face, moment, this->countdown_target_, this->count_up_start_, face);
     next = face.digits;
     return true;
   }
   /// Starts the digit effect before the second changes, so that the new digits are there when it does and the dots light
   /// up. If that is not possible, show_current_() or set_time() starts it afterwards.
-  void show_next_(uint32_t now) {
+  void show_next_(Layer &layer, uint32_t now) {
     Digits next;
     uint32_t change;
     // a digit that glows has to appear with the change
-    if (this->digit_effect_ == Effect::GLOW || this->animation_.is_running() || !this->get_next_(now, next, change))
+    if (this->digit_effect_ == Effect::GLOW || layer.animation.is_running() || !this->get_next_(layer.source, now, next, change))
       return;
-    const uint32_t duration = this->animation_.get_duration_to(next, this->digit_effect_);
+    const uint32_t duration = layer.animation.get_duration_to(next, this->digit_effect_);
     if (duration == 0 || duration > 1000)
       return;
     const uint32_t start = change - duration;
     // not from the middle of the effect if it was too early for it until now, e.g. after a value
     if (now - start >= MAX_EFFECT_DELAY_MS)
       return;
-    this->show_(next, this->digit_effect_, false, start);
-    this->ahead_ = true;
-    this->ahead_start_ = start;
-    this->ahead_duration_ = duration;
+    this->show_(layer, next, this->digit_effect_, start);
+    layer.ahead = true;
+    layer.ahead_start = start;
+    layer.ahead_duration = duration;
   }
   /// The time or the face instead of it, or the timer while it is active
   void show_time_again_(uint32_t now) {
     this->requested_ = false;
     this->value_ = Value::NONE;
     FacePicture face;
-    this->show_(this->timer_active_                          ? this->get_timer_digits_(now)
-                          : this->get_main_face_(now, face)         ? face.digits
-                                                                       : this->time_,
-                          this->display_effect_, true, now);
+    this->change_(this->timer_active_                 ? this->get_timer_digits_(this->get_source_(), now)
+                  : this->get_main_face_(now, face) ? face.digits
+                                                      : this->time_,
+                  this->display_effect_, now);
   }
   /// Returns false if there is nothing to show: most faces need the time
   bool get_face_(Face face, uint32_t now, FacePicture &out) const {
@@ -804,49 +854,53 @@ class ClockDisplay {
     out = {right[2], right[3], right[4], right[5], BLANK, BLANK};
     return true;
   }
-  bool is_noise_shown_() const {
-    if (this->second_ == UNKNOWN)
-      return false;
-    if (this->value_ == Value::FACE)
-      return this->shown_face_ == Face::NOISE;
-    return this->value_ == Value::NONE && !this->timer_active_ && this->face_ == Face::NOISE;
+  bool is_noise_shown_(const Source &source) const {
+    return this->second_ != UNKNOWN && source.value != Value::TEXT && !source.timer && source.face == Face::NOISE;
   }
-  /// The face that is on the tubes now, all the time or among the values. Returns false if there is none.
-  bool get_shown_face_(uint32_t now, FacePicture &out) const {
-    if (this->value_ == Value::FACE)
-      return this->get_face_(this->shown_face_, now, out);
-    return this->value_ == Value::NONE && !this->timer_active_ && this->get_main_face_(now, out);
+  bool is_leaving_noise_() const { return this->transition_ != Effect::NONE && this->is_noise_shown_(this->old_layer_.source); }
+  /// The face that is there all the time or among the values. Returns false if there is none.
+  bool get_shown_face_(const Source &source, uint32_t now, FacePicture &out) const {
+    if (source.value == Value::FACE)
+      return this->get_face_(source.face, now, out);
+    return source.value == Value::NONE && !source.timer && this->second_ != UNKNOWN && this->get_face_(source.face, now, out);
   }
   /// Rounded up: it starts with the whole duration, and ends when it reaches 0
-  uint32_t get_timer_seconds_(uint32_t now) const {
-    const uint32_t elapsed = now - this->timer_start_;
-    return this->timer_ended_ || elapsed >= this->timer_duration_ ? 0 : (this->timer_duration_ - elapsed + 999) / 1000;
+  static uint32_t get_timer_seconds_(const Source &source, uint32_t now) {
+    const uint32_t elapsed = now - source.timer_start;
+    return source.timer_ended || elapsed >= source.timer_duration ? 0 : (source.timer_duration - elapsed + 999) / 1000;
   }
   /// The dark half of the blinking zeros at the end of the timer
-  bool is_blinked_off_(uint32_t now) const {
-    return this->timer_ended_ && this->timer_active_ && this->timer_blink_ && this->value_ == Value::NONE &&
-           (now - this->timer_start_) / BLINK_MS % 2 == 1;
+  bool is_blinked_off_(const Source &source, uint32_t now) const {
+    return source.timer && source.timer_ended && this->timer_blink_ && (now - source.timer_start) / BLINK_MS % 2 == 1;
   }
-  Digits get_timer_digits_(uint32_t now) const {
-    const uint32_t seconds = this->get_timer_seconds_(now);
+  static Digits get_timer_digits_(const Source &source, uint32_t now) {
+    const uint32_t seconds = get_timer_seconds_(source, now);
     return digit_pairs(seconds / 3600, seconds / 60 % 60, seconds % 60);
   }
-  /// How bright a dot looks, from 0 to 1
+  /// How bright a dot looks, from 0 to 1. In an effect of the whole display it goes with the tubes next to it.
   float get_dot_light_(uint8_t dot, uint32_t now) const {
-    if (this->value_ == Value::TEXT)
-      return this->text_dots_[dot];
+    const Source source = this->get_source_();
+    if (this->transition_ == Effect::NONE)
+      return this->get_source_dot_light_(source, dot, now);
+    const DotTransition change = transition_dot(this->transition_, this->get_transition_position_(now), this->get_transition_seed_(), dot);
+    return change.old_level * this->get_source_dot_light_(this->old_layer_.source, change.dot, now) +
+           change.new_level * this->get_source_dot_light_(source, change.dot, now);
+  }
+  float get_source_dot_light_(const Source &source, uint8_t dot, uint32_t now) const {
+    if (source.value == Value::TEXT)
+      return source.text_dots[dot];
     FacePicture face;
-    if (this->get_shown_face_(now, face)) {
+    if (this->get_shown_face_(source, now, face)) {
       // the zeros at the end of the countdown blink together with their dots
       if (!this->face_dots_mode_ || face.blinking)
         return face.dots[dot];
       return this->get_mode_light_(*this->face_dots_mode_, dot, now);
     }
     // a face that has just lost what it shows
-    if (this->value_ != Value::NONE)
+    if (source.value != Value::NONE)
       return 0.0f;
-    if (this->timer_active_)
-      return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
+    if (source.timer)
+      return get_timer_seconds_(source, now) % 2 == 0 && !this->is_blinked_off_(source, now);
     if (dot == 1 && !this->show_seconds_)
       return 0.0f;
     return this->get_mode_light_(this->dots_mode_, dot, now);
@@ -862,7 +916,7 @@ class ClockDisplay {
   }
   /// Always the same for a digit effect: with the digits that really change, some fades would be missing and others longer
   uint32_t get_dots_fade_duration_() const {
-    const uint32_t effect_ms = this->animation_.get_new_digit_duration(this->digit_effect_);
+    const uint32_t effect_ms = this->layer_.animation.get_new_digit_duration(this->digit_effect_);
     return std::max<uint32_t>((effect_ms > 0 ? effect_ms : DOTS_FADE_MS) * this->dots_fade_percent_ / 100, 1);
   }
   /// Only in PENDULUM it depends on the dot
@@ -888,10 +942,11 @@ class ClockDisplay {
     if (blip)
       return is_lit ? 1.0f : this->dots_fade_out_ ? std::max(1.0f - (elapsed - lit) / fade, 0.0f) : 0.0f;
     // The fades end with the switch, together with the digits. A value with its own dots can come with the next second: no fade
-    // towards something that isn't shown then.
+    // towards something that isn't shown then, unless this dot stays until the effect of the whole display gets there.
     const uint32_t left = (is_lit ? lit : period) - elapsed;
     const bool fades = is_lit ? this->dots_fade_out_ : this->dots_fade_in_;
-    if (!fades || left >= fade || ((elapsed + left) % 1000 == 0 && this->is_value_next_(now)))
+    if (!fades || left >= fade || ((elapsed + left) % 1000 == 0 && this->is_value_next_(now) &&
+                                    transition_dot(this->display_effect_, 0, 0, dot).old_level < 1.0f))
       return is_lit ? 1.0f : 0.0f;
     return is_lit ? left / fade : 1.0f - left / fade;
   }
@@ -921,7 +976,7 @@ class ClockDisplay {
     this->value_ = Value::FACE;
     this->shown_face_ = face;
     this->value_start_ = now;
-    this->show_(picture.digits, this->display_effect_, true, now);
+    this->change_(picture.digits, this->display_effect_, now);
     return true;
   }
   /// Shows the next value that was requested, or else the next face of this turn. Returns false if there is none.
@@ -1031,10 +1086,11 @@ class ClockDisplay {
 
   Status status_;
   bool status_display_{false};
-  Animation animation_;
-  /// The effect of the whole display while the time or a face stays, see effect_over_picture()
-  Effect effect_over_time_{Effect::NONE};
-  uint32_t effect_over_time_start_{0};
+  Layer layer_;
+  /// While an effect of the whole display plays: what was there before it. It goes on, see transition_picture().
+  Layer old_layer_;
+  Effect transition_{Effect::NONE};
+  uint32_t transition_start_{0};
   Ambient ambient_;
   Candles candles_;
   Geiger geiger_;
@@ -1143,10 +1199,6 @@ class ClockDisplay {
   uint16_t dots_fade_percent_{100};
   uint8_t second_{UNKNOWN};
   uint32_t second_start_{0};
-  /// The digits are already the ones after the next change of the second. The effect for it ends with the change.
-  bool ahead_{false};
-  uint32_t ahead_start_{0};
-  uint32_t ahead_duration_{0};
   bool calibrating_{false};
 };
 

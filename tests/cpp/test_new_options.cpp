@@ -204,7 +204,6 @@ TEST_P(NixieEffect, BringsValuesAndTheTimeAtAnyTime) {
         clock.run(20);
       }
       EXPECT_TRUE(clock.display.is_animating());
-      // Its target is fixed, like with the other effects: at the end it can be an old second. The next picture is right.
       clock.run(duration + 20);
       EXPECT_FALSE(clock.display.is_animating());
       EXPECT_EQ(clock.picture.digits, clock.get_time());

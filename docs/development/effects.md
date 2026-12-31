@@ -40,8 +40,11 @@ order can't harm the tubes.
 | "Decode" ranks the seeds of the tubes | Every tube gets its own place in the order, so there are never two at once. The seed comes from the start time. |
 | In "Decode" even and odd digits take turns | So no tube shows the same digit twice in a row, without remembering the last one |
 | "Decode" leaves dark tubes dark | With "hh:mm", random digits on the last two tubes would look like seconds |
-| "Decode" and "Rubber band" play over the running time, also without a digit effect | With a fixed target they would end with an old second. The other nixie effects are short enough at normal speed, and stay as they were. |
-| When a value or another clock face gives way to the time in the middle of a second, the target is fixed | Like with all nixie effects. The second can change meanwhile: the digit is then corrected right after the effect. |
+| In a nixie effect, the old and the new picture both go on | A copy of the digits would stand still for up to 0.9 seconds, and end with an old second. `ClockDisplay` has two layers for it, each with its own source (time, face, timer or text) and digit effect. `transition_picture()` takes each tube from one of them. |
+| The nixie effects move numbers of tubes instead of digits | So they don't have to know the pictures, and it is the same code whether the picture changes or stays. "Cathode order" and "Odometer" need the digits, so they can't be nixie effects. |
+| A dot belongs to the two tubes next to it | It moves with them in the shifts and in "Rubber band", fades with them, and changes to the new picture when the effect has passed both. A flip or a random digit doesn't make it dark. |
+| "Crossfade" blends the brighter digit of each picture | A tube can only light two digits in its slot, and each picture can already blend two with its digit effect |
+| A nixie effect that is interrupted by another one jumps to its end | A third layer would hardly ever be seen |
 | "Slot machine" and "Cathode order" as animations play without a digit effect or nixie effect | The tubes have to know where they stop |
 | "Slot machine" keeps the order 0 to 9 | That is how a reel is readable. The depth of the tube has an effect of its own. |
 | "Glints" as an animation sinks to a dim glow between the flashes and the end | The light can't get brighter than normal at 100 %, so the flashes need something darker around them |

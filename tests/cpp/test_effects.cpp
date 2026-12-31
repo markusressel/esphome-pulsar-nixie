@@ -9,7 +9,7 @@
 using namespace esphome::nixie_tubes;
 
 constexpr uint8_t _ = BLANK;
-constexpr Digits FROM{1, 2, 3, 4, 5, 6}, TO{1, 2, 3, 4, 6, 7};
+constexpr Digits FROM{1, 2, 3, 4, 5, 6}, TO{1, 2, 3, 4, 6, 7}, ALL_NEW{2, 3, 4, 5, 6, 7};
 // shortly before millis() overflows
 constexpr uint32_t START = 0xFFFFFF00;
 
@@ -96,7 +96,7 @@ TEST(Effect, FadeShowsTheOldDigitsAndThenTheNewOnes) {
 
 TEST(Effect, FadeDarkensTheChangedOrAllTubes) {
   using Levels = std::array<float, TUBE_COUNT>;
-  auto levels = [](bool every_tube, uint32_t elapsed) { return effect_fading(Effect::FADE, every_tube, FROM, TO, elapsed).levels; };
+  auto levels = [](bool every_tube, uint32_t elapsed) { return effect_fading(Effect::FADE, FROM, every_tube ? ALL_NEW : TO, elapsed).levels; };
   EXPECT_EQ(levels(false, 0), (Levels{1, 1, 1, 1, 1, 1}));
   EXPECT_EQ(levels(false, 100), (Levels{1, 1, 1, 1, 0.5f, 0.5f}));
   EXPECT_EQ(levels(false, 200), (Levels{1, 1, 1, 1, 0, 0}));
@@ -105,70 +105,161 @@ TEST(Effect, FadeDarkensTheChangedOrAllTubes) {
 }
 
 TEST(Effect, CrossfadeOnlyBlendsTheChangedDigits) {
-  const Fading fading = effect_fading(Effect::CROSSFADE, true, FROM, TO, 100);
+  const Fading fading = effect_fading(Effect::CROSSFADE, FROM, TO, 100);
   EXPECT_EQ(fading.old_digits, (Digits{_, _, _, _, 5, 6}));
   EXPECT_EQ(fading.levels, Fading{}.levels);
   EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.25f, 0.25f}));
-  EXPECT_EQ(effect_fading(Effect::CROSSFADE, true, FROM, TO, 400).shares, Fading{}.shares);
+  EXPECT_EQ(effect_fading(Effect::CROSSFADE, FROM, TO, 400).shares, Fading{}.shares);
 }
 
 TEST(Effect, DigitsAreDarkerWhileTheyFlip) {
   using Levels = std::array<float, TUBE_COUNT>;
   constexpr float F = FLIP_LEVEL;
-  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, false, FROM, TO, 499).levels, (Levels{1, 1, 1, 1, F, F}));
-  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 499).levels, (Levels{F, F, F, F, F, F}));
-  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, true, FROM, TO, 500).levels, Fading{}.levels);
-  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, false, FROM, TO, 150).levels, (Levels{1, 1, 1, 1, 1, F}));
-  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, true, FROM, TO, 150).levels, (Levels{1, F, 1, 1, 1, 1}));
-  EXPECT_EQ(effect_fading(Effect::FLIP_STAGGERED, true, FROM, TO, 200).levels, (Levels{1, F, F, 1, 1, 1}));
-  EXPECT_EQ(effect_fading(Effect::SHIFT_LEFT, true, FROM, TO, 150).levels, Fading{}.levels);
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, FROM, TO, 499).levels, (Levels{1, 1, 1, 1, F, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, FROM, ALL_NEW, 499).levels, (Levels{F, F, F, F, F, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_ALL, FROM, ALL_NEW, 500).levels, Fading{}.levels);
+  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, FROM, TO, 150).levels, (Levels{1, 1, 1, 1, 1, F}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_SEQUENCE, FROM, ALL_NEW, 150).levels, (Levels{1, F, 1, 1, 1, 1}));
+  EXPECT_EQ(effect_fading(Effect::FLIP_STAGGERED, FROM, ALL_NEW, 200).levels, (Levels{1, F, F, 1, 1, 1}));
+  EXPECT_EQ(effect_fading(Effect::SHIFT_LEFT, FROM, ALL_NEW, 150).levels, Fading{}.levels);
 }
 
 TEST(Effect, NewDigitsGlow) {
   EXPECT_EQ(play(Effect::GLOW, false).pictures, (std::vector<Digits>{TO}));
-  const Fading fading = effect_fading(Effect::GLOW, false, FROM, TO, 200);
+  const Fading fading = effect_fading(Effect::GLOW, FROM, TO, 200);
   EXPECT_EQ(fading.glow, (std::array<float, TUBE_COUNT>{0.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.25f}));
   // nothing appears
-  EXPECT_EQ(effect_fading(Effect::GLOW, false, FROM, {1, 2, 3, 4, 5, _}, 0).glow[5], 0.0f);
+  EXPECT_EQ(effect_fading(Effect::GLOW, FROM, {1, 2, 3, 4, 5, _}, 0).glow[5], 0.0f);
 }
 
-TEST(EffectOverPicture, MovesThePictureWithItsOwnEffect) {
-  Digits digits = TO;
-  Fading fading = effect_fading(Effect::CROSSFADE, false, FROM, TO, 100);
-  fading.levels[5] = 0.5f;
-  fading.glow[4] = 0.5f;
-  EXPECT_FALSE(effect_over_picture(Effect::SHIFT_LEFT, 50, digits, fading));
-  EXPECT_EQ(digits, (Digits{2, 3, 4, 6, 7, _}));
-  EXPECT_EQ(fading.old_digits[4], 6);
-  EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 0.25f, 0.25f, 1}));
-  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.5f, 1}));
-  EXPECT_EQ(fading.glow, (std::array<float, TUBE_COUNT>{0.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f}));
+/// A picture with everything that a digit effect can do to it
+static TubePicture busy_picture() {
+  TubePicture out{TO, effect_fading(Effect::CROSSFADE, FROM, TO, 100)};
+  out.fading.levels[5] = 0.5f;
+  out.fading.glow[4] = 0.5f;
+  return out;
 }
 
-TEST(EffectOverPicture, ReplacesOrDarkensDigits) {
-  Digits digits = TO;
-  Fading fading;
-  fading.levels[1] = fading.levels[5] = 0.5f;
-  EXPECT_FALSE(effect_over_picture(Effect::FLIP_SEQUENCE, 130, digits, fading));
-  EXPECT_EQ(digits, (Digits{1, 3, 3, 4, 6, 7}));
-  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{1, FLIP_LEVEL, 1, 1, 1, 0.5f}));
+TEST(TransitionPicture, MovesBothPicturesWithTheirOwnEffects) {
+  TubePicture out;
+  EXPECT_FALSE(transition_picture(Effect::SHIFT_LEFT, 50, 0, busy_picture(), {FROM, {}}, out));
+  EXPECT_EQ(out.digits, (Digits{2, 3, 4, 6, 7, _}));
+  EXPECT_EQ(out.fading.old_digits[4], 6);
+  EXPECT_EQ(out.fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 0.25f, 0.25f, 1}));
+  EXPECT_EQ(out.fading.levels, (std::array<float, TUBE_COUNT>{1, 1, 1, 1, 0.5f, 1}));
+  EXPECT_EQ(out.fading.glow, (std::array<float, TUBE_COUNT>{0.0f, 0.0f, 0.0f, 0.5f, 0.0f, 0.0f}));
 
-  digits = TO;
-  fading = {};
-  fading.levels[5] = 0.5f;
-  EXPECT_FALSE(effect_over_picture(Effect::FADE, 100, digits, fading));
-  EXPECT_EQ(digits, TO);
-  EXPECT_EQ(fading.levels, (std::array<float, TUBE_COUNT>{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.25f}));
+  EXPECT_FALSE(transition_picture(Effect::SHIFT_RIGHT, 150, 0, {FROM, {}}, busy_picture(), out));
+  EXPECT_EQ(out.digits, (Digits{7, _, 1, 2, 3, 4}));
+  EXPECT_EQ(out.fading.old_digits[0], 6);
+  EXPECT_EQ(out.fading.shares, (std::array<float, TUBE_COUNT>{0.25f, 1, 1, 1, 1, 1}));
+  EXPECT_EQ(out.fading.levels, (std::array<float, TUBE_COUNT>{0.5f, 1, 1, 1, 1, 1}));
 }
 
-TEST(EffectOverPicture, LeavesThePictureAtTheEnd) {
+TEST(TransitionPicture, EachTubeChangesWhenTheEffectHasPassed) {
+  TubePicture old_picture{{9, 9, 9, 9, 9, 9}, {}}, new_picture{TO, {}}, out;
+  old_picture.fading.levels[1] = old_picture.fading.levels[5] = new_picture.fading.levels[0] = 0.5f;
+  EXPECT_FALSE(transition_picture(Effect::FLIP_SEQUENCE, 130, 0, old_picture, new_picture, out));
+  EXPECT_EQ(out.digits, (Digits{1, 3, 9, 9, 9, 9}));
+  EXPECT_EQ(out.fading.levels, (std::array<float, TUBE_COUNT>{0.5f, FLIP_LEVEL, 1, 1, 1, 0.5f}));
+
+  EXPECT_FALSE(transition_picture(Effect::FADE, 100, 0, old_picture, new_picture, out));
+  EXPECT_EQ(out.digits, all_tubes(9));
+  EXPECT_EQ(out.fading.levels, (std::array<float, TUBE_COUNT>{0.5f, 0.25f, 0.5f, 0.5f, 0.5f, 0.25f}));
+  EXPECT_FALSE(transition_picture(Effect::FADE, 300, 0, old_picture, new_picture, out));
+  EXPECT_EQ(out.digits, TO);
+  EXPECT_EQ(out.fading.levels, (std::array<float, TUBE_COUNT>{0.25f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}));
+}
+
+TEST(TransitionPicture, CrossfadeBlendsTheBrighterDigits) {
+  // the last two tubes blend from 5 and 6 to 6 and 7, but the old digits are still brighter
+  TubePicture old_picture = busy_picture(), new_picture{{1, 2, 3, 0, 5, _}, {}}, out;
+  EXPECT_FALSE(transition_picture(Effect::CROSSFADE, 100, 0, old_picture, new_picture, out));
+  EXPECT_EQ(out.digits, new_picture.digits);
+  EXPECT_EQ(out.fading.old_digits, (Digits{_, _, _, 4, _, 6}));
+  EXPECT_EQ(out.fading.shares, (std::array<float, TUBE_COUNT>{1, 1, 1, 0.25f, 1, 0.25f}));
+  EXPECT_FLOAT_EQ(out.fading.levels[5], 0.5f * 0.75f + 0.25f);
+  // the same picture stays as it is
+  EXPECT_FALSE(transition_picture(Effect::CROSSFADE, 100, 0, old_picture, old_picture, out));
+  EXPECT_EQ(out.digits, old_picture.digits);
+  EXPECT_EQ(out.fading.old_digits, old_picture.fading.old_digits);
+  EXPECT_EQ(out.fading.shares, old_picture.fading.shares);
+}
+
+TEST(TransitionPicture, NewDigitsGlow) {
+  TubePicture out;
+  EXPECT_FALSE(transition_picture(Effect::GLOW, 200, 0, {FROM, {}}, {{1, 2, 3, 4, _, _}, {}}, out));
+  EXPECT_EQ(out.digits, (Digits{1, 2, 3, 4, _, _}));
+  EXPECT_EQ(out.fading.glow, (std::array<float, TUBE_COUNT>{0.25f, 0.25f, 0.25f, 0.25f, 0.0f, 0.0f}));
+}
+
+TEST(TransitionPicture, EndsWithTheNewPicture) {
   for (int i = 0; i < EFFECT_COUNT; i++) {
     const auto effect = static_cast<Effect>(i);
-    Digits digits = TO;
-    Fading fading;
-    EXPECT_TRUE(effect_over_picture(effect, effect_duration(effect), digits, fading)) << i;
-    EXPECT_EQ(digits, TO);
+    TubePicture out;
+    EXPECT_TRUE(transition_picture(effect, effect_duration(effect), 0, {FROM, {}}, {TO, {}}, out)) << i;
+    EXPECT_EQ(out.digits, TO);
+    for (const uint8_t dot : {0, 1}) {
+      const DotTransition change = transition_dot(effect, effect_duration(effect), 0, dot);
+      EXPECT_EQ(change.dot, dot);
+      EXPECT_EQ(change.old_level, 0.0f);
+      EXPECT_EQ(change.new_level, 1.0f);
+    }
   }
+}
+
+/// These depend on the digits
+TEST(TransitionPicture, SomeEffectsAreOnlyForDigits) {
+  for (const Effect effect : {Effect::CATHODE_ORDER, Effect::ODOMETER}) {
+    TubePicture out;
+    EXPECT_TRUE(transition_picture(effect, 0, 0, {FROM, {}}, {TO, {}}, out));
+    EXPECT_EQ(out.digits, TO);
+  }
+}
+
+/// What the dot shows, every time it changes: "o0" is the old dot 0, "n1" the new dot 1, "-" is dark
+static std::vector<std::string> play_dot(Effect effect, uint8_t dot, uint32_t seed = 0) {
+  std::vector<std::string> out;
+  for (uint32_t t = 0; t <= effect_duration(effect); t += 10) {
+    const DotTransition change = transition_dot(effect, t, seed, dot);
+    const std::string now = (change.old_level > 0 ? "o" + std::to_string(change.dot) : "") + (change.new_level > 0 ? "n" + std::to_string(change.dot) : "");
+    const std::string light = (now.empty() ? "-" : now);
+    if (out.empty() || out.back().substr(0, out.back().find('@')) != light)
+      out.push_back(light + "@" + std::to_string(t));
+  }
+  return out;
+}
+using Lights = std::vector<std::string>;
+
+TEST(TransitionDot, MovesWithTheDigits) {
+  EXPECT_EQ(play_dot(Effect::SHIFT_LEFT, 0), (Lights{"-@0", "o1@100", "-@200", "n0@600"}));
+  EXPECT_EQ(play_dot(Effect::SHIFT_LEFT, 1), (Lights{"-@0", "n0@400", "-@500", "n1@600"}));
+  EXPECT_EQ(play_dot(Effect::SHIFT_RIGHT, 0), (Lights{"-@0", "n1@400", "-@500", "n0@600"}));
+  EXPECT_EQ(play_dot(Effect::SHIFT_RIGHT, 1), (Lights{"-@0", "o0@100", "-@200", "n1@600"}));
+  // until its right digit leaves, and from when its left digit has come
+  EXPECT_EQ(play_dot(Effect::RUBBER_BAND, 0), (Lights{"o0@0", "-@120", "n0@800"}));
+  EXPECT_EQ(play_dot(Effect::RUBBER_BAND, 1), (Lights{"o1@0", "-@40", "n1@720"}));
+}
+
+TEST(TransitionDot, ChangesWhenTheEffectHasPassedBothTubes) {
+  EXPECT_EQ(play_dot(Effect::FLIP_ALL, 0), (Lights{"o0@0", "n0@500"}));
+  EXPECT_EQ(play_dot(Effect::FLIP_SEQUENCE, 0), (Lights{"o0@0", "n0@300"}));
+  EXPECT_EQ(play_dot(Effect::FLIP_SEQUENCE, 1), (Lights{"o1@0", "n1@500"}));
+  EXPECT_EQ(play_dot(Effect::FLIP_STAGGERED, 1), (Lights{"o1@0", "n1@520"}));
+  EXPECT_EQ(play_dot(Effect::GLOW, 1), (Lights{"n1@0"}));
+  for (uint32_t seed = 0; seed < 20; seed++)
+    EXPECT_EQ(play_dot(Effect::DECODE, 0, seed), (Lights{"o0@0", "n0@" + std::to_string(std::max(decode_lock(seed, 1), decode_lock(seed, 2)))}));
+}
+
+TEST(TransitionDot, FadesWithTheDigits) {
+  for (const auto &[elapsed, old_level, new_level] : {std::tuple{100U, 0.5f, 0.0f}, {300U, 0.0f, 0.5f}}) {
+    const DotTransition change = transition_dot(Effect::FADE, elapsed, 0, 1);
+    EXPECT_FLOAT_EQ(change.old_level, old_level);
+    EXPECT_FLOAT_EQ(change.new_level, new_level);
+  }
+  const DotTransition change = transition_dot(Effect::CROSSFADE, 100, 0, 1);
+  EXPECT_FLOAT_EQ(change.old_level, 0.75f);
+  EXPECT_FLOAT_EQ(change.new_level, 0.25f);
 }
 
 TEST(Effect, DurationMatchesThePictures) {
@@ -237,12 +328,12 @@ TEST(Effect, OdometerBlendsTheOtherDigits) {
   // the last 400 of 480 ms
   ASSERT_EQ(changed_digits_duration(Effect::ODOMETER, from, to), 480);
   for (const auto &[elapsed, share] : {std::pair{0, 0.0f}, std::pair{80, 0.0f}, std::pair{180, 0.25f}, std::pair{280, 0.5f}}) {
-    const Fading fading = effect_fading(Effect::ODOMETER, false, from, to, elapsed);
+    const Fading fading = effect_fading(Effect::ODOMETER, from, to, elapsed);
     EXPECT_EQ(fading.shares, (std::array<float, TUBE_COUNT>{share, 1, 1, share, share, 1})) << elapsed;
     EXPECT_EQ(fading.old_digits, (Digits{0, _, _, 9, _, _}));
     EXPECT_EQ(fading.levels, Fading{}.levels);
   }
-  EXPECT_EQ(effect_fading(Effect::ODOMETER, false, from, to, 480).shares, Fading{}.shares);
+  EXPECT_EQ(effect_fading(Effect::ODOMETER, from, to, 480).shares, Fading{}.shares);
   // without a digit that carries it is a crossfade
   EXPECT_EQ(changed_digits_duration(Effect::ODOMETER, {0, 9, 5, 9, 5, 1}, {0, 9, 5, 9, 5, 2}), 400);
   EXPECT_EQ(changed_digits_duration(Effect::ODOMETER, from, from), 0);
@@ -322,13 +413,13 @@ TEST(Effect, DecodeShowsRandomDigitsUntilThen) {
     EXPECT_NEAR(count, 200 * 5 * 60 / 10, 600);
 }
 
-TEST(EffectOverPicture, DecodeLeavesDarkTubesAlone) {
+TEST(TransitionPicture, DecodeLeavesDarkTubesAlone) {
   for (uint32_t t = 0; t < 900; t += 10) {
-    Digits digits{1, 2, 3, 4, _, _};
-    Fading fading;
-    EXPECT_FALSE(effect_over_picture(Effect::DECODE, t, digits, fading, 7));
+    TubePicture out;
+    // the last tube is dark in both, the one before it only at the end
+    EXPECT_FALSE(transition_picture(Effect::DECODE, t, 7, {{9, 9, 9, _, 9, _}, {}}, {{1, 2, 3, 4, _, _}, {}}, out));
     for (uint8_t i = 0; i < TUBE_COUNT; i++)
-      EXPECT_EQ(digits[i], i > 3 ? _ : t < decode_lock(7, i) ? decode_digit(7, i, t) : i + 1);
+      EXPECT_EQ(out.digits[i], i == 5 ? _ : t < decode_lock(7, i) ? decode_digit(7, i, t) : i == 4 ? _ : i + 1);
   }
 }
 
@@ -367,13 +458,13 @@ TEST(Animation, StartsDark) { EXPECT_EQ(Animation().update(0), all_tubes(BLANK))
 
 TEST(Animation, OnlyANewTargetStartsAnEffect) {
   Animation animation;
-  animation.show(FROM, Effect::NONE, false, START);
+  animation.show(FROM, Effect::NONE, START);
   EXPECT_EQ(animation.update(START), FROM);
   EXPECT_FALSE(animation.is_running());
-  animation.show(FROM, Effect::FLIP_ALL, true, START);
+  animation.show(FROM, Effect::FLIP_ALL, START);
   EXPECT_FALSE(animation.is_running());
 
-  animation.show(TO, Effect::FLIP_ALL, false, START);
+  animation.show(TO, Effect::FLIP_ALL, START);
   EXPECT_EQ(animation.update(START + 270), (Digits{1, 2, 3, 4, 5, 5}));
   EXPECT_TRUE(animation.is_running());
   EXPECT_EQ(animation.update(START + 500), TO);
@@ -382,8 +473,8 @@ TEST(Animation, OnlyANewTargetStartsAnEffect) {
 
 TEST(Animation, ANewTargetReplacesARunningEffect) {
   Animation animation;
-  animation.show(FROM, Effect::FLIP_ALL, true, START);
-  animation.show(TO, Effect::NONE, false, START + 10);
+  animation.show(FROM, Effect::FLIP_ALL, START);
+  animation.show(TO, Effect::NONE, START + 10);
   EXPECT_EQ(animation.update(START + 10), TO);
   EXPECT_FALSE(animation.is_running());
 }

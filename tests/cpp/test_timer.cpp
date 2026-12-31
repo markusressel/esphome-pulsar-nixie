@@ -110,10 +110,17 @@ TEST(Timer, UsesTheEffects) {
   display.set_digit_effect(Effect::FLIP_ALL);
   display.start_timer(10, 0);
   EXPECT_EQ(display.get_picture(200).digits, all_tubes(4));
-  EXPECT_EQ(display.get_picture(500).digits, (Digits{0, 0, 0, 0, 1, 0}));
-  EXPECT_EQ(display.get_picture(1000).digits, (Digits{0, 0, 0, 0, 0, 0}));
-  EXPECT_EQ(display.get_picture(1200).digits, (Digits{0, 0, 0, 0, 4, 4}));
-  EXPECT_EQ(display.get_picture(1500).digits, (Digits{0, 0, 0, 0, 0, 9}));
+  auto run = [&display](uint32_t from, uint32_t to) {
+    for (uint32_t now = from; now < to; now += 10)
+      display.get_picture(now);
+    return display.get_picture(to).digits;
+  };
+  EXPECT_EQ(run(210, 490), all_tubes(9));
+  // the first second of the timer goes on right after it
+  EXPECT_EQ(run(500, 700), (Digits{0, 0, 0, 0, 4, 4}));
+  EXPECT_EQ(run(710, 1000), (Digits{0, 0, 0, 0, 0, 9}));
+  EXPECT_EQ(run(1010, 1700), (Digits{0, 0, 0, 0, 0, 4}));
+  EXPECT_EQ(run(1710, 2000), (Digits{0, 0, 0, 0, 0, 8}));
 }
 
 TEST(Timer, TheEffectEndsWhenTheSecondChanges) {
