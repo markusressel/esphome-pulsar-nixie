@@ -50,10 +50,13 @@ TEST(ShowValues, WorksForAllThatAreSwitchedOff) {
                         Case{"pressure", {_, _, 1, 0, 1, 3}, 0.0f}, Case{"humidity", {_, _, _, _, 3, 5}, 0.0f},
                         Case{"percent", {7, 5, 0, 0, 0, 0}, 1.0f}, Case{"seconds_left", {_, 2, 1, 6, 0, 0}, 0.0f},
                         Case{"unix_time", {0, 0, 0, 0, 0, 7}, 0.0f}, Case{"binary", {0, 1, 0, 0, 1, 0}, 1.0f},
-                        Case{"countdown", {0, 0, 0, 0, 0, 3}, 1.0f}, Case{"count_up", {0, 0, 0, 0, 0, 7}, 1.0f}}) {
+                        Case{"countdown", {0, 0, 0, 0, 0, 3}, 1.0f}, Case{"count_up", {0, 0, 0, 0, 0, 7}, 1.0f},
+                        Case{"number", {_, 1, 2, 3, 4, 5}, 1.0f}}) {
     ClockDisplay display = clock_with_values();
     display.set_countdown_target(1798000010);
     display.set_count_up_start(1798000000);
+    display.set_number(12345);
+    display.set_number_dot(0, true);
     ASSERT_TRUE(display.show_values(c.name, 5000, 0)) << c.name;
     EXPECT_EQ(display.get_picture(0).digits, c.digits) << c.name;
     EXPECT_EQ(display.get_dot_level(0, 0), c.dots) << c.name;

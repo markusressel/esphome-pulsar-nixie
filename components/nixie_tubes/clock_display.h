@@ -115,6 +115,9 @@ class ClockDisplay {
   /// Unix time
   void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
   void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
+  /// Up to 999999
+  void set_number(uint32_t value) { this->number_.value = value; }
+  void set_number_dot(uint8_t dot, bool on) { this->number_.dots[dot] = on; }
   /// Without them the last two tubes and the dot before them stay dark
   void set_show_seconds(bool show) {
     this->show_seconds_ = show;
@@ -671,8 +674,10 @@ class ClockDisplay {
       this->show_(digits, this->get_late_effect_(digits), false, now);
     } else if (this->get_shown_face_(now, face)) {
       // a face doesn't interrupt an effect: some change faster than it ends
-      if (!this->animation_.is_running())
-        this->show_(face.digits, face.with_effect ? this->get_late_effect_(face.digits) : Effect::NONE, false, now);
+      if (!this->animation_.is_running()) {
+        const Effect effect = face.steady ? this->digit_effect_ : this->get_late_effect_(face.digits);
+        this->show_(face.digits, face.with_effect ? effect : Effect::NONE, false, now);
+      }
     } else if (this->value_ == Value::NONE) {
       this->show_(this->time_, this->get_late_effect_(this->time_), false, now);
     }
@@ -702,7 +707,7 @@ class ClockDisplay {
       return true;
     }
     const Moment moment{hour, minute, second, 0, this->moment_.timestamp + 1};
-    if (!face.with_effect)
+    if (!face.with_effect || face.steady)
       return false;
     // always there: a face with an effect doesn't end with the next second
     get_face(this->value_ == Value::FACE ? this->shown_face_ : this->face_, moment, this->countdown_target_,
@@ -747,6 +752,7 @@ class ClockDisplay {
     Moment moment = this->moment_;
     moment.milliseconds = now - this->second_start_;
     moment.noise = this->noise_.get_digits();
+    moment.number = this->number_;
     return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
   }
   bool is_noise_shown_() const {
@@ -1103,6 +1109,7 @@ class ClockDisplay {
   Face extra_face_{Face::TIME};
   uint32_t countdown_target_{0};
   uint32_t count_up_start_{0};
+  ChosenNumber number_{};
   bool show_seconds_{true};
   DotsMode dots_mode_{DotsMode::EVERY_2_SECONDS};
   std::optional<DotsMode> face_dots_mode_;

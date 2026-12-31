@@ -14,7 +14,7 @@ data:
 |---|---|
 | `date` | The date |
 | `temperature`, `pressure`, `humidity` | The values of the sensor in the clock |
-| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary`, `count_up`, `noise` | A clock face |
+| `countdown`, `percent`, `seconds_left`, `unix_time`, `binary`, `count_up`, `noise`, `number` | A clock face |
 
 - `values` takes up to ten names, separated by commas. They come one after the other.
 - `seconds` is how long each of them stays, from 1 to 86400.

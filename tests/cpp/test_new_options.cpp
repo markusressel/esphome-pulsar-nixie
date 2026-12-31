@@ -589,7 +589,7 @@ TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10401)), 0.5f);
 }
 
-constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP};
+constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP, Face::NUMBER};
 
 /// Shows a face in an even second that starts at 10000, with a countdown and a count up of a few hours
 ClockDisplay with_face(Face face) {
@@ -597,6 +597,7 @@ ClockDisplay with_face(Face face) {
   clock.display.set_face(face, clock.now);
   clock.display.set_countdown_target(1798010000);
   clock.display.set_count_up_start(1797990000);
+  clock.display.set_number_dot(1, true);
   clock.display.set_time(12, 0, 10, 10000, 1798000000);
   return clock.display;
 }

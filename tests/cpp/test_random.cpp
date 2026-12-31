@@ -165,6 +165,8 @@ class RandomClock {
         display.set_geiger(this->below_(3) > 0);
         display.set_geiger_rate(1 + this->below_(600));
         display.set_geiger_intensity(this->below_(101));
+        display.set_number(this->below_(1000000));
+        display.set_number_dot(this->below_(DOT_COUNT), this->below_(2) > 0);
         break;
       case 39: display.show_random(this->below_(10), this->below_(2000), this->below_(3000), now); break;
       case 35: display.set_dots_fade_length(this->below_(1001)); break;

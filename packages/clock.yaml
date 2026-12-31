@@ -17,6 +17,9 @@ esphome:
     - id: values_device
       name: NixiePixel Values
       relation: child
+    - id: faces_device
+      name: NixiePixel Clock Faces
+      relation: child
     - id: brightness_device
       name: NixiePixel Brightness
       relation: child
@@ -105,7 +108,7 @@ api:
               - api.respond:
                   success: false
                   error_message: >-
-                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary, count_up and noise,
+                    Not possible: use up to 10 of date, temperature, pressure, humidity, countdown, percent, seconds_left, unix_time, binary, count_up, noise and number,
                     separated by commas, and 1 to 86400 seconds. Each value has to be known, and a temperature can't be below 0.
     # Dice, lottery numbers and so on, see docs/guides/show-values.md. Answers with the number.
     - action: show_random
@@ -319,6 +322,29 @@ switch:
       - lambda: id(tubes).set_show_humidity(true);
     turn_off_action:
       - lambda: id(tubes).set_show_humidity(false);
+  # The dots of the face "Number"
+  - platform: template
+    name: Number Left Dot
+    device_id: faces_device
+    icon: mdi:circle-small
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_number_dot(0, true);
+    turn_off_action:
+      - lambda: id(tubes).set_number_dot(0, false);
+  - platform: template
+    name: Number Right Dot
+    device_id: faces_device
+    icon: mdi:circle-small
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_number_dot(1, true);
+    turn_off_action:
+      - lambda: id(tubes).set_number_dot(1, false);
   - platform: template
     name: Wake Fade
     device_id: effects_device
@@ -823,6 +849,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_intensity(x);
+  # What the face "Number" shows
+  - platform: template
+    name: Number
+    device_id: faces_device
+    icon: mdi:numeric
+    entity_category: config
+    min_value: 0
+    max_value: 999999
+    step: 1
+    mode: box
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_number(x);
   - platform: template
     name: Dots Blink Duration
     device_id: effects_device
@@ -1008,7 +1049,7 @@ select:
     name: Clock Face
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise]
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number]
     initial_option: Time
     restore_value: true
     optimistic: true
@@ -1020,7 +1061,7 @@ select:
     device_id: values_device
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise]
+    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number]
     initial_option: "Off"
     restore_value: true
     optimistic: true
@@ -1030,6 +1071,7 @@ select:
   - platform: template
     id: countdown_to
     name: Countdown To
+    device_id: faces_device
     icon: mdi:calendar-star
     entity_category: config
     options: [New Year, Countdown Date]
@@ -1051,7 +1093,7 @@ select:
   # On the clock faces. "Automatic": each face has its own dots.
   - platform: template
     name: Clock Face Dots
-    device_id: effects_device
+    device_id: faces_device
     icon: mdi:dots-horizontal
     entity_category: config
     options: [Automatic, Every 2 seconds, Every second, Always on, "Off", Pendulum, Blip]
@@ -1221,6 +1263,7 @@ datetime:
   - platform: template
     id: countdown_date
     name: Countdown Date
+    device_id: faces_device
     type: datetime
     icon: mdi:calendar-clock
     entity_category: config
@@ -1231,6 +1274,7 @@ datetime:
   - platform: template
     id: count_up_since
     name: Count Up Since
+    device_id: faces_device
     type: datetime
     icon: mdi:calendar-start
     entity_category: config

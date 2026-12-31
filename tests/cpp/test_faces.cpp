@@ -112,6 +112,23 @@ TEST(Face, BinaryTakesTurns) {
   EXPECT_EQ(seconds.dots, (Dots{false, true}));
 }
 
+TEST(Face, NumberFillsUpWithZerosAfterADot) {
+  struct Case {
+    uint32_t value;
+    Dots dots;
+    Digits digits;
+  };
+  for (const Case &c : {Case{0, NO_DOTS, {_, _, _, _, _, 0}}, Case{42, NO_DOTS, {_, _, _, _, 4, 2}},
+                        Case{999999, NO_DOTS, all_tubes(9)}, Case{5, {false, true}, {_, _, _, 0, 0, 5}},
+                        Case{2150, {false, true}, {_, _, 2, 1, 5, 0}}, Case{5, {true, false}, {_, 0, 0, 0, 0, 5}},
+                        Case{5, BOTH_DOTS, {_, 0, 0, 0, 0, 5}}, Case{123456, BOTH_DOTS, {1, 2, 3, 4, 5, 6}}}) {
+    const FacePicture out = picture(Face::NUMBER, {12, 0, 0, 0, NOW, {}, {c.value, c.dots}});
+    EXPECT_EQ(out.digits, c.digits) << c.value;
+    EXPECT_EQ(out.dots, c.dots) << c.value;
+    EXPECT_TRUE(out.with_effect);
+  }
+}
+
 static ClockDisplay awake_display() {
   ClockDisplay display;
   display.set_brightness(1.0f);
@@ -188,6 +205,39 @@ TEST(ShowFace, TheTimeIsShownUntilTheCountUpStarts) {
   EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 1, 5, 9, 5, 9}));
   display.set_time(12, 0, 1, 3000, NOW + 1);
   EXPECT_EQ(display.get_picture(3000).digits, (Digits{0, 0, 0, 0, 0, 1}));
+}
+
+TEST(ShowFace, ANewNumberComesWithTheWholeDigitEffectAtAnyTime) {
+  // 0.6 s for six digits, which is too long for a digit that changes late in its second
+  for (const uint32_t change : {1100, 1600, 1990}) {
+    ClockDisplay display = awake_display();
+    display.set_face(Face::NUMBER, 0);
+    display.set_number(111111);
+    display.set_time(12, 0, 0, 1000);
+    uint32_t now = 1000;
+    auto run_to = [&](uint32_t end) {
+      for (; now < end; now += 10) {
+        display.set_time(12, 0, now / 1000 - 1, now);
+        display.get_picture(now);
+      }
+      return display.get_picture(end).digits;
+    };
+    EXPECT_EQ(run_to(change), all_tubes(1));
+    display.set_digit_effect(Effect::FLIP_SEQUENCE);
+    EXPECT_FALSE(display.is_animating());
+    display.set_number(222222);
+    display.get_picture(change);
+    EXPECT_TRUE(display.is_animating());
+    // the first tube is done, the last one hasn't started
+    const Digits half = run_to(change + 300);
+    EXPECT_EQ(half[0], 2);
+    EXPECT_EQ(half[5], 1);
+    EXPECT_EQ(run_to(change + 650), all_tubes(2));
+    EXPECT_FALSE(display.is_animating());
+    // nothing moves with the next seconds
+    EXPECT_EQ(run_to(change + 3000), all_tubes(2));
+    EXPECT_FALSE(display.is_animating());
+  }
 }
 
 TEST(ShowFace, IsAlsoAValue) {

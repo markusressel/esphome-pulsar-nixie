@@ -15,11 +15,12 @@ The clock can show more than the time:
 | Binary | Hours, minutes and seconds in binary, for 2 seconds each | `010010` for the hours |
 | Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
 | Noise | Six random digits, each tube changes on its own | |
+| Number | A number that you or an automation sets | |
 
-**Clock Face Dots** on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:
+The settings of the faces are on the device "NixiePixel Clock Faces". **Clock Face Dots** chooses the dots of the faces, also of the extra face:
 
 - "Automatic" (the default): each face has its own dots. They are steady where they separate numbers, tell the unit in "Binary", and are
-  dark in the others.
+  dark in the others. "Number" has a switch for each dot.
 - Every other option is one of [**Dots Blink**](animations.md#time-and-dots), and works on all faces, independently of the dots of the time.
   "Pendulum" or "Blip" show the seconds passing on "Seconds left today", for example. With "Binary" you then no longer see which unit it is.
 
@@ -47,6 +48,37 @@ again, set it to now.
 It uses the same units as the countdown: hours, minutes and seconds in the first 100 hours, then days, hours and minutes, and from 100 days
 on only the days. A day is 24 hours, so a new one starts at the time of day you chose, an hour later or earlier after a change to or from
 summer time. While the date is in the future, the clock shows the time.
+
+## Number
+
+Shows the **Number** you set, from 0 to 999999. It stays after a restart. A new number comes with the **Digit Effect**, on the digits that change.
+
+**Number Left Dot** and **Number Right Dot** light the dots before the last four and before the last two digits, if **Clock Face Dots** is
+"Automatic". After a dot the number is filled up with zeros:
+
+| Number | Dots | Tubes |
+|---|---|---|
+| 42 | Off | `42` |
+| 2150 | Right | `21.50` |
+| 5 | Right | `0.05` |
+| 311226 | Both | `31.12.26` |
+
+An automation can count something, e.g. the unread messages:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.unread_messages
+actions:
+  - action: number.set_value
+    target:
+      entity_id: number.nixiepixel_clock_faces_number
+    data:
+      value: "{{ states('sensor.unread_messages') | int(0) }}"
+```
+
+The same number for weeks wears the tubes unevenly. Show it as the extra face then, or see [Digit cleaning](digit-cleaning.md). For something
+that should only be there for a moment, use [`show_text`](show-text.md).
 
 ## Binary
 
