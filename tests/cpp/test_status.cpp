@@ -767,7 +767,7 @@ TEST(Status, AHintIsLeftOutIfSomethingElseIsOnTheTubes) {
       {"value", 29,
        [](ClockDisplay &d, uint32_t) {
          d.set_display_interval(0);
-         d.set_extra_face(Face::BINARY);
+         d.set_extra_face(Face::BINARY, true);
          d.set_display_effect(Effect::FLIP_ALL);
          d.set_effect_speed(2);
        }},
@@ -836,7 +836,7 @@ TEST_P(StatusSchedule, HintsNeverHideWhatItShows) {
         display->set_temperature_unit(values & 2 ? TemperatureUnit::CELSIUS : TemperatureUnit::OFF);
         display->set_pressure_unit(values & 4 ? PressureUnit::MBAR : PressureUnit::OFF);
         display->set_show_humidity(values & 8);
-        display->set_extra_face(values & 16 ? Face::BINARY : Face::TIME);
+        display->set_extra_face(Face::BINARY, values & 16);
       }
       int hints = 0;
       bool was_hint = false;

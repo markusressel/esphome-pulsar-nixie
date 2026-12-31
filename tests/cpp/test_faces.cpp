@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <vector>
+
 #include "clock_display.h"
 
 using namespace esphome::nixie_tubes;
@@ -244,7 +246,7 @@ TEST(ShowFace, IsAlsoAValue) {
   ClockDisplay display = awake_display();
   display.set_show_humidity(true);
   display.set_humidity(34);
-  display.set_extra_face(Face::BINARY);
+  display.set_extra_face(Face::BINARY, true);
   auto tick = [&display](uint8_t second) {
     const uint32_t now = 1000 * second;
     display.set_time(12, 5, second, now);
@@ -261,10 +263,63 @@ TEST(ShowFace, IsAlsoAValue) {
   tick(38);
   EXPECT_EQ(display.get_picture(38000).digits, (Digits{1, 2, 0, 5, 3, 8}));
   // back to the face instead of the time
-  display.set_extra_face(Face::TIME);
+  display.set_extra_face(Face::BINARY, false);
   display.set_face(Face::SECONDS_LEFT, 0);
   display.set_time(12, 6, 30, 90000);
   EXPECT_EQ(display.get_picture(92000).digits, number_digits(86400 - 12 * 3600 - 6 * 60 - 30, 1));
+}
+
+/// The digits in the middle of what comes in each of the next `turns` minutes, and how long it stays in seconds
+static std::vector<std::pair<Digits, uint32_t>> get_turns(ClockDisplay &display, uint32_t &minute, uint32_t turns) {
+  std::vector<std::pair<Digits, uint32_t>> out;
+  for (const uint32_t end = minute + turns; minute < end; minute++) {
+    out.emplace_back(all_tubes(BLANK), 0);
+    for (uint32_t second = 0; second < 60; second++) {
+      const uint32_t now = (minute * 60 + second) * 1000;
+      display.set_time(12, minute, second, now, NOW + minute * 60 + second);
+      const Digits digits = display.get_picture(now + 100).digits;
+      display.get_picture(now + 990);
+      if (second >= 30 && digits != digit_pairs(12, minute, second) && digits != number_digits(77, 1)) {
+        out.back().second++;
+        if (second == 31)
+          out.back().first = digits;
+      }
+    }
+  }
+  return out;
+}
+
+TEST(ShowFace, TheExtraFacesTakeTurns) {
+  ClockDisplay display = awake_display();
+  // every minute
+  display.set_display_interval(1);
+  uint32_t minute = 1;
+  using Turns = std::vector<std::pair<Digits, uint32_t>>;
+  const auto left = [](uint32_t at) { return number_digits(43200 - at * 60 - 31, 1); };
+  const Digits number = number_digits(42, 1);
+  EXPECT_EQ(get_turns(display, minute, 1), (Turns{{all_tubes(BLANK), 0}}));
+
+  display.set_number(42);
+  display.set_extra_face(Face::NUMBER, true);
+  display.set_extra_face(Face::SECONDS_LEFT, true);
+  // over, and not started yet: they have no turn
+  display.set_extra_face(Face::COUNTDOWN, true);
+  display.set_countdown_target(NOW - 1000);
+  display.set_extra_face(Face::COUNT_UP, true);
+  display.set_count_up_start(NOW + 100000);
+  EXPECT_EQ(get_turns(display, minute, 3), (Turns{{left(2), 6}, {number, 6}, {left(4), 6}}));
+
+  // one that is there all the time has no turn either
+  display.set_extra_face_duration(10);
+  display.set_face(Face::NUMBER, minute * 60000);
+  display.set_number(77);
+  EXPECT_EQ(get_turns(display, minute, 2), (Turns{{left(5), 10}, {left(6), 10}}));
+
+  // only one is left
+  display.set_face(Face::TIME, minute * 60000);
+  display.set_number(42);
+  display.set_extra_face(Face::SECONDS_LEFT, false);
+  EXPECT_EQ(get_turns(display, minute, 2), (Turns{{number, 10}, {number, 10}}));
 }
 
 TEST(ShowFace, TheTimerAndATextGoFirst) {

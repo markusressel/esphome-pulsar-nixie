@@ -3,8 +3,8 @@
 The clock can show more than the time:
 
 - **Clock Face** on the device "NixiePixel" replaces the time.
-- **Show Extra Face** on the device "NixiePixel Values" shows a face for 6 seconds, as often as **Show Every** says, after the date and the
-  values of the sensor.
+- The switches on the device "NixiePixel Clock Faces", from **Show Countdown** to **Show Number**, show faces for a moment. They
+  [take turns](#taking-turns), without an automation.
 
 | Face | Shows | At 18:00:00 |
 |---|---|---|
@@ -17,7 +17,7 @@ The clock can show more than the time:
 | Noise | Six random digits, each tube changes on its own | |
 | Number | A number that you or an automation sets | |
 
-The settings of the faces are on the device "NixiePixel Clock Faces". **Clock Face Dots** chooses the dots of the faces, also of the extra face:
+The settings of the faces are on the device "NixiePixel Clock Faces" as well. **Clock Face Dots** chooses the dots of all faces:
 
 - "Automatic" (the default): each face has its own dots. They are steady where they separate numbers, tell the unit in "Binary", and are
   dark in the others. "Number" has a switch for each dot.
@@ -27,6 +27,18 @@ The settings of the faces are on the device "NixiePixel Clock Faces". **Clock Fa
 The zeros at the end of a countdown always blink together with their dots.
 
 A [timer](timer.md) and a [text](show-text.md) go first.
+
+## Taking turns
+
+Switch on as many faces as you like. Each time that **Show Every** on "NixiePixel Values" says, the clock shows one of them, after the date and
+the values of the sensor. The next time it is the next one, in the order of the table. With "1 minute" and three faces you see each of them
+every 3 minutes.
+
+**Clock Face Duration** is how long a face stays, from 2 to 60 seconds. The default of 6 seconds is enough for all three parts of "Binary".
+Keep it well below **Show Every**: a face that is still there when the next one is due takes its turn away.
+
+Some faces are left out: the one that you have chosen as the **Clock Face**, a countdown that is over, and a count up that hasn't
+started.
 
 ## Countdown
 
@@ -77,7 +89,7 @@ actions:
       value: "{{ states('sensor.unread_messages') | int(0) }}"
 ```
 
-The same number for weeks wears the tubes unevenly. Show it as the extra face then, or see [Digit cleaning](digit-cleaning.md). For something
+The same number for weeks wears the tubes unevenly. Better let it [take turns](#taking-turns), or see [Digit cleaning](digit-cleaning.md). For something
 that should only be there for a moment, use [`show_text`](show-text.md).
 
 ## Binary
@@ -88,7 +100,7 @@ stand for 32, 16, 8, 4, 2 and 1.
 As the permanent face, "Crossfade", "Fade", "Glow" or "Odometer" (which only blends 0 and 1) suit it better as the **Digit Effect**: the flips run
 through 2 to 9, and "Cathode order" through 3, 7 and 9, which are no binary digits.
 
-As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
+As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better let it [take turns](#taking-turns), or see
 [Digit cleaning](digit-cleaning.md).
 
 ## Noise

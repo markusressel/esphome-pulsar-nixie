@@ -61,8 +61,8 @@ Nothing that you start is hidden. These are always visible, and the state comes 
 
 A state hides the time, the [clock faces](clock-faces.md) and the values on a schedule. They go on underneath. What only comes for a
 moment at second 53 is left out if anything but the time or a clock face is on the tubes. That can happen every minute: with all four
-values and an extra face, the nixie effect "Decode" with an **Effect Speed** of 60 % or less (or "Rubber band" with 55 % or less), the time only comes back
-after second 53.
+values and a clock face for 6 seconds, the nixie effect "Decode" with an **Effect Speed** of 60 % or less (or "Rubber band" with 55 % or less), the time only comes back
+after second 53. A longer **Clock Face Duration** does that too.
 
 While "Tubes" is off, no state is shown. Switched on during a state, the tubes show it at once, without the wake animation.
 

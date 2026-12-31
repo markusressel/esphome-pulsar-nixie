@@ -324,7 +324,8 @@ The timer, the date and a text have their own dots. The [clock faces](clock-face
 Humidity** show the values for 2 seconds each, in this order, as often as **Show Every** says. They come and go with the nixie effect.
 The dots are lit with the date, and dark with the other values.
 
-**Show Extra Face** adds one of the [clock faces](clock-faces.md) at the end, for 6 seconds.
+The [clock faces](clock-faces.md#taking-turns) that you switch on come at the end, one of them each time, for 6 seconds or your **Clock Face
+Duration**.
 
 The more you show, the longer **Show Every** should be. All four values and a face hide the time for about 17 seconds with a flip or
 shift as the nixie effect, and for about 19 seconds with "Decode" or "Rubber band". The default of 1 minute is fine for one or two

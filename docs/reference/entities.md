@@ -63,8 +63,13 @@ the entities.
 
 ## NixiePixel Clock Faces
 
-The settings of the [clock faces](../guides/clock-faces.md), for **Clock Face** on "NixiePixel" and **Show Extra Face** on "NixiePixel Values".
+The [clock faces](../guides/clock-faces.md) that come now and then, and the settings of all faces. **Clock Face** on "NixiePixel" chooses the
+one that is there all the time.
 
+- **Show Countdown**, **Show Percent of the Day**, **Show Seconds Left Today**, **Show Unix Time**, **Show Binary**, **Show Count Up**,
+  **Show Noise**, **Show Number**: the faces that [take turns](../guides/clock-faces.md#taking-turns), one of them as often as **Show Every** on
+  "NixiePixel Values" says. All off by default.
+- **Clock Face Duration**: how long each of them stays, 6 seconds by default.
 - **Clock Face Dots**: when the dots light up on the faces. "Automatic" by default: each face has its own dots. The other options are those of
   **Dots Blink**.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the face "Countdown".
@@ -80,7 +85,7 @@ What the clock shows now and then instead of the time, see
 - **Show Every**: how often the values below come, and the **Nixie Effect**, also without a value.
 - **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: each for 2 seconds. They
   come and go with the nixie effect.
-- **Show Extra Face**: a [clock face](../guides/clock-faces.md) after them, for 6 seconds.
+- The [clock faces](#nixiepixel-clock-faces) that you switch on come after them.
 
 ## NixiePixel Timer
 

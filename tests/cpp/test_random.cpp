@@ -55,6 +55,7 @@ class RandomClock {
     this->display_.set_show_seconds(true);
     this->display_.set_effect_speed(70 + this->below_(100));
     this->display_.set_switch_speed(100);
+    this->display_.set_extra_face_duration(6);
     this->display_.set_brightness(1.0f);
     this->display_.set_awake(true, this->now_);
     this->inputs_ = {.wifi = true, .address = 42, .set_up = true};
@@ -118,7 +119,7 @@ class RandomClock {
       case 4: display.show_values("date,binary,humidity,unix_time", this->below_(3000), now); break;
       case 5: display.show_values("", 0, now); break;
       case 6: display.set_face(static_cast<Face>(this->below_(FACE_COUNT)), this->now_); break;
-      case 7: display.set_extra_face(static_cast<Face>(this->below_(FACE_COUNT))); break;
+      case 7: display.set_extra_face(static_cast<Face>(this->below_(FACE_COUNT)), this->below_(3) > 0); break;
       case 8: display.set_digit_effect(this->random_digit_effect_()); break;
       case 9: display.set_display_effect(static_cast<Effect>(this->below_(EFFECT_COUNT))); break;
       case 10: display.set_effect_speed(10 + this->below_(400)); break;
@@ -165,6 +166,7 @@ class RandomClock {
         display.set_geiger(this->below_(3) > 0);
         display.set_geiger_rate(1 + this->below_(600));
         display.set_geiger_intensity(this->below_(101));
+        display.set_extra_face_duration(2 + this->below_(59));
         display.set_number(this->below_(1000000));
         display.set_number_dot(this->below_(DOT_COUNT), this->below_(2) > 0);
         break;

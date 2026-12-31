@@ -322,6 +322,95 @@ switch:
       - lambda: id(tubes).set_show_humidity(true);
     turn_off_action:
       - lambda: id(tubes).set_show_humidity(false);
+  # The clock faces that take turns, one of them after the values each time
+  - platform: template
+    name: Show Countdown
+    device_id: faces_device
+    icon: mdi:calendar-star
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::COUNTDOWN, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::COUNTDOWN, false);
+  - platform: template
+    name: Show Percent of the Day
+    device_id: faces_device
+    icon: mdi:percent
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::PERCENT, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::PERCENT, false);
+  - platform: template
+    name: Show Seconds Left Today
+    device_id: faces_device
+    icon: mdi:timer-sand
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::SECONDS_LEFT, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::SECONDS_LEFT, false);
+  - platform: template
+    name: Show Unix Time
+    device_id: faces_device
+    icon: mdi:clock-digital
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::UNIX, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::UNIX, false);
+  - platform: template
+    name: Show Binary
+    device_id: faces_device
+    icon: mdi:code-brackets
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::BINARY, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::BINARY, false);
+  - platform: template
+    name: Show Count Up
+    device_id: faces_device
+    icon: mdi:calendar-start
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::COUNT_UP, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::COUNT_UP, false);
+  - platform: template
+    name: Show Noise
+    device_id: faces_device
+    icon: mdi:dice-multiple
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NOISE, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NOISE, false);
+  - platform: template
+    name: Show Number
+    device_id: faces_device
+    icon: mdi:numeric
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NUMBER, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NUMBER, false);
   # The dots of the face "Number"
   - platform: template
     name: Number Left Dot
@@ -849,6 +938,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_intensity(x);
+  # Of the faces that take turns
+  - platform: template
+    name: Clock Face Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 2
+    max_value: 60
+    step: 1
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(x);
   # What the face "Number" shows
   - platform: template
     name: Number
@@ -1056,18 +1160,6 @@ select:
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_face(static_cast<nixie_tubes::Face>(i), millis());
-  - platform: template
-    name: Show Extra Face
-    device_id: values_device
-    icon: mdi:clock-star-four-points-outline
-    entity_category: config
-    options: ["Off", Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number]
-    initial_option: "Off"
-    restore_value: true
-    optimistic: true
-    on_value:
-      # in the order of the enum
-      - lambda: id(tubes).set_extra_face(static_cast<nixie_tubes::Face>(i));
   - platform: template
     id: countdown_to
     name: Countdown To

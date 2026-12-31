@@ -110,8 +110,9 @@ class ClockDisplay {
         !this->timer_active_)
       this->show_time_again_(now);
   }
-  /// A face among the values, for 6 s. TIME means none.
-  void set_extra_face(Face face) { this->extra_face_ = face; }
+  /// The faces that take turns after the values: one of them each time that the values are due
+  void set_extra_face(Face face, bool on) { this->extra_faces_[static_cast<uint8_t>(face)] = on; }
+  void set_extra_face_duration(uint16_t seconds) { this->extra_face_duration_ = seconds * 1000; }
   /// Unix time
   void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
   void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
@@ -615,7 +616,7 @@ class ClockDisplay {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
-    const uint32_t duration = this->requested_ ? this->request_duration_ : this->value_ == Value::FACE ? FACE_MS : VALUE_MS;
+    const uint32_t duration = this->requested_ ? this->request_duration_ : this->value_ == Value::FACE ? this->extra_face_duration_ : VALUE_MS;
     return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + duration;
   }
   Digits get_time_digits_(uint8_t hour, uint8_t minute, uint8_t second) const {
@@ -892,11 +893,23 @@ class ClockDisplay {
       }
     }
   }
+  /// The next one that is switched on and has something to show, and isn't there all the time anyway. TIME if there is none.
+  Face get_next_extra_face_(uint32_t now) const {
+    FacePicture picture;
+    for (uint8_t i = 1; i <= FACE_COUNT; i++) {
+      const uint8_t next = (static_cast<uint8_t>(this->last_extra_face_) + i) % FACE_COUNT;
+      const Face face = static_cast<Face>(next);
+      if (this->extra_faces_[next] && face != this->face_ && this->get_face_(face, now, picture))
+        return face;
+    }
+    return Face::TIME;
+  }
   /// Whether the schedule has a value to show
   bool has_value_(uint32_t now) const {
     Digits digits;
+    const Face extra_face = this->get_next_extra_face_(now);
     return std::any_of(SCHEDULE.begin(), SCHEDULE.end(), [&](Value value) {
-      return this->get_value_digits_({value, this->extra_face_}, false, now, digits);
+      return this->get_value_digits_({value, extra_face}, false, now, digits);
     });
   }
   /// Whether the next second brings a value instead of the time or the face
@@ -924,9 +937,13 @@ class ClockDisplay {
       }
       return false;
     }
+    const Face extra_face = this->get_next_extra_face_(now);
     for (const Value value : SCHEDULE) {
-      if (value > last && this->show_value_({value, this->extra_face_}, now))
+      if (value > last && this->show_value_({value, extra_face}, now)) {
+        if (value == Value::FACE)
+          this->last_extra_face_ = extra_face;
         return true;
+      }
     }
     return false;
   }
@@ -1000,8 +1017,6 @@ class ClockDisplay {
   static constexpr uint8_t UNKNOWN = 255;
   static constexpr uint32_t VALUE_MS = 2000;
   static constexpr uint32_t MAX_EFFECT_DELAY_MS = 100;
-  /// Enough for all turns of the binary time
-  static constexpr uint32_t FACE_MS = 6000;
   /// 12 hours, like in the original firmware
   static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
   static constexpr uint32_t AUTOMATIC_CLEANING_MS = 60000;
@@ -1106,7 +1121,11 @@ class ClockDisplay {
   float dots_scale_{1.0f};
   Moment moment_{};
   Face face_{Face::TIME};
-  Face extra_face_{Face::TIME};
+  /// By their number
+  std::array<bool, FACE_COUNT> extra_faces_{};
+  Face last_extra_face_{Face::TIME};
+  /// Enough for all turns of the binary time
+  uint32_t extra_face_duration_{6000};
   uint32_t countdown_target_{0};
   uint32_t count_up_start_{0};
   ChosenNumber number_{};

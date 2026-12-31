@@ -27,6 +27,7 @@ enum class Face : uint8_t {
   NOISE,         // random digits
   NUMBER,        // one that somebody sets
 };
+constexpr uint8_t FACE_COUNT = static_cast<uint8_t>(Face::NUMBER) + 1;
 
 /// What NUMBER shows
 struct ChosenNumber {

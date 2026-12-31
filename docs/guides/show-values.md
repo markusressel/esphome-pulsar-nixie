@@ -22,7 +22,7 @@ data:
 
 ## On cue or on a schedule
 
-The settings **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity** and **Show Extra Face** are for the
+The settings **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity** and the switches of the clock faces are for the
 [schedule](animations.md#date-temperature-pressure-and-humidity). The action also works while they are "Off", so set them to "Off" if the values
 should only come on cue.
 
