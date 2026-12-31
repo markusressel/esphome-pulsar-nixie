@@ -148,7 +148,12 @@ class RandomClock {
         display.set_twelve_hours(this->below_(2));
         display.set_leading_zero(static_cast<LeadingZero>(this->below_(3)));
         break;
-      case 21: display.set_countdown_target(1798000000 + this->below_(90000)); break;
+      case 21:
+        // often near its end
+        display.set_countdown_target(1798000000 + (this->below_(2) ? this->below_(90000) : this->second_of_day_ + this->below_(90)));
+        display.set_countdown_hundredths(this->below_(3601));
+        display.set_countdown_count_up(this->below_(3) * this->below_(200));
+        break;
       case 22: this->second_of_day_ = this->below_(86400); break;  // the clock is set
       case 23: display.clear(now); break;
       case 24: display.set_fade_minimum(this->below_(200)); break;

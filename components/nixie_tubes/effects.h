@@ -400,6 +400,13 @@ struct TubePicture {
   Fading fading;
   /// The brighter one of two digits that blend
   uint8_t get_main_digit(uint8_t tube) const { return this->fading.shares[tube] < 0.5f ? this->fading.old_digits[tube] : this->digits[tube]; }
+  /// Another digit, without a digit effect
+  void set_tube(uint8_t tube, uint8_t digit) {
+    this->digits[tube] = digit;
+    this->fading.levels[tube] = this->fading.shares[tube] = 1.0f;
+    this->fading.old_digits[tube] = BLANK;
+    this->fading.glow[tube] = 0.0f;
+  }
 };
 
 /// The effects of the whole display get these instead of digits: which tube of which picture is there, the old or the new one
@@ -447,10 +454,8 @@ inline bool transition_picture(Effect effect, uint32_t elapsed, uint32_t seed, c
     if (effect == Effect::DECODE && old_picture.digits[i] == BLANK && new_picture.digits[i] == BLANK)
       continue;
     if (frame[i] < FIRST_OLD_TUBE) {
-      out.digits[i] = frame[i];
+      out.set_tube(i, frame[i]);
       out.fading.levels[i] = fading.levels[i];
-      out.fading.shares[i] = 1.0f;
-      out.fading.glow[i] = 0.0f;
       continue;
     }
     const bool is_old = frame[i] < FIRST_NEW_TUBE;

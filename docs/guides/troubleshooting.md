@@ -48,7 +48,8 @@ the clock got power, and once a minute after 5 minutes.
 ## The clock restarts now and then
 
 It restarts by itself after 10 minutes without Wi-Fi, and after an hour without Home Assistant. It waits for the end of a timer, of a
-digit cleaning by hand, and of a text or values with a duration. **Reset Reason** and **Wi-Fi Disconnects**
+digit cleaning by hand, and of a text or values with a duration, and for the end of a
+[countdown](clock-faces.md#nothing-gets-in-the-way). **Reset Reason** and **Wi-Fi Disconnects**
 show what happened.
 
 ## Entities changed after an update

@@ -59,6 +59,9 @@ Nothing that you start is hidden. These are always visible, and the state comes 
 - the [digit cleaning](digit-cleaning.md), by hand and automatic
 - **Calibration**
 
+The clock also shows no state around the end of a [countdown](clock-faces.md#nothing-gets-in-the-way) that is the **Main Clock Face**: from a minute before
+zero to a minute after it.
+
 A state hides the time and the [clock faces](clock-faces.md), also those that take turns. They go on underneath. What only comes for a
 moment at second 53 is left out if anything but the time or a clock face is on the tubes. That can happen every minute: if a turn
 of the [clock faces](clock-faces.md#taking-turns) is still running then. With the default **Show at Second** of 15 it has 38 seconds, or 8 with **Show Every** "30 seconds",
