@@ -1388,6 +1388,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#end-of-the-countdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        End of the countdown
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-only-a-clock-can-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1515,6 +1526,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Noise face
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#end-of-the-countdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        End of the countdown
       </span>
     </span>
   </a>
@@ -1914,8 +1936,43 @@ the result, without an effect.</p>
 <td>A change to the same one looks like a gap</td>
 </tr>
 <tr>
-<td>It waits during an effect of the whole display and while it isn't visible</td>
+<td>It waits while it isn't visible</td>
 <td>All tubes would change at once afterwards</td>
+</tr>
+</tbody>
+</table>
+<h2 id="end-of-the-countdown">End of the countdown<a class="headerlink" href="#end-of-the-countdown" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The hundredths are not in <code>digits</code> of <code>FacePicture</code>, but in <code>hundredths</code></td>
+<td><code>digits</code> has what the last two tubes show at the start of the second. It is the same in every second, so the digit effect only plays on the other tubes. The hundredths replace the last two at the end.</td>
+</tr>
+<tr>
+<td>Before zero, the second that is shown is the one that is running out: 59.99 at 60 seconds</td>
+<td>So it reaches 00.00 exactly at zero, and counting up goes on from there</td>
+</tr>
+<tr>
+<td>The hundredths wait if the next second is late</td>
+<td>The interval that sees the change comes every 20 ms</td>
+</tr>
+<tr>
+<td>The main loop runs faster meanwhile, see <code>is_animating()</code></td>
+<td>With its normal 16 ms it would skip hundredths in a pattern that can be seen</td>
+</tr>
+<tr>
+<td><code>is_finale_()</code> holds back what the clock starts by itself, from a minute before zero to a minute after it</td>
+<td>With "Show at Second" 45, a face would cover the last seconds of the year, and a hint of the state starts at second 53</td>
+</tr>
+<tr>
+<td>The target stays until <code>is_countdown_over()</code></td>
+<td>New Year would jump to the next year at zero</td>
 </tr>
 </tbody>
 </table>

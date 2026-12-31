@@ -643,6 +643,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Countdown">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-last-minute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The last minute
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-zero" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        After zero
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nothing-gets-in-the-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Nothing gets in the way
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1494,6 +1533,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Countdown">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-last-minute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The last minute
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-zero" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        After zero
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nothing-gets-in-the-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Nothing gets in the way
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1760,7 +1838,7 @@
 <li>Every other option is one of <a href="../animations/#time-and-dots"><strong>Dots Blink</strong></a>, and works on all faces, independently of the dots of the time.
   "Pendulum" or "Blip" show the seconds passing on "Seconds left today", for example. With "Binary" you then no longer see which unit it is.</li>
 </ul>
-<p>The zeros at the end of a countdown always blink together with their dots.</p>
+<p>If zeros blink at the end of a countdown, they always do it together with their dots.</p>
 <p>A <a href="../timer/">timer</a> and a <a href="../show-text/">text</a> go first.</p>
 <h2 id="taking-turns">Taking turns<a class="headerlink" href="#taking-turns" title="Permanent link">&para;</a></h2>
 <p>Switch on as many faces as you like. As often as <strong>Show Every</strong> says, the clock shows the next one of them, and then the time or your <strong>Main Clock
@@ -1809,6 +1887,10 @@ value that the sensor doesn't know.</p>
 </thead>
 <tbody>
 <tr>
+<td>60 seconds or less</td>
+<td>Minutes, seconds, hundredths of a second (<strong>Countdown Hundredths</strong>)</td>
+</tr>
+<tr>
 <td>Less than 100 hours</td>
 <td>Hours, minutes, seconds</td>
 </tr>
@@ -1822,7 +1904,85 @@ value that the sensor doesn't know.</p>
 </tr>
 </tbody>
 </table>
-<p>At the end zeros blink for a minute. After your own date the clock shows the time again.</p>
+<p>To see New Year on the clock, choose "Countdown" as the <strong>Main Clock Face</strong> before midnight, and leave "Tubes" on. As a face that only
+<a href="#taking-turns">takes turns</a>, the countdown can miss the moment.</p>
+<h3 id="the-last-minute">The last minute<a class="headerlink" href="#the-last-minute" title="Permanent link">&para;</a></h3>
+<p>At 60 seconds the tubes change from <code>00.01.01</code> to <code>00.59.99</code>: the minutes, the seconds and the hundredths. The minutes and seconds keep the
+<strong>Digit Effect</strong>. The two tubes with the hundredths have none, because they change too fast. The last tube is only a blur.</p>
+<p><strong>Countdown Hundredths</strong> chooses when they start: "Last minute" (the default), "Last 10 minutes", "Last hour" or "Off".</p>
+<h3 id="after-zero">After zero<a class="headerlink" href="#after-zero" title="Permanent link">&para;</a></h3>
+<p><strong>Countdown End</strong> chooses what comes at zero:</p>
+<table>
+<thead>
+<tr>
+<th>Countdown End</th>
+<th>Tubes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count up for 10 minutes (the default), for 1 minute or for 1 hour</td>
+<td>Go on without a stop and show how long ago it was: <code>00.00.00</code>, <code>00.00.01</code> and so on</td>
+</tr>
+<tr>
+<td>Blinking zeros</td>
+<td><code>00.00.00</code>, blinking for a minute</td>
+</tr>
+</tbody>
+</table>
+<p>Counting up starts with the hundredths, for as long as they were there before zero, and then shows hours, minutes and seconds. An example with the
+defaults, at New Year:</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Tubes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23:58:59</td>
+<td><code>00.01.01</code></td>
+</tr>
+<tr>
+<td>23:59:00</td>
+<td><code>00.59.99</code></td>
+</tr>
+<tr>
+<td>23:59:59</td>
+<td><code>00.00.99</code></td>
+</tr>
+<tr>
+<td>00:00:00</td>
+<td><code>00.00.00</code></td>
+</tr>
+<tr>
+<td>00:00:30</td>
+<td><code>00.30.00</code></td>
+</tr>
+<tr>
+<td>00:01:00</td>
+<td><code>00.01.00</code>, now hours, minutes and seconds</td>
+</tr>
+<tr>
+<td>00:10:00</td>
+<td>The countdown to the next New Year</td>
+</tr>
+</tbody>
+</table>
+<p>After your own date the clock shows the time again.</p>
+<h3 id="nothing-gets-in-the-way">Nothing gets in the way<a class="headerlink" href="#nothing-gets-in-the-way" title="Permanent link">&para;</a></h3>
+<p>From a minute before zero to a minute after it, the clock doesn't start anything by itself that would cover the countdown. This is only for the
+<strong>Main Clock Face</strong>:</p>
+<ul>
+<li>No other face takes its turn, and a turn that is still running ends.</li>
+<li>The <strong>Nixie Effect</strong> doesn't play.</li>
+<li>The <a href="../digit-cleaning/#automatic-cleaning">automatic cleaning</a> doesn't start, and stops if it is running.</li>
+<li>The <a href="../status/">states</a> aren't shown, e.g. a lost Wi-Fi.</li>
+<li>The clock doesn't <a href="../troubleshooting/#the-clock-restarts-now-and-then">restart by itself</a>.</li>
+</ul>
+<p>What you or an automation start still goes first: a text, a timer, values on cue, or a digit cleaning by hand. The
+<a href="../ambient-effects/">ambient effects</a> go on, because they only change the light. Your automations can also still switch the tubes off.</p>
 <h2 id="count-up">Count up<a class="headerlink" href="#count-up" title="Permanent link">&para;</a></h2>
 <p>For everything you want to keep going, e.g. the days since your last cigarette. <strong>Count Up Since</strong> is the date and time it started. To start
 again, set it to now.</p>
