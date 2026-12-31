@@ -35,7 +35,7 @@ def test_all_values_on_cue_are_documented():
 
 def test_all_faces_are_documented():
     guide = (ROOT / "docs" / "guides" / "clock-faces.md").read_text()
-    faces = get_options("Clock Face")[1:]
+    faces = get_options("Main Clock Face")[1:]
     assert [face for face in faces if f"| {face} |" not in guide] == []
     # each one has a switch, in the same order
     switches = re.findall(r"name: Show (.+)\n(?:    .*\n)*?.*set_extra_face\(", CONFIG)

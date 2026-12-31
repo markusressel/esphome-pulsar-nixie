@@ -1360,7 +1360,7 @@ select:
     on_value:
       - lambda: id(tubes).set_show_seconds(i == 0);
   - platform: template
-    name: Clock Face
+    name: Main Clock Face
     icon: mdi:clock-star-four-points-outline
     entity_category: config
     options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number, Date, Temperature, Pressure, Humidity]

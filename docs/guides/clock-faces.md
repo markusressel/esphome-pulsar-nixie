@@ -2,7 +2,7 @@
 
 The clock can show more than the time:
 
-- **Clock Face** on the device "NixiePixel" replaces the time.
+- **Main Clock Face** on the device "NixiePixel" replaces the time.
 - The switches on the device "NixiePixel Clock Faces", like **Show Countdown** or **Show Temperature**, show faces for a moment. They
   [take turns](#taking-turns), without an automation.
 
@@ -34,7 +34,7 @@ A [timer](timer.md) and a [text](show-text.md) go first.
 
 ## Taking turns
 
-Switch on as many faces as you like. As often as **Show Every** says, the clock shows the next one of them, and then the time or your **Clock
+Switch on as many faces as you like. As often as **Show Every** says, the clock shows the next one of them, and then the time or your **Main Clock
 Face** again. They come and go with the [nixie effect](animations.md#nixie-effects). The date and the values of the sensor are first, then
 the others in the order of the table.
 
@@ -51,7 +51,7 @@ the others in the order of the table.
 Keep a turn well below **Show Every**: if it isn't over when the next one is due, that one is left out. Each change also takes as long as the
 nixie effect, 0.6 seconds for a flip or shift.
 
-Some faces are left out: the one that you have chosen as the **Clock Face**, a countdown that is over, a count up that hasn't started, and a
+Some faces are left out: the one that you have chosen as the **Main Clock Face**, a countdown that is over, a count up that hasn't started, and a
 value that the sensor doesn't know.
 
 An automation can also show them [on cue](show-values.md).
@@ -116,7 +116,7 @@ and dark with the other values.
 The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. For a temperature below 0 the clock shows
 the time, because the tubes have no minus sign.
 
-As the **Clock Face** they stay all the time, and a new value comes with the **Digit Effect**. They change rarely, which wears the tubes
+As the **Main Clock Face** they stay all the time, and a new value comes with the **Digit Effect**. They change rarely, which wears the tubes
 unevenly: see [Digit cleaning](digit-cleaning.md).
 
 ## Binary

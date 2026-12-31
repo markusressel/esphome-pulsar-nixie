@@ -12,7 +12,7 @@ the entities.
 - **Leading Zero**: whether the hours before 10 start with a 0. "Automatic" (the default) shows it with 24 h (09:05) and leaves it out with 12 h
   (9:05). "Show" and "Hide" are for both. Only the time changes, not the clock faces, the values or the timer.
 - **Time Format**: with or without the seconds.
-- **Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md). Their settings are on
+- **Main Clock Face**: what the clock shows instead of the time, see [Clock faces](../guides/clock-faces.md). Their settings are on
   [NixiePixel Clock Faces](#nixiepixel-clock-faces).
 - **Hour Beep**: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.
 - **Hour Beep Duration**, **Hour Beep Pitch**, **Hour Beep Volume**: 50 ms, 1200 Hz and 25 % by default, a short and quiet tick.
@@ -63,7 +63,7 @@ the entities.
 
 ## NixiePixel Clock Faces
 
-The [clock faces](../guides/clock-faces.md) that come now and then, and the settings of all faces. **Clock Face** on "NixiePixel" chooses the
+The [clock faces](../guides/clock-faces.md) that come now and then, and the settings of all faces. **Main Clock Face** on "NixiePixel" chooses the
 one that is there all the time.
 
 - **Show Countdown**, **Show Percent of the Day**, **Show Seconds Left Today**, **Show Unix Time**, **Show Binary**, **Show Count Up**,
