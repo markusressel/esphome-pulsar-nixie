@@ -65,7 +65,7 @@ class ClockDisplay {
     // the time comes back by itself after the values and the timer
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
-    const bool due = new_second && display_effect_due(this->display_interval_, minute, second);
+    const bool due = new_second && display_effect_due(this->display_interval_, minute, second, this->display_second_);
     if (due) {
       this->turn_left_ = this->faces_per_turn_;
       this->turn_first_ = Face::TIME;
@@ -327,6 +327,8 @@ class ClockDisplay {
   void set_display_effect(Effect effect) { this->display_effect_ = effect; }
   /// How often: see display_effect_due()
   void set_display_interval(uint8_t option) { this->display_interval_ = option; }
+  /// In which second of the minute, from 0 to 59
+  void set_display_second(uint8_t second) { this->display_second_ = second; }
 
   /// Changes the brightness of the steady picture now and then, see ambient.h
   void set_ambient(AmbientEffect effect, bool on, uint32_t now) { this->ambient_.set(effect, on, now); }
@@ -578,8 +580,10 @@ class ClockDisplay {
   void bring_time_in_(bool after_hint, uint32_t now) {
     if (!this->awake_ || this->wake_animation_ == SwitchAnimation::NONE)
       return;
-    // the next nixie effect or value can come with the next minute
-    if (after_hint && this->second_ * 1000 + (now - this->second_start_) + this->get_switch_duration_() >= 60000)
+    // not over the end of the minute, and not into the next nixie effect or face
+    const uint32_t left_ms =
+        std::min<uint32_t>(60 - this->second_, seconds_to_display_effect(this->display_interval_, this->second_, this->display_second_)) * 1000;
+    if (after_hint && now - this->second_start_ + this->get_switch_duration_() >= left_ms)
       return;
     this->switch_dots_light_ = 1.0f;
     this->switch_seed_ = scramble(now);
@@ -905,8 +909,9 @@ class ClockDisplay {
   }
   /// Whether the next second brings a value instead of the time or the face
   bool is_value_next_(uint32_t now) const {
-    return this->value_ == Value::NONE &&
-           display_effect_due(this->display_interval_, this->moment_.minute, (this->moment_.second + 1) % 60) && this->get_next_extra_face_(now) != Face::TIME;
+    const uint8_t second = (this->moment_.second + 1) % 60, minute = (this->moment_.minute + (second == 0 ? 1 : 0)) % 60;
+    return this->value_ == Value::NONE && display_effect_due(this->display_interval_, minute, second, this->display_second_) &&
+           this->get_next_extra_face_(now) != Face::TIME;
   }
   /// Returns false if there is nothing to show.
   bool show_value_(Face face, uint32_t now) {
@@ -1049,6 +1054,7 @@ class ClockDisplay {
   Effect digit_effect_{Effect::NONE};
   Effect display_effect_{Effect::NONE};
   uint8_t display_interval_{0};
+  uint8_t display_second_{30};
   Digits time_{all_tubes(BLANK)};
   Value value_{Value::NONE};
   uint32_t value_start_{0};

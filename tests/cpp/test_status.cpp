@@ -875,6 +875,13 @@ TEST(Status, TheTimeComesInAfterAHintIfThereIsTimeForIt) {
   clock.run_to(6 * MINUTE + 53 * SECOND + 2 * PASS);
   ASSERT_EQ(clock.display_.get_shown_state(), State::NONE);
   EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
+  // the same if the next nixie effect comes earlier than that
+  clock.display_.set_switch_speed(100);
+  clock.display_.set_display_interval(1);
+  clock.display_.set_display_second(56);
+  clock.run_to(7 * MINUTE + 53 * SECOND + 2 * PASS);
+  ASSERT_EQ(clock.display_.get_shown_state(), State::NONE);
+  EXPECT_EQ(clock.get_digits(), clock.get_time_digits());
 }
 
 TEST(Status, FacesAndScheduledValuesGoOnUnderneath) {

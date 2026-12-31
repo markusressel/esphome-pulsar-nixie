@@ -534,6 +534,21 @@ TEST(DotsFade, DoesNotStartTowardsAValue) {
   EXPECT_FLOAT_EQ(display.get_dot_level(0, 29900), 0.0f);
 }
 
+/// Every 5 minutes at second 0: what comes next depends on the next minute
+TEST(DotsFade, KnowsAValueThatComesWithTheNextMinute) {
+  for (const uint8_t minute : {4, 5, 59}) {
+    ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, 400);
+    display.set_display_interval(3);
+    display.set_display_second(0);
+    display.set_extra_face(Face::TEMPERATURE, true);
+    display.set_temperature(21.0f);
+    display.set_time(12, minute, 59, 59000);
+    EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 59800)), minute == 5 ? 0.5f : 0.0f) << int(minute);
+    display.set_time(minute == 59 ? 13 : 12, (minute + 1) % 60, 0, 60000);
+    EXPECT_EQ(display.get_picture(60000).digits[2] == 2, minute != 5) << int(minute);
+  }
+}
+
 TEST(DotsFade, StartsInTheSecondBefore) {
   ClockDisplay display = blinking(DotsMode::EVERY_2_SECONDS, 1000, true, true, 400);
   EXPECT_FLOAT_EQ(dots_light(display, 0), 1.0f);

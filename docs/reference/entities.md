@@ -70,6 +70,7 @@ one that is there all the time.
   **Show Noise**, **Show Number**, **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity**: the faces that
   [take turns](../guides/clock-faces.md#taking-turns). All off by default.
 - **Show Every**: how often it is their turn. The **Nixie Effect** also plays then, with or without a face.
+- **Show at Second**: in which second of the minute that is, 30 by default.
 - **Faces per Turn**: how many of them come one after the other, 1 by default.
 - **Countdown Duration**, **Percent of the Day Duration**, **Seconds Left Today Duration**, **Unix Time Duration**, **Binary Duration**,
   **Count Up Duration**, **Noise Duration**, **Number Duration**: how long each of them stays then, 6 seconds by default.

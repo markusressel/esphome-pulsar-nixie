@@ -55,14 +55,17 @@ class RandomClock {
     this->display_.set_show_seconds(true);
     this->display_.set_effect_speed(70 + this->below_(100));
     this->display_.set_switch_speed(100);
-    this->display_.set_faces_per_turn(1);
-    for (int face = 0; face < FACE_COUNT; face++)
+    // a turn that is running ends after its current face
+    for (int face = 0; face < FACE_COUNT; face++) {
+      this->display_.set_extra_face(static_cast<Face>(face), false);
       this->display_.set_extra_face_duration(static_cast<Face>(face), 6);
+    }
     this->display_.set_brightness(1.0f);
     this->display_.set_awake(true, this->now_);
     this->inputs_ = {.wifi = true, .address = 42, .set_up = true};
     // every 30 minutes at :30
     this->display_.set_display_interval(6);
+    this->display_.set_display_second(30);
     this->second_of_day_ = 12 * 3600 + 5 * 60;
     this->tick_();
   }
@@ -134,6 +137,7 @@ class RandomClock {
       case 17: display.set_calibrating(this->below_(2)); break;
       case 18:
         display.set_faces_per_turn(1 + this->below_(FACE_COUNT));
+        display.set_display_second(this->below_(60));
         display.set_date_format(static_cast<DateFormat>(this->below_(2)));
         display.set_temperature_unit(static_cast<TemperatureUnit>(this->below_(2)));
         display.set_pressure_unit(static_cast<PressureUnit>(this->below_(3)));

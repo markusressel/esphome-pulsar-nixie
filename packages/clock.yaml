@@ -968,6 +968,21 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_intensity(x);
+  # In which second of the minute "Show Every" is due
+  - platform: template
+    name: Show at Second
+    device_id: faces_device
+    icon: mdi:timer-refresh-outline
+    entity_category: config
+    min_value: 0
+    max_value: 59
+    step: 1
+    mode: box
+    initial_value: 30
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_display_second(x);
   # How many of the faces come one after the other each time
   - platform: template
     name: Faces per Turn

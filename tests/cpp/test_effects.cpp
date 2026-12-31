@@ -641,10 +641,29 @@ TEST(SwitchAnimation, AllEndWithTheDigitsAndStayDarkWithoutTheTime) {
 TEST(DisplayEffect, RunsAsOftenAsChosen) {
   const int per_hour[] = {120, 60, 30, 12, 6, 3, 2, 0};
   for (int option = 0; option < 8; option++) {
-    int due = 0;
-    for (int second = 0; second < 3600; second++)
-      due += display_effect_due(option, second / 60, second % 60);
-    EXPECT_EQ(due, per_hour[option]) << option;
+    for (const int at : {0, 10, 30, 59}) {
+      int due = 0;
+      for (int second = 0; second < 3600; second++) {
+        if (!display_effect_due(option, second / 60, second % 60, at))
+          continue;
+        due++;
+        EXPECT_TRUE(second % 60 == at || (option == 0 && second % 60 == (at + 30) % 60)) << option << " " << second;
+      }
+      EXPECT_EQ(due, per_hour[option]) << option << " " << at;
+    }
+  }
+}
+
+TEST(DisplayEffect, KnowsHowLongItIsUntilTheNextOne) {
+  for (const uint8_t option : {0, 1}) {
+    for (int at = 0; at < 60; at++) {
+      for (int second = 0; second < 60; second++) {
+        uint32_t left = 1;
+        while (!display_effect_due(option, 0, (second + left) % 60, at))
+          left++;
+        ASSERT_EQ(seconds_to_display_effect(option, second, at), left) << second << " " << at;
+      }
+    }
   }
 }
 

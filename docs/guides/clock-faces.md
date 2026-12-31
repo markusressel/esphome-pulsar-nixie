@@ -38,6 +38,8 @@ Switch on as many faces as you like. As often as **Show Every** says, the clock 
 Face** again. They come and go with the [nixie effect](animations.md#nixie-effects). The date and the values of the sensor are first, then
 the others in the order of the table.
 
+- **Show at Second** is the second of the minute in which a turn starts, 30 by default. With 10 and **Show Every** "5 minutes" it is 12:00:10,
+  12:05:10 and so on. With "30 seconds" there is a second turn half a minute later, at 10 and 40. The nixie effect plays then too.
 - **Faces per Turn** is how many of them come one after the other, 1 by default. No face comes twice in a turn, so with 12 you see all of
   them each time.
 - Each face has its own duration, e.g. **Temperature Duration**, from 1 to 600 seconds. By default the date and the values of the sensor stay for

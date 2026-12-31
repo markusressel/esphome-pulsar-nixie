@@ -766,12 +766,18 @@ inline Digits switch_frame(SwitchAnimation animation, const Digits &digits, uint
   return out;
 }
 
-/// When the whole display changes, for the effect and the values of the sensor: the option of "Show every" (30 s, 1, 2, 5, 10, 20, 30 min)
-constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second) {
+/// When the whole display changes, for the effect and the faces that take turns: the option of "Show Every" (30 s, 1, 2, 5, 10, 20, 30 min),
+/// and in which second of the minute. Every 30 s it is also 30 s before or after that.
+constexpr bool display_effect_due(uint8_t option, uint8_t minute, uint8_t second, uint8_t at_second) {
   constexpr uint8_t MINUTES[] = {0, 1, 2, 5, 10, 20, 30};
   if (option == 0)
-    return second % 30 == 0;
-  return option < sizeof(MINUTES) && second == 30 && minute % MINUTES[option] == 0;
+    return second % 30 == at_second % 30;
+  return option < sizeof(MINUTES) && second == at_second && minute % MINUTES[option] == 0;
+}
+/// How many seconds there are at least until the next time, from 1 to 60
+constexpr uint32_t seconds_to_display_effect(uint8_t option, uint8_t second, uint8_t at_second) {
+  const uint32_t period = option == 0 ? 30 : 60;
+  return period - (second + 60 - at_second) % period;
 }
 
 /// The digit cleaning (against cathode poisoning): burns deposits off rarely used digits with full brightness, for a limited time.
