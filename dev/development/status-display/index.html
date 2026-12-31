@@ -1640,15 +1640,15 @@ back with the next picture. What is underneath goes on. The wear counts what is 
 </tr>
 <tr>
 <td>Hints start at second 53</td>
-<td>The nixie effect and the values of <strong>Show Every</strong> start at second 0 and 30, and take up to 22 s with the slowest flip. A hint takes up to 5 s, so it fits before the next minute.</td>
+<td>The nixie effect and the faces of <strong>Show Every</strong> start at second 15 by default (<strong>Show at Second</strong>), and five faces with their default durations take up to 22 s with the slowest flip. A hint takes up to 5 s, so it fits before the next minute.</td>
 </tr>
 <tr>
 <td>A hint is left out if the time isn't back at second 53</td>
-<td>All four values and a face take 14 s and six nixie effects. "Decode" at 60 % or less and "Rubber band" at 55 % or less make that 23 to 25 s. A later hint wouldn't fit before the next minute.</td>
+<td>The date, the three values of the sensor and another face take 14 s and six nixie effects, if they come in one turn with their default durations. "Decode" at 60 % or less and "Rubber band" at 55 % or less make that 23 to 25 s, which is too long from second 30 on. With <strong>Show Every</strong> "30 seconds" the second turn starts at 45 by default, so two faces can be enough. A later hint wouldn't fit before the next minute.</td>
 </tr>
 <tr>
-<td>The wake animation after a hint only if it ends within the minute</td>
-<td>With a slow <strong>Animation Speed</strong> it would hide the values at second 0. The time is just there then.</td>
+<td>The wake animation after a hint only if it ends within the minute, and before the next nixie effect or face</td>
+<td>With a slow <strong>Animation Speed</strong> it would hide them. The time is just there then.</td>
 </tr>
 <tr>
 <td>A wait of 30 s before the address, with a known time</td>

@@ -624,6 +624,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#taking-turns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Taking turns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#countdown" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -639,6 +650,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Count up
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#number" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Number
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#date-and-sensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Date and sensor
       </span>
     </span>
   </a>
@@ -1442,6 +1475,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#taking-turns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Taking turns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#countdown" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1457,6 +1501,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Count up
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#number" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Number
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#date-and-sensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Date and sensor
       </span>
     </span>
   </a>
@@ -1612,9 +1678,9 @@
 <h1 id="clock-faces">Clock faces<a class="headerlink" href="#clock-faces" title="Permanent link">&para;</a></h1>
 <p>The clock can show more than the time:</p>
 <ul>
-<li><strong>Clock Face</strong> on the device "NixiePixel" replaces the time.</li>
-<li><strong>Show Extra Face</strong> on the device "NixiePixel Values" shows a face for 6 seconds, as often as <strong>Show Every</strong> says, after the date and the
-  values of the sensor.</li>
+<li><strong>Main Clock Face</strong> on the device "NixiePixel" replaces the time.</li>
+<li>The switches on the device "NixiePixel Clock Faces", like <strong>Show Countdown</strong> or <strong>Show Temperature</strong>, show faces for a moment. They
+  <a href="#taking-turns">take turns</a>, without an automation.</li>
 </ul>
 <table>
 <thead>
@@ -1660,17 +1726,78 @@
 <td>Six random digits, each tube changes on its own</td>
 <td></td>
 </tr>
+<tr>
+<td>Number</td>
+<td>A number that you or an automation sets</td>
+<td></td>
+</tr>
+<tr>
+<td>Date</td>
+<td>Today, as DD.MM.YY or MM.DD.YY</td>
+<td><code>31.12.26</code></td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td>From the sensor in the clock, in °C or °F, on the two tubes in the middle</td>
+<td><code>21</code></td>
+</tr>
+<tr>
+<td>Pressure</td>
+<td>From the sensor, in mbar, mmHg or inHg</td>
+<td><code>1013</code></td>
+</tr>
+<tr>
+<td>Humidity</td>
+<td>From the sensor, in %</td>
+<td><code>34</code></td>
+</tr>
 </tbody>
 </table>
-<p><strong>Clock Face Dots</strong> on the device "NixiePixel Effects" chooses the dots of the faces, also of the extra face:</p>
+<p>The settings of the faces are on the device "NixiePixel Clock Faces" as well. <strong>Clock Face Dots</strong> chooses the dots of all faces:</p>
 <ul>
 <li>"Automatic" (the default): each face has its own dots. They are steady where they separate numbers, tell the unit in "Binary", and are
-  dark in the others.</li>
+  dark in the others. "Number" has a switch for each dot.</li>
 <li>Every other option is one of <a href="../animations/#time-and-dots"><strong>Dots Blink</strong></a>, and works on all faces, independently of the dots of the time.
   "Pendulum" or "Blip" show the seconds passing on "Seconds left today", for example. With "Binary" you then no longer see which unit it is.</li>
 </ul>
 <p>The zeros at the end of a countdown always blink together with their dots.</p>
 <p>A <a href="../timer/">timer</a> and a <a href="../show-text/">text</a> go first.</p>
+<h2 id="taking-turns">Taking turns<a class="headerlink" href="#taking-turns" title="Permanent link">&para;</a></h2>
+<p>Switch on as many faces as you like. As often as <strong>Show Every</strong> says, the clock shows the next one of them, and then the time or your <strong>Main Clock
+Face</strong> again. They come and go with the <a href="../animations/#nixie-effects">nixie effect</a>. The date and the values of the sensor are first, then
+the others in the order of the table.</p>
+<ul>
+<li><strong>Show at Second</strong> is the second of the minute in which a turn starts, 15 by default. With 10 and <strong>Show Every</strong> "5 minutes" it is 12:00:10,
+  12:05:10 and so on. With "30 seconds" there is a second turn half a minute later, at 10 and 40. The nixie effect plays then too.
+  Near 0, or near 30 with "30 seconds", a turn hides the change of the minute.</li>
+<li><strong>Faces per Turn</strong> is how many of them come one after the other, 1 by default. No face comes twice in a turn, so with 12 you see all of
+  them each time.</li>
+<li>Each face has its own duration, e.g. <strong>Temperature Duration</strong>, from 1 to 600 seconds. By default the date and the values of the sensor stay for
+  2 seconds and all others for 6. That is enough for all three parts of "Binary".</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The date, temperature, pressure and humidity in a row, for 2 seconds each</td>
+<td>Switch on these four, <strong>Faces per Turn</strong> 4</td>
+</tr>
+<tr>
+<td>Another face every minute</td>
+<td><strong>Show Every</strong> "1 minute", <strong>Faces per Turn</strong> 1</td>
+</tr>
+</tbody>
+</table>
+<p>Keep a turn well below <strong>Show Every</strong>: if it isn't over when the next one is due, that one is left out. Each change also takes as long as the
+nixie effect, 0.6 seconds for a flip or shift.</p>
+<p>Some faces are left out: the one that you have chosen as the <strong>Main Clock Face</strong>, a countdown that is over, a count up that hasn't started, and a
+value that the sensor doesn't know.</p>
+<p>An automation can also show them <a href="../show-values/">on cue</a>.</p>
 <h2 id="countdown">Countdown<a class="headerlink" href="#countdown" title="Permanent link">&para;</a></h2>
 <p><strong>Countdown To</strong> chooses between New Year, which starts again every year, and <strong>Countdown Date</strong>, a date and time of your choice.</p>
 <table>
@@ -1702,12 +1829,67 @@ again, set it to now.</p>
 <p>It uses the same units as the countdown: hours, minutes and seconds in the first 100 hours, then days, hours and minutes, and from 100 days
 on only the days. A day is 24 hours, so a new one starts at the time of day you chose, an hour later or earlier after a change to or from
 summer time. While the date is in the future, the clock shows the time.</p>
+<h2 id="number">Number<a class="headerlink" href="#number" title="Permanent link">&para;</a></h2>
+<p>Shows the <strong>Number</strong> you set, from 0 to 999999. It stays after a restart. A new number comes with the <strong>Digit Effect</strong>, on the digits that change.</p>
+<p><strong>Number Left Dot</strong> and <strong>Number Right Dot</strong> light the dots before the last four and before the last two digits, if <strong>Clock Face Dots</strong> is
+"Automatic". After a dot the number is filled up with zeros:</p>
+<table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Dots</th>
+<th>Tubes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>42</td>
+<td>Off</td>
+<td><code>42</code></td>
+</tr>
+<tr>
+<td>2150</td>
+<td>Right</td>
+<td><code>21.50</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Right</td>
+<td><code>0.05</code></td>
+</tr>
+<tr>
+<td>311226</td>
+<td>Both</td>
+<td><code>31.12.26</code></td>
+</tr>
+</tbody>
+</table>
+<p>An automation can count something, e.g. the unread messages:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">triggers</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">trigger</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">state</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sensor.unread_messages</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">actions</span><span class="p">:</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">number.set_value</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">target</span><span class="p">:</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">entity_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">number.nixiepixel_clock_faces_number</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">states('sensor.unread_messages')</span><span class="nv"> </span><span class="s">|</span><span class="nv"> </span><span class="s">int(0)</span><span class="nv"> </span><span class="s">}}"</span>
+</span></code></pre></div>
+<p>The same number for weeks wears the tubes unevenly. Better let it <a href="#taking-turns">take turns</a>, or see <a href="../digit-cleaning/">Digit cleaning</a>. For something
+that should only be there for a moment, use <a href="../show-text/"><code>show_text</code></a>.</p>
+<h2 id="date-and-sensor">Date and sensor<a class="headerlink" href="#date-and-sensor" title="Permanent link">&para;</a></h2>
+<p><strong>Date Format</strong>, <strong>Temperature Unit</strong> and <strong>Pressure Unit</strong> choose how they are shown, also <a href="../show-values/">on cue</a>. The dots are lit with the date,
+and dark with the other values.</p>
+<p>The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. For a temperature below 0 the clock shows
+the time, because the tubes have no minus sign.</p>
+<p>As the <strong>Main Clock Face</strong> they stay all the time, and a new value comes with the <strong>Digit Effect</strong>. They change rarely, which wears the tubes
+unevenly: see <a href="../digit-cleaning/">Digit cleaning</a>.</p>
 <h2 id="binary">Binary<a class="headerlink" href="#binary" title="Permanent link">&para;</a></h2>
 <p>The dots tell what the tubes show: only the left one for the hours, both for the minutes, only the right one for the seconds. The tubes
 stand for 32, 16, 8, 4, 2 and 1.</p>
 <p>As the permanent face, "Crossfade", "Fade", "Glow" or "Odometer" (which only blends 0 and 1) suit it better as the <strong>Digit Effect</strong>: the flips run
 through 2 to 9, and "Cathode order" through 3, 7 and 9, which are no binary digits.</p>
-<p>As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better show it as the extra face, or see
+<p>As the permanent face it only uses the digits 0 and 1, which wears the tubes unevenly. Better let it <a href="#taking-turns">take turns</a>, or see
 <a href="../digit-cleaning/">Digit cleaning</a>.</p>
 <h2 id="noise">Noise<a class="headerlink" href="#noise" title="Permanent link">&para;</a></h2>
 <p>Every tube gets a new random digit at its own random times, 0.2 to 1.4 seconds after the last one has settled. So there is always something

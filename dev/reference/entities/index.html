@@ -979,10 +979,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#nixiepixel-values" class="md-nav__link">
+  <a href="#nixiepixel-clock-faces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        NixiePixel Values
+        NixiePixel Clock Faces
       </span>
     </span>
   </a>
@@ -1491,10 +1491,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#nixiepixel-values" class="md-nav__link">
+  <a href="#nixiepixel-clock-faces" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        NixiePixel Values
+        NixiePixel Clock Faces
       </span>
     </span>
   </a>
@@ -1653,9 +1653,8 @@ the entities.</p>
 <li><strong>Leading Zero</strong>: whether the hours before 10 start with a 0. "Automatic" (the default) shows it with 24 h (09:05) and leaves it out with 12 h
   (9:05). "Show" and "Hide" are for both. Only the time changes, not the clock faces, the values or the timer.</li>
 <li><strong>Time Format</strong>: with or without the seconds.</li>
-<li><strong>Clock Face</strong>: what the clock shows instead of the time, see <a href="../../guides/clock-faces/">Clock faces</a>.</li>
-<li><strong>Countdown To</strong>, <strong>Countdown Date</strong>: New Year or your own date, for the clock face "Countdown".</li>
-<li><strong>Count Up Since</strong>: when the clock face "Count up" started, e.g. your last cigarette.</li>
+<li><strong>Main Clock Face</strong>: what the clock shows instead of the time, see <a href="../../guides/clock-faces/">Clock faces</a>. Their settings are on
+  <a href="#nixiepixel-clock-faces">NixiePixel Clock Faces</a>.</li>
 <li><strong>Hour Beep</strong>: a beep at every full hour, off by default. It also beeps at night, unless an automation switches it off.</li>
 <li><strong>Hour Beep Duration</strong>, <strong>Hour Beep Pitch</strong>, <strong>Hour Beep Volume</strong>: 50 ms, 1200 Hz and 25 % by default, a short and quiet tick.
   The original firmware beeps with 500 ms, 3000 Hz and 100 %. A new value plays the beep once, but only if <strong>Hour Beep</strong> is on. The alarm of
@@ -1681,7 +1680,6 @@ the entities.</p>
   Which fades suit which animation: <a href="../../guides/animations/#suggested-fades">Suggested fades</a>.</li>
 <li><strong>Dots Blink</strong>, <strong>Dots Blink Duration</strong>: when the dots light up while the time is shown, and for how long. "Pendulum" swings the light
   from one to the other, "Blip" lights up both for a moment.</li>
-<li><strong>Clock Face Dots</strong>: the same for the <a href="../../guides/clock-faces/">clock faces</a>. "Automatic" by default: each face has its own dots.</li>
 <li><strong>Dots Fade In</strong>, <strong>Dots Fade Out</strong>, <strong>Dots Fade Length</strong>: whether the blinking dots get bright and dark softly, and how long
   that takes compared to a new digit.
   See <a href="../../guides/animations/#time-and-dots">Time and dots</a>.</li>
@@ -1704,14 +1702,26 @@ the entities.</p>
 <li><strong>Ambient Geiger</strong>: single tubes flash at random like the clicks of a Geiger counter. Off by default. <strong>Ambient Geiger Rate</strong>: how many per
   minute on average, 60 by default. <strong>Ambient Geiger Intensity</strong>: how bright the flashes are, 100 % by default. See <a href="../../guides/ambient-effects/#ambient-geiger">Ambient Geiger</a>.</li>
 </ul>
-<h2 id="nixiepixel-values">NixiePixel Values<a class="headerlink" href="#nixiepixel-values" title="Permanent link">&para;</a></h2>
-<p>What the clock shows now and then instead of the time, see
-<a href="../../guides/animations/#date-temperature-pressure-and-humidity">Date, temperature, pressure and humidity</a>.</p>
+<h2 id="nixiepixel-clock-faces">NixiePixel Clock Faces<a class="headerlink" href="#nixiepixel-clock-faces" title="Permanent link">&para;</a></h2>
+<p>The <a href="../../guides/clock-faces/">clock faces</a> that come now and then, and the settings of all faces. <strong>Main Clock Face</strong> on "NixiePixel" chooses the
+one that is there all the time.</p>
 <ul>
-<li><strong>Show Every</strong>: how often the values below come, and the <strong>Nixie Effect</strong>, also without a value.</li>
-<li><strong>Show Date</strong> (and its order), <strong>Show Temperature</strong> and <strong>Show Pressure</strong> (and their units), <strong>Show Humidity</strong>: each for 2 seconds. They
-  come and go with the nixie effect.</li>
-<li><strong>Show Extra Face</strong>: a <a href="../../guides/clock-faces/">clock face</a> after them, for 6 seconds.</li>
+<li><strong>Show Countdown</strong>, <strong>Show Percent of the Day</strong>, <strong>Show Seconds Left Today</strong>, <strong>Show Unix Time</strong>, <strong>Show Binary</strong>, <strong>Show Count Up</strong>,
+  <strong>Show Noise</strong>, <strong>Show Number</strong>, <strong>Show Date</strong>, <strong>Show Temperature</strong>, <strong>Show Pressure</strong>, <strong>Show Humidity</strong>: the faces that
+  <a href="../../guides/clock-faces/#taking-turns">take turns</a>. All off by default.</li>
+<li><strong>Show Every</strong>: how often it is their turn. The <strong>Nixie Effect</strong> also plays then, with or without a face.</li>
+<li><strong>Show at Second</strong>: in which second of the minute that is, 15 by default.</li>
+<li><strong>Faces per Turn</strong>: how many of them come one after the other, 1 by default.</li>
+<li><strong>Countdown Duration</strong>, <strong>Percent of the Day Duration</strong>, <strong>Seconds Left Today Duration</strong>, <strong>Unix Time Duration</strong>, <strong>Binary Duration</strong>,
+  <strong>Count Up Duration</strong>, <strong>Noise Duration</strong>, <strong>Number Duration</strong>: how long each of them stays then, 6 seconds by default.</li>
+<li><strong>Date Duration</strong>, <strong>Temperature Duration</strong>, <strong>Pressure Duration</strong>, <strong>Humidity Duration</strong>: the same, 2 seconds by default.</li>
+<li><strong>Date Format</strong>, <strong>Temperature Unit</strong>, <strong>Pressure Unit</strong>: DD.MM.YY, °C and mbar by default.</li>
+<li><strong>Clock Face Dots</strong>: when the dots light up on the faces. "Automatic" by default: each face has its own dots. The other options are those of
+  <strong>Dots Blink</strong>.</li>
+<li><strong>Countdown To</strong>, <strong>Countdown Date</strong>: New Year or your own date, for the face "Countdown".</li>
+<li><strong>Count Up Since</strong>: when the face "Count up" started, e.g. your last cigarette.</li>
+<li><strong>Number</strong>, <strong>Number Left Dot</strong>, <strong>Number Right Dot</strong>: what the face "Number" shows, from 0 to 999999, and its dots. See
+  <a href="../../guides/clock-faces/#number">Number</a>.</li>
 </ul>
 <h2 id="nixiepixel-timer">NixiePixel Timer<a class="headerlink" href="#nixiepixel-timer" title="Permanent link">&para;</a></h2>
 <p>See <a href="../../guides/timer/">Timer</a>.</p>
