@@ -9,18 +9,12 @@
 // What the clock can show for a while instead of the time. No hardware access, so that it can be tested on the PC.
 namespace esphome::nixie_tubes {
 
-/// The scheduled ones come in this order
-enum class Value : uint8_t { NONE, DATE, TEMPERATURE, PRESSURE, HUMIDITY, FACE, TEXT };
-
-/// A value, or one of the faces
-struct ValueChoice {
-  Value value{Value::NONE};
-  Face face{Face::TIME};
-};
+/// What is on the tubes instead of the time or the main face
+enum class Value : uint8_t { NONE, FACE, TEXT };
 
 struct ValueList {
   static constexpr uint8_t MAX_SIZE = 10;
-  std::array<ValueChoice, MAX_SIZE> choices{};
+  std::array<Face, MAX_SIZE> faces{};
   uint8_t size{0};
 };
 
@@ -28,20 +22,20 @@ struct ValueList {
 inline bool parse_values(std::string_view text, ValueList &out) {
   struct Name {
     std::string_view name;
-    ValueChoice choice;
+    Face face;
   };
-  constexpr Name NAMES[] = {{"date", {Value::DATE}},
-                            {"temperature", {Value::TEMPERATURE}},
-                            {"pressure", {Value::PRESSURE}},
-                            {"humidity", {Value::HUMIDITY}},
-                            {"countdown", {Value::FACE, Face::COUNTDOWN}},
-                            {"percent", {Value::FACE, Face::PERCENT}},
-                            {"seconds_left", {Value::FACE, Face::SECONDS_LEFT}},
-                            {"unix_time", {Value::FACE, Face::UNIX}},
-                            {"binary", {Value::FACE, Face::BINARY}},
-                            {"count_up", {Value::FACE, Face::COUNT_UP}},
-                            {"noise", {Value::FACE, Face::NOISE}},
-                            {"number", {Value::FACE, Face::NUMBER}}};
+  constexpr Name NAMES[] = {{"date", Face::DATE},
+                            {"temperature", Face::TEMPERATURE},
+                            {"pressure", Face::PRESSURE},
+                            {"humidity", Face::HUMIDITY},
+                            {"countdown", Face::COUNTDOWN},
+                            {"percent", Face::PERCENT},
+                            {"seconds_left", Face::SECONDS_LEFT},
+                            {"unix_time", Face::UNIX},
+                            {"binary", Face::BINARY},
+                            {"count_up", Face::COUNT_UP},
+                            {"noise", Face::NOISE},
+                            {"number", Face::NUMBER}};
   ValueList result;
   while (true) {
     const size_t comma = text.find(',');
@@ -50,14 +44,14 @@ inline bool parse_values(std::string_view text, ValueList &out) {
       word.remove_prefix(1);
     while (word.ends_with(' '))
       word.remove_suffix(1);
-    ValueChoice choice;
+    Face face = Face::TIME;
     for (const Name &name : NAMES) {
       if (name.name == word)
-        choice = name.choice;
+        face = name.face;
     }
-    if (choice.value == Value::NONE || result.size == ValueList::MAX_SIZE)
+    if (face == Face::TIME || result.size == ValueList::MAX_SIZE)
       return false;
-    result.choices[result.size++] = choice;
+    result.faces[result.size++] = face;
     if (comma == std::string_view::npos)
       break;
     text.remove_prefix(comma + 1);

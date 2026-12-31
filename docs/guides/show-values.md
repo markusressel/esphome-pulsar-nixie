@@ -22,11 +22,10 @@ data:
 
 ## On cue or on a schedule
 
-The settings **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity** and the switches of the clock faces are for the
-[schedule](animations.md#date-temperature-pressure-and-humidity). The action also works while they are "Off", so set them to "Off" if the values
-should only come on cue.
+The switches of the [clock faces](clock-faces.md#taking-turns), like **Show Date**, are for the schedule. The action also works while they are
+off, so switch them off if a face should only come on cue.
 
-These settings also choose the format. While they are "Off", the action uses DD.MM.YY, °C and mbar.
+**Date Format**, **Temperature Unit** and **Pressure Unit** count for both.
 
 ## Good to know
 

@@ -14,8 +14,8 @@
 // Decides what the clock shows. No hardware access: NixieTubes only passes the result on to the timer.
 namespace esphome::nixie_tubes {
 
-enum class PressureUnit : uint8_t { OFF, MBAR, MMHG, INHG };
-enum class TemperatureUnit : uint8_t { OFF, CELSIUS, FAHRENHEIT };
+enum class PressureUnit : uint8_t { MBAR, MMHG, INHG };
+enum class TemperatureUnit : uint8_t { CELSIUS, FAHRENHEIT };
 /// When the dots light up, for the duration of set_dots_duration()
 enum class DotsMode : uint8_t {
   EVERY_2_SECONDS,
@@ -27,7 +27,7 @@ enum class DotsMode : uint8_t {
 };
 /// Of the hours in the time. AUTOMATIC: like most clocks, 09:05 with 24 hours and 9:05 with 12.
 enum class LeadingZero : uint8_t { AUTOMATIC, SHOW, HIDE };
-enum class DateFormat : uint8_t { OFF, DAY_FIRST, MONTH_FIRST };
+enum class DateFormat : uint8_t { DAY_FIRST, MONTH_FIRST };
 
 struct Picture {
   Digits digits;
@@ -66,11 +66,15 @@ class ClockDisplay {
     if (this->value_ != Value::NONE || this->timer_active_)
       return;
     const bool due = new_second && display_effect_due(this->display_interval_, minute, second);
-    if (due && this->show_value_after_(Value::NONE, now))
-      return;
+    if (due) {
+      this->turn_left_ = this->faces_per_turn_;
+      this->turn_first_ = Face::TIME;
+      if (this->show_next_value_(now))
+        return;
+    }
     const bool whole_display = due && this->display_effect_ != Effect::NONE;
     FacePicture face;
-    const bool is_face = this->get_face_(this->face_, now, face);
+    const bool is_face = this->get_main_face_(now, face);
     // The same is on the tubes before and after it, so the digits can go on changing with their own effect. These two would end with
     // digits of an old second otherwise, also without a digit effect.
     const bool over_time = this->digit_effect_ != Effect::NONE || this->display_effect_ == Effect::DECODE ||
@@ -110,9 +114,11 @@ class ClockDisplay {
         !this->timer_active_)
       this->show_time_again_(now);
   }
-  /// The faces that take turns after the values: one of them each time that the values are due
+  /// The faces that take turns instead of the time or the main face, as often as set_display_interval() says
   void set_extra_face(Face face, bool on) { this->extra_faces_[static_cast<uint8_t>(face)] = on; }
-  void set_extra_face_duration(uint16_t seconds) { this->extra_face_duration_ = seconds * 1000; }
+  void set_extra_face_duration(Face face, uint16_t seconds) { this->extra_face_durations_[static_cast<uint8_t>(face)] = seconds * 1000; }
+  /// How many of them come one after the other. Each one only once.
+  void set_faces_per_turn(uint8_t count) { this->faces_per_turn_ = count; }
   /// Unix time
   void set_countdown_target(uint32_t timestamp) { this->countdown_target_ = timestamp; }
   void set_count_up_start(uint32_t timestamp) { this->count_up_start_ = timestamp; }
@@ -244,15 +250,15 @@ class ClockDisplay {
     if (!parse_values(names, list))
       return false;
     for (uint8_t i = 0; i < list.size; i++) {
-      Digits digits;
-      if (!this->get_value_digits_(list.choices[i], true, now, digits))
+      FacePicture picture;
+      if (!this->get_face_(list.faces[i], now, picture))
         return false;
     }
     this->requested_ = true;
     this->request_ = list;
     this->request_position_ = 0;
     this->request_duration_ = duration_ms;
-    this->show_value_(list.choices[0], now);
+    this->show_value_(list.faces[0], now);
     return true;
   }
 
@@ -349,7 +355,6 @@ class ClockDisplay {
   void set_temperature(float celsius) { this->temperature_ = celsius; }
   void set_pressure_unit(PressureUnit unit) { this->pressure_unit_ = unit; }
   void set_pressure(float hectopascal) { this->pressure_ = hectopascal; }
-  void set_show_humidity(bool show) { this->show_humidity_ = show; }
   void set_humidity(float percent) { this->humidity_ = percent; }
 
   /// Whether the clock shows its state while it starts or isn't connected, see status.h
@@ -418,7 +423,7 @@ class ClockDisplay {
   }
 
   Picture get_picture(uint32_t now) {
-    if (this->is_value_over_(now) && !this->show_value_after_(this->value_, now))
+    if (this->is_value_over_(now) && !this->show_next_value_(now))
       this->show_time_again_(now);
     // set_time() does this for the time and the faces
     if (this->is_timer_shown_() && now - this->ahead_start_ >= this->ahead_duration_)
@@ -616,7 +621,7 @@ class ClockDisplay {
     const uint32_t elapsed = now - this->value_start_;
     if (this->value_ == Value::TEXT)
       return this->text_duration_ > 0 && elapsed >= this->text_duration_;
-    const uint32_t duration = this->requested_ ? this->request_duration_ : this->value_ == Value::FACE ? this->extra_face_duration_ : VALUE_MS;
+    const uint32_t duration = this->requested_ ? this->request_duration_ : this->extra_face_durations_[static_cast<uint8_t>(this->shown_face_)];
     return this->value_ != Value::NONE && elapsed >= this->animation_.get_duration(this->display_effect_) + duration;
   }
   Digits get_time_digits_(uint8_t hour, uint8_t minute, uint8_t second) const {
@@ -693,7 +698,7 @@ class ClockDisplay {
       next = this->get_timer_digits_(change);
       return true;
     }
-    if (this->second_ == UNKNOWN || (this->value_ != Value::NONE && this->value_ != Value::FACE))
+    if (this->second_ == UNKNOWN || this->value_ == Value::TEXT)
       return false;
     const uint32_t second_of_day =
         (this->moment_.hour * 3600 + this->moment_.minute * 60 + this->moment_.second + 1) % 86400;
@@ -742,12 +747,17 @@ class ClockDisplay {
     this->value_ = Value::NONE;
     FacePicture face;
     this->show_(this->timer_active_                          ? this->get_timer_digits_(now)
-                          : this->get_face_(this->face_, now, face) ? face.digits
+                          : this->get_main_face_(now, face)         ? face.digits
                                                                        : this->time_,
                           this->display_effect_, true, now);
   }
-  /// Returns false if there is nothing to show, also while the time is not known
+  /// Returns false if there is nothing to show: most faces need the time
   bool get_face_(Face face, uint32_t now, FacePicture &out) const {
+    if (face >= Face::DATE) {
+      out = {};
+      out.steady = true;
+      return face == Face::DATE ? this->get_date_(out) : this->get_measured_(face, out.digits);
+    }
     if (this->second_ == UNKNOWN)
       return false;
     Moment moment = this->moment_;
@@ -755,6 +765,40 @@ class ClockDisplay {
     moment.noise = this->noise_.get_digits();
     moment.number = this->number_;
     return get_face(face, moment, this->countdown_target_, this->count_up_start_, out);
+  }
+  /// The face that is there all the time. Without the time the tubes stay dark, also if it doesn't need it.
+  bool get_main_face_(uint32_t now, FacePicture &out) const {
+    return this->second_ != UNKNOWN && this->get_face_(this->face_, now, out);
+  }
+  bool get_date_(FacePicture &out) const {
+    const bool month_first = this->date_format_ == DateFormat::MONTH_FIRST;
+    out.digits = digit_pairs(month_first ? this->month_ : this->day_, month_first ? this->day_ : this->month_, this->year_);
+    out.dots = {true, true};
+    return this->day_ != 0;
+  }
+  /// What the sensor has measured. Returns false if it is unknown or can't be shown.
+  bool get_measured_(Face face, Digits &out) const {
+    const float value = face == Face::TEMPERATURE ? this->temperature_ : face == Face::PRESSURE ? this->pressure_ : this->humidity_;
+    if (std::isnan(value))
+      return false;
+    if (face == Face::PRESSURE) {
+      const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
+                           : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
+                                                                        : 1.0f;
+      out = number_digits(std::lround(value * factor), 2);
+      return true;
+    }
+    if (face == Face::HUMIDITY) {
+      out = number_digits(std::lround(value), 2);
+      return true;
+    }
+    const long temperature = std::lround(this->temperature_unit_ == TemperatureUnit::FAHRENHEIT ? value * 1.8f + 32 : value);
+    if (temperature < 0)
+      return false;
+    // on the tubes 3 and 4, to tell it from the humidity
+    const Digits right = number_digits(temperature, 2);
+    out = {right[2], right[3], right[4], right[5], BLANK, BLANK};
+    return true;
   }
   bool is_noise_shown_() const {
     if (this->second_ == UNKNOWN)
@@ -767,7 +811,7 @@ class ClockDisplay {
   bool get_shown_face_(uint32_t now, FacePicture &out) const {
     if (this->value_ == Value::FACE)
       return this->get_face_(this->shown_face_, now, out);
-    return this->value_ == Value::NONE && !this->timer_active_ && this->get_face_(this->face_, now, out);
+    return this->value_ == Value::NONE && !this->timer_active_ && this->get_main_face_(now, out);
   }
   /// Rounded up: it starts with the whole duration, and ends when it reaches 0
   uint32_t get_timer_seconds_(uint32_t now) const {
@@ -794,8 +838,9 @@ class ClockDisplay {
         return face.dots[dot];
       return this->get_mode_light_(*this->face_dots_mode_, dot, now);
     }
+    // a face that has just lost what it shows
     if (this->value_ != Value::NONE)
-      return this->value_ == Value::DATE;
+      return 0.0f;
     if (this->timer_active_)
       return this->get_timer_seconds_(now) % 2 == 0 && !this->is_blinked_off_(now);
     if (dot == 1 && !this->show_seconds_)
@@ -847,52 +892,6 @@ class ClockDisplay {
     return is_lit ? left / fade : 1.0f - left / fade;
   }
 
-  /// The digits of a value. Returns false if it is unknown, can't be shown, or is switched off. A requested value is shown even if it
-  /// is switched off, in the first unit then.
-  bool get_value_digits_(const ValueChoice &choice, bool requested, uint32_t now, Digits &out) const {
-    switch (choice.value) {
-      case Value::DATE: {
-        if (this->day_ == 0 || (this->date_format_ == DateFormat::OFF && !requested))
-          return false;
-        const bool month_first = this->date_format_ == DateFormat::MONTH_FIRST;
-        out = digit_pairs(month_first ? this->month_ : this->day_, month_first ? this->day_ : this->month_, this->year_);
-        return true;
-      }
-      case Value::TEMPERATURE: {
-        if (std::isnan(this->temperature_) || (this->temperature_unit_ == TemperatureUnit::OFF && !requested))
-          return false;
-        const long temperature = std::lround(
-            this->temperature_unit_ == TemperatureUnit::FAHRENHEIT ? this->temperature_ * 1.8f + 32 : this->temperature_);
-        if (temperature < 0)
-          return false;
-        // on the tubes 3 and 4, to tell it from the humidity
-        const Digits right = number_digits(temperature, 2);
-        out = {right[2], right[3], right[4], right[5], BLANK, BLANK};
-        return true;
-      }
-      case Value::PRESSURE: {
-        if (std::isnan(this->pressure_) || (this->pressure_unit_ == PressureUnit::OFF && !requested))
-          return false;
-        const float factor = this->pressure_unit_ == PressureUnit::MMHG   ? 0.750062f
-                             : this->pressure_unit_ == PressureUnit::INHG ? 0.02953f
-                                                                          : 1.0f;
-        out = number_digits(std::lround(this->pressure_ * factor), 2);
-        return true;
-      }
-      case Value::HUMIDITY:
-        if (std::isnan(this->humidity_) || !(this->show_humidity_ || requested))
-          return false;
-        out = number_digits(std::lround(this->humidity_), 2);
-        return true;
-      default: {
-        FacePicture face;
-        if (!this->get_face_(choice.face, now, face))
-          return false;
-        out = face.digits;
-        return true;
-      }
-    }
-  }
   /// The next one that is switched on and has something to show, and isn't there all the time anyway. TIME if there is none.
   Face get_next_extra_face_(uint32_t now) const {
     FacePicture picture;
@@ -904,48 +903,42 @@ class ClockDisplay {
     }
     return Face::TIME;
   }
-  /// Whether the schedule has a value to show
-  bool has_value_(uint32_t now) const {
-    Digits digits;
-    const Face extra_face = this->get_next_extra_face_(now);
-    return std::any_of(SCHEDULE.begin(), SCHEDULE.end(), [&](Value value) {
-      return this->get_value_digits_({value, extra_face}, false, now, digits);
-    });
-  }
   /// Whether the next second brings a value instead of the time or the face
   bool is_value_next_(uint32_t now) const {
     return this->value_ == Value::NONE &&
-           display_effect_due(this->display_interval_, this->moment_.minute, (this->moment_.second + 1) % 60) && this->has_value_(now);
+           display_effect_due(this->display_interval_, this->moment_.minute, (this->moment_.second + 1) % 60) && this->get_next_extra_face_(now) != Face::TIME;
   }
-  /// Returns false if the value can't be shown.
-  bool show_value_(const ValueChoice &choice, uint32_t now) {
-    Digits digits;
-    if (!this->get_value_digits_(choice, this->requested_, now, digits))
+  /// Returns false if there is nothing to show.
+  bool show_value_(Face face, uint32_t now) {
+    FacePicture picture;
+    if (!this->get_face_(face, now, picture))
       return false;
-    this->value_ = choice.value;
-    this->shown_face_ = choice.face;
+    this->value_ = Value::FACE;
+    this->shown_face_ = face;
     this->value_start_ = now;
-    this->show_(digits, this->display_effect_, true, now);
+    this->show_(picture.digits, this->display_effect_, true, now);
     return true;
   }
-  /// Shows the next value that was requested, or else the next one that is switched on and known. Returns false if there is none.
-  bool show_value_after_(Value last, uint32_t now) {
+  /// Shows the next value that was requested, or else the next face of this turn. Returns false if there is none.
+  bool show_next_value_(uint32_t now) {
     if (this->requested_) {
       while (++this->request_position_ < this->request_.size) {
-        if (this->show_value_(this->request_.choices[this->request_position_], now))
+        if (this->show_value_(this->request_.faces[this->request_position_], now))
           return true;
       }
       return false;
     }
-    const Face extra_face = this->get_next_extra_face_(now);
-    for (const Value value : SCHEDULE) {
-      if (value > last && this->show_value_({value, extra_face}, now)) {
-        if (value == Value::FACE)
-          this->last_extra_face_ = extra_face;
-        return true;
-      }
-    }
-    return false;
+    // a text ends the turn
+    if (this->value_ == Value::TEXT || this->turn_left_ == 0)
+      return false;
+    const Face face = this->get_next_extra_face_(now);
+    if (face == Face::TIME || face == this->turn_first_)
+      return false;
+    if (this->turn_first_ == Face::TIME)
+      this->turn_first_ = face;
+    this->turn_left_--;
+    this->last_extra_face_ = face;
+    return this->show_value_(face, now);
   }
   SwitchAnimation get_switch_animation_() const { return this->awake_ ? this->wake_animation_ : this->sleep_animation_; }
   uint32_t get_switch_duration_() const {
@@ -1005,7 +998,6 @@ class ClockDisplay {
   }
 
   /// The values of the schedule, in their order
-  static constexpr std::array<Value, 5> SCHEDULE{Value::DATE, Value::TEMPERATURE, Value::PRESSURE, Value::HUMIDITY, Value::FACE};
   /// How much more light a glowing digit gets than the others at first
   static constexpr float GLOW_GAIN = 2.0f;
   /// How long the dots are lit in BLIP, without the fade
@@ -1015,7 +1007,6 @@ class ClockDisplay {
   static constexpr uint8_t CALIBRATION_DIGIT = 8;
   /// The second as long as the time is not known
   static constexpr uint8_t UNKNOWN = 255;
-  static constexpr uint32_t VALUE_MS = 2000;
   static constexpr uint32_t MAX_EFFECT_DELAY_MS = 100;
   /// 12 hours, like in the original firmware
   static constexpr int32_t MAX_PROTECTION_MINUTES = 720;
@@ -1082,16 +1073,15 @@ class ClockDisplay {
   uint32_t timer_duration_{0};
   uint32_t timer_end_ms_{30000};
   bool timer_blink_{true};
-  DateFormat date_format_{DateFormat::OFF};
+  DateFormat date_format_{DateFormat::DAY_FIRST};
   /// 0 as long as the date is not known
   uint8_t day_{0};
   uint8_t month_{0};
   uint8_t year_{0};
-  TemperatureUnit temperature_unit_{TemperatureUnit::OFF};
+  TemperatureUnit temperature_unit_{TemperatureUnit::CELSIUS};
   float temperature_{NAN};
-  PressureUnit pressure_unit_{PressureUnit::OFF};
+  PressureUnit pressure_unit_{PressureUnit::MBAR};
   float pressure_{NAN};
-  bool show_humidity_{false};
   float humidity_{NAN};
   uint16_t lit_us_{0};
   uint16_t target_lit_us_{0};
@@ -1123,9 +1113,18 @@ class ClockDisplay {
   Face face_{Face::TIME};
   /// By their number
   std::array<bool, FACE_COUNT> extra_faces_{};
-  Face last_extra_face_{Face::TIME};
-  /// Enough for all turns of the binary time
-  uint32_t extra_face_duration_{6000};
+  std::array<uint32_t, FACE_COUNT> extra_face_durations_ = [] {
+    std::array<uint32_t, FACE_COUNT> out{};
+    for (uint8_t face = 0; face < FACE_COUNT; face++)
+      out[face] = default_face_duration(face);
+    return out;
+  }();
+  uint8_t faces_per_turn_{1};
+  /// The date and the measured values come first
+  Face last_extra_face_{Face::NUMBER};
+  /// Of this turn: how many can still come, and the first one. TIME before it.
+  uint8_t turn_left_{0};
+  Face turn_first_{Face::TIME};
   uint32_t countdown_target_{0};
   uint32_t count_up_start_{0};
   ChosenNumber number_{};

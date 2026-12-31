@@ -513,7 +513,7 @@ TEST(DotsFade, DoesNotStartTowardsAValue) {
     for (const DotsMode mode : {DotsMode::EVERY_2_SECONDS, DotsMode::PENDULUM}) {
       ClockDisplay display = blinking(mode, 1000, true, true, 400);
       display.set_display_interval(1);
-      display.set_temperature_unit(TemperatureUnit::CELSIUS);
+      display.set_extra_face(Face::TEMPERATURE, true);
       if (value)
         display.set_temperature(21.0f);
       display.set_time(12, 0, 29, 29000);
@@ -527,7 +527,7 @@ TEST(DotsFade, DoesNotStartTowardsAValue) {
   // a fade in the middle of that second is not affected
   ClockDisplay display = blinking(DotsMode::EVERY_SECOND, 500, true, true, 200);
   display.set_display_interval(1);
-  display.set_temperature_unit(TemperatureUnit::CELSIUS);
+  display.set_extra_face(Face::TEMPERATURE, true);
   display.set_temperature(21.0f);
   display.set_time(12, 0, 29, 29000);
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 29400)), 0.5f);
@@ -589,7 +589,7 @@ TEST(DotsFade, FallingAsleepHoldsTheLightOfTheMoment) {
   EXPECT_FLOAT_EQ(std::sqrt(display.get_dot_level(0, 10401)), 0.5f);
 }
 
-constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP, Face::NUMBER};
+constexpr Face FACES[] = {Face::COUNTDOWN, Face::PERCENT, Face::SECONDS_LEFT, Face::UNIX, Face::BINARY, Face::COUNT_UP, Face::NUMBER, Face::DATE, Face::HUMIDITY};
 
 /// Shows a face in an even second that starts at 10000, with a countdown and a count up of a few hours
 ClockDisplay with_face(Face face) {
@@ -598,6 +598,8 @@ ClockDisplay with_face(Face face) {
   clock.display.set_countdown_target(1798010000);
   clock.display.set_count_up_start(1797990000);
   clock.display.set_number_dot(1, true);
+  clock.display.set_date(24, 12, 2026);
+  clock.display.set_humidity(34);
   clock.display.set_time(12, 0, 10, 10000, 1798000000);
   return clock.display;
 }

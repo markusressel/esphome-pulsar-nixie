@@ -197,7 +197,7 @@ TEST(ClockDisplay, NothingIsAheadIfNoDigitChangesWithTheSecond) {
     if (shown == WHOLE_DISPLAY) {
       // the humidity comes instead of the next second
       display.set_display_effect(Effect::SHIFT_LEFT);
-      display.set_show_humidity(true);
+      display.set_extra_face(Face::HUMIDITY, true);
       display.set_humidity(34);
     }
     if (shown == FAST_FACE)
@@ -560,7 +560,7 @@ TEST(ClockDisplay, IsBusyWithWhatARestartWouldLose) {
   display.show_values("", 0, 0);
   EXPECT_FALSE(display.is_busy());
   // the schedule comes back by itself
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(34);
   display.set_time(12, 0, 30, 30000);
   EXPECT_FALSE(display.is_busy());
@@ -577,7 +577,7 @@ TEST(ClockDisplay, WorksWhenTheMillisecondsWrapAround) {
     display.set_digit_effect(Effect::FLIP_ALL);
     display.set_dots_mode(DotsMode::EVERY_SECOND);
     display.set_dots_duration(300);
-    display.set_show_humidity(true);
+    display.set_extra_face(Face::HUMIDITY, true);
     display.set_humidity(34);
     display.set_time(12, 0, 28, start);
     EXPECT_EQ(display.get_dot_level(0, start), 1.0f) << before;
@@ -874,7 +874,7 @@ TEST(ClockDisplay, EffectsHaveTheirOwnSpeed) {
   EXPECT_FALSE(display.is_animating());
   // a value stays for 2 s after the effect
   display.set_display_effect(Effect::FLIP_ALL);
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(34);
   display.set_time(12, 0, 30, 3000);
   EXPECT_EQ(display.get_picture(5999).digits, number_digits(34, 2));
@@ -1040,9 +1040,10 @@ TEST(ClockDisplay, ShowsPressureAndHumidity) {
   constexpr uint8_t _ = BLANK;
   ClockDisplay display = awake_display();
   display.set_brightness(1.0f);
-  display.set_pressure_unit(PressureUnit::MBAR);
+  display.set_faces_per_turn(2);
+  display.set_extra_face(Face::PRESSURE, true);
   display.set_pressure(1013.4f);
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(34.6f);
   display.set_time(12, 34, 29, 0);
   display.set_time(12, 34, 30, 1000);
@@ -1066,7 +1067,7 @@ TEST(ClockDisplay, ShowsValuesWithTheNixieEffect) {
   constexpr uint8_t _ = BLANK;
   ClockDisplay display = awake_display();
   display.set_display_effect(Effect::SHIFT_LEFT);
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(50.0f);
   display.set_time(12, 34, 29, 0);
   display.get_picture(700);
@@ -1089,16 +1090,17 @@ TEST(ClockDisplay, ConvertsThePressureAndLeavesOutUnknownValues) {
   constexpr uint8_t _ = BLANK;
   auto shown = [](PressureUnit unit, float pressure) {
     ClockDisplay display = awake_display();
+    display.set_faces_per_turn(2);
+    display.set_extra_face(Face::PRESSURE, true);
     display.set_pressure_unit(unit);
     display.set_pressure(pressure);
-    display.set_show_humidity(true);  // but it is not known
+    display.set_extra_face(Face::HUMIDITY, true);  // but it is not known
     display.set_time(1, 1, 30, 0);
     return display.get_picture(0).digits;
   };
   const Digits time{0, 1, 0, 1, 3, 0};
   EXPECT_EQ(shown(PressureUnit::MMHG, 1013.25f), (Digits{_, _, _, 7, 6, 0}));
   EXPECT_EQ(shown(PressureUnit::INHG, 1013.25f), (Digits{_, _, _, _, 3, 0}));
-  EXPECT_EQ(shown(PressureUnit::OFF, 1013.25f), time);
   EXPECT_EQ(shown(PressureUnit::MBAR, NAN), time);
 }
 

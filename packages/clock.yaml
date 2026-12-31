@@ -14,9 +14,6 @@ esphome:
     - id: effects_device
       name: NixiePixel Effects
       relation: child
-    - id: values_device
-      name: NixiePixel Values
-      relation: child
     - id: faces_device
       name: NixiePixel Clock Faces
       relation: child
@@ -311,18 +308,7 @@ switch:
       - lambda: id(tubes).set_status_display(true);
     turn_off_action:
       - lambda: id(tubes).set_status_display(false);
-  - platform: template
-    name: Show Humidity
-    device_id: values_device
-    icon: mdi:water-percent
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
-    turn_on_action:
-      - lambda: id(tubes).set_show_humidity(true);
-    turn_off_action:
-      - lambda: id(tubes).set_show_humidity(false);
-  # The clock faces that take turns, one of them after the values each time
+  # The clock faces that take turns, see "Faces per Turn"
   - platform: template
     name: Show Countdown
     device_id: faces_device
@@ -411,6 +397,50 @@ switch:
       - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NUMBER, true);
     turn_off_action:
       - lambda: id(tubes).set_extra_face(nixie_tubes::Face::NUMBER, false);
+  - platform: template
+    name: Show Date
+    device_id: faces_device
+    icon: mdi:calendar
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::DATE, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::DATE, false);
+  - platform: template
+    name: Show Temperature
+    device_id: faces_device
+    icon: mdi:thermometer
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::TEMPERATURE, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::TEMPERATURE, false);
+  - platform: template
+    name: Show Pressure
+    device_id: faces_device
+    icon: mdi:gauge
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::PRESSURE, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::PRESSURE, false);
+  - platform: template
+    name: Show Humidity
+    device_id: faces_device
+    icon: mdi:water-percent
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::HUMIDITY, true);
+    turn_off_action:
+      - lambda: id(tubes).set_extra_face(nixie_tubes::Face::HUMIDITY, false);
   # The dots of the face "Number"
   - platform: template
     name: Number Left Dot
@@ -938,21 +968,201 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_intensity(x);
-  # Of the faces that take turns
+  # How many of the faces come one after the other each time
   - platform: template
-    name: Clock Face Duration
+    name: Faces per Turn
+    device_id: faces_device
+    icon: mdi:counter
+    entity_category: config
+    min_value: 1
+    max_value: 12
+    step: 1
+    initial_value: 1
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_faces_per_turn(x);
+  # How long each of them stays then
+  - platform: template
+    name: Countdown Duration
     device_id: faces_device
     icon: mdi:timer-outline
     entity_category: config
     unit_of_measurement: s
-    min_value: 2
-    max_value: 60
+    min_value: 1
+    max_value: 600
     step: 1
+    mode: box
     initial_value: 6
     restore_value: true
     optimistic: true
     on_value:
-      - lambda: id(tubes).set_extra_face_duration(x);
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::COUNTDOWN, x);
+  - platform: template
+    name: Percent of the Day Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::PERCENT, x);
+  - platform: template
+    name: Seconds Left Today Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::SECONDS_LEFT, x);
+  - platform: template
+    name: Unix Time Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::UNIX, x);
+  - platform: template
+    name: Binary Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::BINARY, x);
+  - platform: template
+    name: Count Up Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::COUNT_UP, x);
+  - platform: template
+    name: Noise Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::NOISE, x);
+  - platform: template
+    name: Number Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 6
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::NUMBER, x);
+  - platform: template
+    name: Date Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::DATE, x);
+  - platform: template
+    name: Temperature Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::TEMPERATURE, x);
+  - platform: template
+    name: Pressure Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::PRESSURE, x);
+  - platform: template
+    name: Humidity Duration
+    device_id: faces_device
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    mode: box
+    initial_value: 2
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(tubes).set_extra_face_duration(nixie_tubes::Face::HUMIDITY, x);
   # What the face "Number" shows
   - platform: template
     name: Number
@@ -1109,7 +1319,7 @@ select:
   - platform: template
     # for the nixie effect, the date, the temperature, the pressure and the humidity
     name: Show Every
-    device_id: values_device
+    device_id: faces_device
     icon: mdi:timer-refresh
     entity_category: config
     options: [30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, 20 minutes, 30 minutes]
@@ -1153,7 +1363,7 @@ select:
     name: Clock Face
     icon: mdi:clock-star-four-points-outline
     entity_category: config
-    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number]
+    options: [Time, Countdown, Percent of the day, Seconds left today, Unix time, Binary, Count up, Noise, Number, Date, Temperature, Pressure, Humidity]
     initial_option: Time
     restore_value: true
     optimistic: true
@@ -1213,36 +1423,36 @@ select:
       # in the order of the enum
       - lambda: id(tubes).set_wave_direction(static_cast<nixie_tubes::WaveDirection>(i), millis());
   - platform: template
-    name: Show Date
-    device_id: values_device
+    name: Date Format
+    device_id: faces_device
     icon: mdi:calendar
     entity_category: config
-    options: ["Off", DD.MM.YY, MM.DD.YY]
-    initial_option: "Off"
+    options: [DD.MM.YY, MM.DD.YY]
+    initial_option: DD.MM.YY
     restore_value: true
     optimistic: true
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_date_format(static_cast<nixie_tubes::DateFormat>(i));
   - platform: template
-    name: Show Temperature
-    device_id: values_device
+    name: Temperature Unit
+    device_id: faces_device
     icon: mdi:thermometer
     entity_category: config
-    options: ["Off", °C, °F]
-    initial_option: "Off"
+    options: [°C, °F]
+    initial_option: °C
     restore_value: true
     optimistic: true
     on_value:
       # in the order of the enum
       - lambda: id(tubes).set_temperature_unit(static_cast<nixie_tubes::TemperatureUnit>(i));
   - platform: template
-    name: Show Pressure
-    device_id: values_device
+    name: Pressure Unit
+    device_id: faces_device
     icon: mdi:gauge
     entity_category: config
-    options: ["Off", mbar, mmHg, inHg]
-    initial_option: "Off"
+    options: [mbar, mmHg, inHg]
+    initial_option: mbar
     restore_value: true
     optimistic: true
     on_value:

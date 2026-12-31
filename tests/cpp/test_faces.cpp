@@ -244,9 +244,10 @@ TEST(ShowFace, ANewNumberComesWithTheWholeDigitEffectAtAnyTime) {
 
 TEST(ShowFace, IsAlsoAValue) {
   ClockDisplay display = awake_display();
-  display.set_show_humidity(true);
+  display.set_extra_face(Face::HUMIDITY, true);
   display.set_humidity(34);
   display.set_extra_face(Face::BINARY, true);
+  display.set_faces_per_turn(2);
   auto tick = [&display](uint8_t second) {
     const uint32_t now = 1000 * second;
     display.set_time(12, 5, second, now);
@@ -310,7 +311,8 @@ TEST(ShowFace, TheExtraFacesTakeTurns) {
   EXPECT_EQ(get_turns(display, minute, 3), (Turns{{left(2), 6}, {number, 6}, {left(4), 6}}));
 
   // one that is there all the time has no turn either
-  display.set_extra_face_duration(10);
+  display.set_extra_face_duration(Face::NUMBER, 10);
+  display.set_extra_face_duration(Face::SECONDS_LEFT, 10);
   display.set_face(Face::NUMBER, minute * 60000);
   display.set_number(77);
   EXPECT_EQ(get_turns(display, minute, 2), (Turns{{left(5), 10}, {left(6), 10}}));
@@ -320,6 +322,90 @@ TEST(ShowFace, TheExtraFacesTakeTurns) {
   display.set_number(42);
   display.set_extra_face(Face::SECONDS_LEFT, false);
   EXPECT_EQ(get_turns(display, minute, 2), (Turns{{number, 10}, {number, 10}}));
+}
+
+TEST(ShowFace, SeveralOfThemCanComeInOneTurn) {
+  // what is on the tubes in each second from :30 on, until the time is back
+  auto get_turn = [](ClockDisplay &display, uint8_t minute) {
+    std::vector<std::pair<Digits, uint32_t>> out;
+    for (uint32_t second = 29; second < 60; second++) {
+      const uint32_t now = (minute * 60 + second) * 1000;
+      display.set_time(12, minute, second, now);
+      const Digits digits = display.get_picture(now).digits;
+      if (digits == digit_pairs(12, minute, second))
+        continue;
+      if (out.empty() || out.back().first != digits)
+        out.emplace_back(digits, 0);
+      out.back().second++;
+    }
+    return out;
+  };
+  using Turn = std::vector<std::pair<Digits, uint32_t>>;
+  const Digits date{2, 4, 1, 2, 2, 6}, temperature{_, _, 2, 1, _, _}, humidity = number_digits(34, 2), number = number_digits(7, 1);
+  ClockDisplay display = awake_display();
+  display.set_display_interval(1);
+  display.set_date(24, 12, 2026);
+  display.set_temperature(21);
+  display.set_humidity(34);
+  display.set_number(7);
+  for (const Face face : {Face::NUMBER, Face::HUMIDITY, Face::TEMPERATURE, Face::DATE})
+    display.set_extra_face(face, true);
+  display.set_extra_face_duration(Face::TEMPERATURE, 4);
+  display.set_faces_per_turn(3);
+  EXPECT_EQ(get_turn(display, 1), (Turn{{date, 2}, {temperature, 4}, {humidity, 2}}));
+  // it goes on where it was
+  EXPECT_EQ(get_turn(display, 2), (Turn{{number, 6}, {date, 2}, {temperature, 4}}));
+  // never one of them twice
+  display.set_faces_per_turn(12);
+  EXPECT_EQ(get_turn(display, 3), (Turn{{humidity, 2}, {number, 6}, {date, 2}, {temperature, 4}}));
+  // one that got lost is left out
+  display.set_temperature(NAN);
+  EXPECT_EQ(get_turn(display, 4), (Turn{{humidity, 2}, {number, 6}, {date, 2}}));
+
+  // it doesn't start from the front if all others get lost during a turn
+  display.set_extra_face(Face::NUMBER, false);
+  display.set_extra_face(Face::DATE, false);
+  display.set_time(12, 4, 59, 299000);
+  display.set_time(12, 5, 0, 300000);
+  EXPECT_EQ(display.get_picture(300000).digits, (Digits{1, 2, 0, 5, 0, 0}));
+  display.set_time(12, 5, 30, 330000);
+  EXPECT_EQ(display.get_picture(330000).digits, humidity);
+  display.set_humidity(NAN);
+  EXPECT_EQ(display.get_picture(332000).digits, (Digits{1, 2, 0, 5, 3, 0}));
+
+  // a text ends the turn
+  display.set_extra_face(Face::DATE, true);
+  display.set_humidity(34);
+  display.set_time(12, 6, 29, 389000);
+  display.set_time(12, 6, 30, 390000);
+  EXPECT_EQ(display.get_picture(390000).digits, date);
+  display.show_text("1", 1000, 390500);
+  EXPECT_EQ(display.get_picture(391500).digits, (Digits{1, 2, 0, 6, 3, 0}));
+}
+
+TEST(ShowFace, TheMeasuredValuesCanStayAllTheTime) {
+  ClockDisplay display = awake_display();
+  display.set_face(Face::TEMPERATURE, 0);
+  // the time as long as it is unknown
+  display.set_time(12, 0, 0, 1000);
+  EXPECT_EQ(display.get_picture(1000).digits, (Digits{1, 2, 0, 0, 0, 0}));
+  display.set_temperature(21);
+  EXPECT_EQ(display.get_picture(1100).digits, (Digits{_, _, 2, 1, _, _}));
+  // and a new one at any time
+  display.set_temperature(22);
+  EXPECT_EQ(display.get_picture(1200).digits, (Digits{_, _, 2, 2, _, _}));
+  EXPECT_EQ(display.get_dot_level(0, 1200), 0.0f);
+  // dark without the time, like the other faces, also after a text
+  display.clear(2000);
+  EXPECT_EQ(display.get_picture(2000).digits, all_tubes(BLANK));
+  display.show_text("1", 1000, 3000);
+  EXPECT_EQ(display.get_picture(4000).digits, all_tubes(BLANK));
+
+  display.set_date(24, 12, 2026);
+  display.set_face(Face::DATE, 5000);
+  display.set_time(12, 0, 5, 5000);
+  EXPECT_EQ(display.get_picture(5000).digits, (Digits{2, 4, 1, 2, 2, 6}));
+  EXPECT_EQ(display.get_dot_level(0, 5000), 1.0f);
 }
 
 TEST(ShowFace, TheTimerAndATextGoFirst) {

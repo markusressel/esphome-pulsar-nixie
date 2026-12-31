@@ -1,7 +1,7 @@
 # Animations and effects
 
-The settings are on the device "NixiePixel Effects" in Home Assistant. **Show Every** and the [values](#date-temperature-pressure-and-humidity)
-are on "NixiePixel Values".
+The settings are on the device "NixiePixel Effects" in Home Assistant. **Show Every** and the
+[faces that take turns](clock-faces.md#taking-turns) are on "NixiePixel Clock Faces".
 
 | Setting | When it plays |
 |---|---|
@@ -205,7 +205,7 @@ countdown or the timer, the digits spin the other way.
 
 ### Nixie effects
 
-**Nixie Effect** plays on the whole display, as often as **Show Every** says, when values come and go, and when you choose another
+**Nixie Effect** plays on the whole display, as often as **Show Every** says, when a face takes its turn, and when you choose another
 clock face. If the time or the clock face stays on the tubes, the digits go on changing with the digit effect meanwhile.
 
 **Shift left** and **Shift right** shift the digits out and in again, with one dark tube in between. They take 0.6 seconds.
@@ -259,8 +259,8 @@ the code of the firmware:
 | Digit Effect "Cathode order" | **Dots Blink** "Pendulum", or "hh:mm" for a rare effect | The last digit moves almost every second. With "hh:mm" it is a surprise once a minute. |
 | Digit Effect "Odometer" | **Effect Speed** at 60 % or more | At midnight all six digits spin, which is then done within the second |
 | "Fade", "Crossfade", "Odometer" | **Fade Minimum Pulse** at 30 µs, the default | With a longer pulse, the fades are less visible in the dark. At 100 µs and a low brightness, "Crossfade" only switches. |
-| Nixie Effect "Crossfade" | At least one value, like **Show Date** | While only the time is shown, there is nothing to blend into |
-| Nixie Effect "Decode" | Wake Animation "Decode", or values like **Show Date** | The time disappears for a second. With a value it has a reason. |
+| Nixie Effect "Crossfade" | At least one [face that takes turns](clock-faces.md#taking-turns), like **Show Date** | While only the time is shown, there is nothing to blend into |
+| Nixie Effect "Decode" | Wake Animation "Decode", or faces like **Show Date** | The time disappears for a second. With a face it has a reason. |
 | Nixie Effect "Rubber band" | **Show Every** 1 minute or longer | It moves the most of all effects |
 
 ## Speed
@@ -315,23 +315,5 @@ Divide the other ones by the **Effect Speed**: at 50 % they take twice as long.
 
 ![Dots "Pendulum" with both fades](../images/dots-pendulum.svg)
 
-The timer, the date and a text have their own dots. The [clock faces](clock-faces.md) too, unless you choose a mode with **Clock Face Dots**.
+The timer and a text have their own dots. The [clock faces](clock-faces.md) too, unless you choose a mode with **Clock Face Dots**.
 **Dots Blink Duration** and the fades above then apply to them as well.
-
-## Date, temperature, pressure and humidity
-
-**Show Date** (as DD.MM.YY or MM.DD.YY), **Show Temperature** (in °C or °F), **Show Pressure** (in mbar, mmHg or inHg) and **Show
-Humidity** show the values for 2 seconds each, in this order, as often as **Show Every** says. They come and go with the nixie effect.
-The dots are lit with the date, and dark with the other values.
-
-The [clock faces](clock-faces.md#taking-turns) that you switch on come at the end, one of them each time, for 6 seconds or your **Clock Face
-Duration**.
-
-The more you show, the longer **Show Every** should be. All four values and a face hide the time for about 17 seconds with a flip or
-shift as the nixie effect, and for about 19 seconds with "Decode" or "Rubber band". The default of 1 minute is fine for one or two
-values, 5 minutes are a better choice for all of them.
-
-An automation can also show them [on cue](show-values.md).
-
-The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. A temperature below 0 is left out,
-because the tubes have no minus sign.

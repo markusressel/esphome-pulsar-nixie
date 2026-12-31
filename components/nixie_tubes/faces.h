@@ -26,8 +26,15 @@ enum class Face : uint8_t {
   COUNT_UP,      // since a date
   NOISE,         // random digits
   NUMBER,        // one that somebody sets
+  // these are not from get_face() either, and only change now and then
+  DATE,
+  TEMPERATURE,
+  PRESSURE,
+  HUMIDITY,
 };
-constexpr uint8_t FACE_COUNT = static_cast<uint8_t>(Face::NUMBER) + 1;
+constexpr uint8_t FACE_COUNT = static_cast<uint8_t>(Face::HUMIDITY) + 1;
+/// How long a face stays when it takes its turn, if nobody chooses something else. 6 s are enough for all parts of the binary time.
+constexpr uint32_t default_face_duration(uint8_t face) { return face >= static_cast<uint8_t>(Face::DATE) ? 2000 : 6000; }
 
 /// What NUMBER shows
 struct ChosenNumber {

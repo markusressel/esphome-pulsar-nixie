@@ -1,6 +1,6 @@
 # Entities
 
-Home Assistant can't show descriptions next to entities, so they are here. The clock appears as eight devices, which group
+Home Assistant can't show descriptions next to entities, so they are here. The clock appears as seven devices, which group
 the entities.
 
 ## NixiePixel
@@ -67,25 +67,20 @@ The [clock faces](../guides/clock-faces.md) that come now and then, and the sett
 one that is there all the time.
 
 - **Show Countdown**, **Show Percent of the Day**, **Show Seconds Left Today**, **Show Unix Time**, **Show Binary**, **Show Count Up**,
-  **Show Noise**, **Show Number**: the faces that [take turns](../guides/clock-faces.md#taking-turns), one of them as often as **Show Every** on
-  "NixiePixel Values" says. All off by default.
-- **Clock Face Duration**: how long each of them stays, 6 seconds by default.
+  **Show Noise**, **Show Number**, **Show Date**, **Show Temperature**, **Show Pressure**, **Show Humidity**: the faces that
+  [take turns](../guides/clock-faces.md#taking-turns). All off by default.
+- **Show Every**: how often it is their turn. The **Nixie Effect** also plays then, with or without a face.
+- **Faces per Turn**: how many of them come one after the other, 1 by default.
+- **Countdown Duration**, **Percent of the Day Duration**, **Seconds Left Today Duration**, **Unix Time Duration**, **Binary Duration**,
+  **Count Up Duration**, **Noise Duration**, **Number Duration**: how long each of them stays then, 6 seconds by default.
+- **Date Duration**, **Temperature Duration**, **Pressure Duration**, **Humidity Duration**: the same, 2 seconds by default.
+- **Date Format**, **Temperature Unit**, **Pressure Unit**: DD.MM.YY, °C and mbar by default.
 - **Clock Face Dots**: when the dots light up on the faces. "Automatic" by default: each face has its own dots. The other options are those of
   **Dots Blink**.
 - **Countdown To**, **Countdown Date**: New Year or your own date, for the face "Countdown".
 - **Count Up Since**: when the face "Count up" started, e.g. your last cigarette.
 - **Number**, **Number Left Dot**, **Number Right Dot**: what the face "Number" shows, from 0 to 999999, and its dots. See
   [Number](../guides/clock-faces.md#number).
-
-## NixiePixel Values
-
-What the clock shows now and then instead of the time, see
-[Date, temperature, pressure and humidity](../guides/animations.md#date-temperature-pressure-and-humidity).
-
-- **Show Every**: how often the values below come, and the **Nixie Effect**, also without a value.
-- **Show Date** (and its order), **Show Temperature** and **Show Pressure** (and their units), **Show Humidity**: each for 2 seconds. They
-  come and go with the nixie effect.
-- The [clock faces](#nixiepixel-clock-faces) that you switch on come after them.
 
 ## NixiePixel Timer
 

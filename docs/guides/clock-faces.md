@@ -3,7 +3,7 @@
 The clock can show more than the time:
 
 - **Clock Face** on the device "NixiePixel" replaces the time.
-- The switches on the device "NixiePixel Clock Faces", from **Show Countdown** to **Show Number**, show faces for a moment. They
+- The switches on the device "NixiePixel Clock Faces", like **Show Countdown** or **Show Temperature**, show faces for a moment. They
   [take turns](#taking-turns), without an automation.
 
 | Face | Shows | At 18:00:00 |
@@ -16,6 +16,10 @@ The clock can show more than the time:
 | Count up | The time since a date of your choice | `42.18.00` 42 days after a midnight |
 | Noise | Six random digits, each tube changes on its own | |
 | Number | A number that you or an automation sets | |
+| Date | Today, as DD.MM.YY or MM.DD.YY | `31.12.26` |
+| Temperature | From the sensor in the clock, in °C or °F, on the two tubes in the middle | `21` |
+| Pressure | From the sensor, in mbar, mmHg or inHg | `1013` |
+| Humidity | From the sensor, in % | `34` |
 
 The settings of the faces are on the device "NixiePixel Clock Faces" as well. **Clock Face Dots** chooses the dots of all faces:
 
@@ -30,15 +34,27 @@ A [timer](timer.md) and a [text](show-text.md) go first.
 
 ## Taking turns
 
-Switch on as many faces as you like. Each time that **Show Every** on "NixiePixel Values" says, the clock shows one of them, after the date and
-the values of the sensor. The next time it is the next one, in the order of the table. With "1 minute" and three faces you see each of them
-every 3 minutes.
+Switch on as many faces as you like. As often as **Show Every** says, the clock shows the next one of them, and then the time or your **Clock
+Face** again. They come and go with the [nixie effect](animations.md#nixie-effects). The date and the values of the sensor are first, then
+the others in the order of the table.
 
-**Clock Face Duration** is how long a face stays, from 2 to 60 seconds. The default of 6 seconds is enough for all three parts of "Binary".
-Keep it well below **Show Every**: a face that is still there when the next one is due takes its turn away.
+- **Faces per Turn** is how many of them come one after the other, 1 by default. No face comes twice in a turn, so with 12 you see all of
+  them each time.
+- Each face has its own duration, e.g. **Temperature Duration**, from 1 to 600 seconds. By default the date and the values of the sensor stay for
+  2 seconds and all others for 6. That is enough for all three parts of "Binary".
 
-Some faces are left out: the one that you have chosen as the **Clock Face**, a countdown that is over, and a count up that hasn't
-started.
+| You want | Settings |
+|---|---|
+| The date, temperature, pressure and humidity in a row, for 2 seconds each | Switch on these four, **Faces per Turn** 4 |
+| Another face every minute | **Show Every** "1 minute", **Faces per Turn** 1 |
+
+Keep a turn well below **Show Every**: if it isn't over when the next one is due, that one is left out. Each change also takes as long as the
+nixie effect, 0.6 seconds for a flip or shift.
+
+Some faces are left out: the one that you have chosen as the **Clock Face**, a countdown that is over, a count up that hasn't started, and a
+value that the sensor doesn't know.
+
+An automation can also show them [on cue](show-values.md).
 
 ## Countdown
 
@@ -91,6 +107,17 @@ actions:
 
 The same number for weeks wears the tubes unevenly. Better let it [take turns](#taking-turns), or see [Digit cleaning](digit-cleaning.md). For something
 that should only be there for a moment, use [`show_text`](show-text.md).
+
+## Date and sensor
+
+**Date Format**, **Temperature Unit** and **Pressure Unit** choose how they are shown, also [on cue](show-values.md). The dots are lit with the date,
+and dark with the other values.
+
+The temperature is on the two tubes in the middle, the pressure and the humidity are on the right. For a temperature below 0 the clock shows
+the time, because the tubes have no minus sign.
+
+As the **Clock Face** they stay all the time, and a new value comes with the **Digit Effect**. They change rarely, which wears the tubes
+unevenly: see [Digit cleaning](digit-cleaning.md).
 
 ## Binary
 

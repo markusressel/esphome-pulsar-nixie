@@ -24,7 +24,7 @@ def test_all_actions_are_in_the_reference():
 
 def test_all_values_on_cue_are_documented():
     header = (ROOT / "components" / "nixie_tubes" / "values.h").read_text()
-    names = re.findall(r'\{"(\w+)", \{Value::', header)
+    names = re.findall(r'\{"(\w+)", Face::', header)
     assert len(names) >= 10
     guide = (ROOT / "docs" / "guides" / "show-values.md").read_text()
     assert [name for name in names if f"`{name}`" not in guide] == []

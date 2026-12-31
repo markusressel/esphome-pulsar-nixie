@@ -25,9 +25,8 @@ TEST(ParseValues, ReadsNames) {
   ValueList list;
   ASSERT_TRUE(parse_values(" temperature ,binary", list));
   EXPECT_EQ(list.size, 2);
-  EXPECT_EQ(list.choices[0].value, Value::TEMPERATURE);
-  EXPECT_EQ(list.choices[1].value, Value::FACE);
-  EXPECT_EQ(list.choices[1].face, Face::BINARY);
+  EXPECT_EQ(list.faces[0], Face::TEMPERATURE);
+  EXPECT_EQ(list.faces[1], Face::BINARY);
   EXPECT_TRUE(parse_values("date,date,date,date,date,date,date,date,date,date", list));
   EXPECT_EQ(list.size, 10);
 }
