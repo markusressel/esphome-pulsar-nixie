@@ -61,8 +61,8 @@ Nothing that you start is hidden. These are always visible, and the state comes 
 
 A state hides the time and the [clock faces](clock-faces.md), also those that take turns. They go on underneath. What only comes for a
 moment at second 53 is left out if anything but the time or a clock face is on the tubes. That can happen every minute: if a turn
-of the [clock faces](clock-faces.md#taking-turns) starts at second 30 and takes more than 23 seconds, with its nixie effects, or if **Show at
-Second** is shortly before 53.
+of the [clock faces](clock-faces.md#taking-turns) is still running then. With the default **Show at Second** of 15 it has 38 seconds, or 8 with **Show Every** "30 seconds",
+because the second turn starts at 45.
 
 While "Tubes" is off, no state is shown. Switched on during a state, the tubes show it at once, without the wake animation.
 

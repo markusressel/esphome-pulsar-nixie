@@ -968,7 +968,7 @@ number:
     optimistic: true
     on_value:
       - lambda: id(tubes).set_geiger_intensity(x);
-  # In which second of the minute "Show Every" is due
+  # In which second of the minute "Show Every" is due. Not 0 or 30: with "30 seconds" it would hide the change of the minute.
   - platform: template
     name: Show at Second
     device_id: faces_device
@@ -978,7 +978,7 @@ number:
     max_value: 59
     step: 1
     mode: box
-    initial_value: 30
+    initial_value: 15
     restore_value: true
     optimistic: true
     on_value:
